@@ -1,11 +1,13 @@
 {
-  "commit": "3dd2f6b",
+  "commit": "34c2c5d",
   "macos": "27.3",
   "env": "vm",
   "steps": [
-    "Control+A widens the column"
+    "Control+A widens the column",
+    "while automatic fitting is on, it says so and does nothing",
+    "automatic fitting off: Control+A widens the column again"
   ],
-  "observed": "Control+A widens the column [yes]. The screenshot shows the long name without an ellipsis",
+  "observed": "Control+A widens the column [yes]; while automatic fitting is on, it says so and does nothing [1]; automatic fitting off: Control+A widens the column again [yes]",
   "artifacts": [
     "verification/scripts/finder/transfer.sh"
   ]

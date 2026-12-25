@@ -19,13 +19,25 @@ osascript -e "tell application \"System Events\" to keystroke \"$W/sub\""; sleep
 is $s "Option+Shift+Command+M and the picker" "b.txt,deep yes" "$(files "$W/sub") $([ -e "$W/b.txt" ] && echo yes)"; key 53; off $s
 
 s=finder-sidebar-spacers
+place() { osascript -e 'tell application "System Events" to tell process "Finder" to set r to (first row of outline 1 of scroll area 1 of splitter group 1 of window 1 whose value of static text 1 of UI element 1 is "'"$1"'")' -e 'tell application "System Events" to get {(item 1 of (get position of r)) + 50, item 2 of (get position of r)}' 2>&1 | tr -d ,; }
+sidebar() { osascript -e 'tell application "System Events" to tell process "Finder" to get value of static text 1 of UI element 1 of rows of outline 1 of scroll area 1 of splitter group 1 of window 1' 2>&1; }
+blank=$'\xc2\xa0'
+unspace() { local at; for _ in 1 2 3; do at=$(place "$blank"); [[ $at =~ ^[0-9]+\ [0-9]+$ ]] || return; set -- $at; ui context com.apple.finder "$1" $(($2 + 12)) none "Remove from Sidebar" >/dev/null; sleep 1; done; }
+window "$W"; unspace
 nitfixctl run $s; sleep 1.5; shot spacer; nitfixctl run $s; sleep 1.5; is $s "a second spacer is shown and selected" "Sidebar Spacers 1" "$(basename "$(folder)") $(finder "count (selection as alias list)")"; is $s "spacers have invisible names" 0 "$(ls "$HOME/Library/Application Support/Nitfix/Sidebar Spacers" | LC_ALL=C grep -c "[!-~]")"
+window "$HOME/Library/Application Support/Nitfix/Sidebar Spacers" "list view"; is $s "no spacer in the sidebar yet" 0 "$(sidebar | grep -c "Applications, $blank, Desktop")"
+set -- $(place Desktop); input drop 241 155 100 "$2"; sleep 1.5; is $s "dragged between Applications and Desktop, it stays there" 1 "$(sidebar | grep -c "Applications, $blank, Desktop")"; shot spacer-in-sidebar
+unspace; is $s "removed from the sidebar again" 0 "$(sidebar | grep -c "Applications, $blank, Desktop")"
 
 s=fit-columns-now
 fresh; on $s; window "$W" "column view"
 width() { osascript -e 'tell application "System Events" to tell process "Finder" to get value of attribute "AXSize" of (last scroll area of scroll area 1 of (first UI element of splitter group 1 of splitter group 1 of window 1 whose role is "AXBrowser"))' 2>&1 | cut -d, -f1; }
 a=$(width); shot fit-before; WAIT=1.5 key 0 t; b=$(width); shot fit-after; echo "INFO width $a -> $b"
-is $s "Control+A widens the column" yes "$([ "$b" -gt "$a" ] 2>/dev/null && echo yes)"; off $s
+is $s "Control+A widens the column" yes "$([ "$b" -gt "$a" ] 2>/dev/null && echo yes)"
+on auto-column-width; sleep 4; window "$W" "column view"; sleep 1
+is $s "while automatic fitting is on, it says so and does nothing" 1 "$(nitfixctl run $s 2>&1 | grep -c "Finder already fits columns automatically")"
+off auto-column-width; sleep 4; window "$W" "column view"; a=$(width); WAIT=1.5 key 0 t
+is $s "automatic fitting off: Control+A widens the column again" yes "$([ "$(width)" -gt "$a" ] 2>/dev/null && echo yes)"; off $s
 
 s=sidebar-middle-click-tab
 fresh; window "$W"; on $s

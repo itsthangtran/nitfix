@@ -40,8 +40,16 @@ is $s "Q on Finder in the app switcher closes its windows" "0 $p" "$(windows) $(
 off $s; window "$W"; WAIT=1.5 key 12 c; is $s "off: Command+Q does nothing" "1 com.apple.finder" "$(windows) $(front)"; killall TextEdit
 
 s=toggle-finder
-nitfixctl enable $s; nitfixctl hotkey $s ctrl+opt+cmd+f; fresh; window "$W"; WAIT=1.5 key 3 cot; is $s "hotkey hides Finder" no "$([ "$(front)" = com.apple.finder ] && echo yes || echo no)"
-WAIT=1.5 key 3 cot; is $s "hotkey shows it" com.apple.finder "$(front)"; nitfixctl hotkey $s none; nitfixctl disable $s
+nitfixctl enable $s; nitfixctl hotkey $s ctrl+opt+cmd+f; fresh
+visible() { osascript -e 'tell application "System Events" to get visible of process "Finder"'; }
+for others in "another app open" "no other app open"; do
+  if [ "$others" = "another app open" ]; then open -a TextEdit; else killall TextEdit; fi; sleep 1.5; window "$W"
+  WAIT=1.5 key 3 cot; is $s "$others: hotkey hides Finder" false "$(visible)"
+  WAIT=1.5 key 3 cot; is $s "$others: hotkey shows it" "true com.apple.finder 1" "$(visible) $(front) $(windows)"
+done
+finder 'close every Finder window' >/dev/null; open -a TextEdit; sleep 1.5; is $s "another app is in front and Finder has no window" "com.apple.TextEdit 0" "$(front) $(windows)"
+WAIT=2 key 3 cot; is $s "without a window, the hotkey opens one" "com.apple.finder 1" "$(front) $(windows)"; shot toggle-finder-opened; killall TextEdit
+nitfixctl hotkey $s none; nitfixctl disable $s
 
 s=show-hidden-files
 value() { defaults read com.apple.finder AppleShowAllFiles 2>/dev/null || echo unset; }

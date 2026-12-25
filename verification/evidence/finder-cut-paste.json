@@ -1,5 +1,5 @@
 {
-  "commit": "3dd2f6b",
+  "commit": "34c2c5d",
   "macos": "27.3",
   "env": "vm",
   "steps": [
@@ -11,10 +11,16 @@
     "a copy after the cut pastes a copy",
     "renaming started",
     "Command+X cuts text while renaming",
-    "off again: Command+X ignored"
+    "off again: Command+X ignored",
+    "ForkLift: it is in front",
+    "ForkLift: cut leaves the file in place",
+    "ForkLift: paste moves it",
+    "ForkLift: a copy still pastes a copy",
+    "ForkLift: turned off, the keys move nothing"
   ],
-  "observed": "off: Command+X does nothing [a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; cut leaves the file in place [a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; paste moves it [a.txt,deep]; source is gone [a much longer file name that needs a wide column.txt,b.txt,sub]; undo moves it back [a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; a copy after the cut pastes a copy [b.txt,deep|a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; renaming started [AXTextField]; Command+X cuts text while renaming [yes]; off again: Command+X ignored [0]. ForkLift was not installed and is not covered",
+  "observed": "off: Command+X does nothing [a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; cut leaves the file in place [a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; paste moves it [a.txt,deep]; source is gone [a much longer file name that needs a wide column.txt,b.txt,sub]; undo moves it back [a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; a copy after the cut pastes a copy [b.txt,deep|a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; renaming started [AXTextField]; Command+X cuts text while renaming [yes]; off again: Command+X ignored [0]; ForkLift: it is in front [com.binarynights.ForkLift]; ForkLift: cut leaves the file in place [a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; ForkLift: paste moves it [a.txt,deep|a much longer file name that needs a wide column.txt,b.txt,sub]; ForkLift: a copy still pastes a copy [a.txt,b.txt,deep|a much longer file name that needs a wide column.txt,b.txt,sub]; ForkLift: turned off, the keys move nothing [a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]. ForkLift 4.7.9 on its trial",
   "artifacts": [
-    "verification/scripts/finder/keys.sh"
+    "verification/scripts/finder/keys.sh",
+    "verification/scripts/finder/forklift.sh"
   ]
 }
