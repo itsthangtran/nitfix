@@ -99,6 +99,10 @@ case "place": // place <bundle> <title> <x> <y> <w> <h>
     AXUIElementSetAttributeValue(target, "AXSize" as CFString, AXValueCreate(.cgSize, &size)!)
 case "minimize": // minimize <bundle> <title> <1|0>
     AXUIElementSetAttributeValue(window(word(1), word(2)), "AXMinimized" as CFString, (word(3) == "1") as CFBoolean)
+case "close": // close <bundle>: every window
+    for one in attribute(root(word(1)), "AXWindows") as? [AXUIElement] ?? [] {
+        if let found = attribute(one, "AXCloseButton") { AXUIElementPerformAction(found as! AXUIElement, "AXPress" as CFString) }
+    }
 case "activate": running(word(1))?.activate(options: [.activateAllWindows])
 case "button": // button <bundle> <title> <Close|Minimize|Zoom>: its center
     guard let found = attribute(window(word(1), word(2)), "AX\(word(3))Button") else { fail("no such button") }

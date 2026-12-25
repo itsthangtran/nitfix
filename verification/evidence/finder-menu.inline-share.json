@@ -1,0 +1,18 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.inline-share",
+    "right click a.txt in Finder and click Notes",
+    "choose Mail instead of Notes in the options: the menu has a Mail row and no Notes row",
+    "right click a.txt: no Mail row",
+    "turned finder-menu.inline-share off first, so Finder's menu is back to normal"
+  ],
+  "observed": "Notes was a row of its own and opened its share window; the options swapped it for Mail",
+  "artifacts": [
+    "verification/scripts/finder-menu/open-elsewhere.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

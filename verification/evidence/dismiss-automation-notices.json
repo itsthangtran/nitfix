@@ -1,0 +1,14 @@
+{
+  "commit": "3d7d3f4d84c4ebc08dafc5153cb790ffd142199e",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "tools/vm.sh lease b verification/scripts/notifications/run.sh dismiss-automation-notices"
+  ],
+  "observed": "Without the feature the notice stayed. Another notification stayed. The notice closed by itself within two seconds. It is not listed in Notification Center either. Once off, the notice stayed again.",
+  "artifacts": [
+    "verification/scripts/notifications/run.sh",
+    "verification/scripts/input/lib.sh",
+    "verification/scripts/input/ui.m"
+  ]
+}

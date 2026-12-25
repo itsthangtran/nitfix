@@ -145,7 +145,7 @@ fn always_available_actions_have_no_switch() {
 
 #[test]
 fn every_control_has_a_name() {
-    for page in [Page::General, Page::Permissions, Page::Group(Group::Toggles)] {
+    for page in [Page::General, Page::Permissions, Page::ShortcutInspector, Page::Group(Group::Toggles)] {
         let window = Window::new(|state| {
             state.reveal(sample::OPTIONS);
             if page != Page::Group(Group::Toggles) {
@@ -201,4 +201,28 @@ fn the_keyboard_reaches_and_flips_a_switch() {
         }
     }
     panic!("Tab never reached the switch: {:?}", window.sent.borrow());
+}
+
+#[test]
+fn the_inspector_starts_shows_a_result_and_stops_when_left() {
+    let mut window = Window::new(|state| state.show(Page::ShortcutInspector));
+    window.click("inspector-detect");
+    assert_eq!(*window.sent.borrow(), [Command::Inspect(true)]);
+    window.rt.update(|state, _| state.set_inspection(true, "null"));
+    window.settle();
+    assert!(window.rt.find("finding").is_none());
+    window.rt.update(|state, _| sample::inspect(state));
+    window.settle();
+    let tree = window.rt.accessibility_json().to_string();
+    for shown in [
+        "Results for ⇧⌘4",
+        "Save picture of selected area as a file",
+        "Karabiner",
+        "/usr/local/libexec/helper",
+        "TextEdit",
+    ] {
+        assert!(tree.contains(shown), "{shown} is not shown");
+    }
+    window.click("page-General");
+    assert_eq!(window.sent.borrow().last(), Some(&Command::Inspect(false)));
 }

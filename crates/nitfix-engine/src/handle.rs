@@ -2,6 +2,7 @@
 
 use crate::{
     client, features,
+    gate::{Gate, OwnParts},
     host::EngineHost,
     runtime::{Command, OnChange, Runtime, Snapshot, log_error},
     server::Server,
@@ -64,6 +65,7 @@ pub(crate) struct Parts {
     pub dir: PathBuf,
     pub socket: PathBuf,
     pub system: Box<dyn System>,
+    pub gate: Arc<dyn Gate>,
     pub poll: Duration,
 }
 
@@ -78,6 +80,7 @@ impl Engine {
             dir: paths::support_dir(),
             socket: client::socket_path(),
             system: Box::new(Mac),
+            gate: Arc::new(OwnParts::default()),
             poll: PERMISSION_POLL,
         };
         let handle = Self::start_with(parts, Box::new(on_change))?;
@@ -93,7 +96,7 @@ impl Engine {
             .create(&parts.dir)
             .with_context(|| format!("{} could not be created", parts.dir.display()))?;
         let (commands, received) = mpsc::channel();
-        let server = Server::start(parts.socket, commands.clone())?;
+        let server = Server::start(parts.socket, commands.clone(), parts.gate)?;
         let store = Store::load(parts.dir.join("settings.json"))?;
         let host = EngineHost::new(commands.clone(), parts.system, store);
         let runtime = Runtime::new(parts.features, host, received, on_change, parts.poll);

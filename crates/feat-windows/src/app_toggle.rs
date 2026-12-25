@@ -4,12 +4,12 @@ use crate::{
     common::{Options, Want, app, app_id, background, hotkey, state},
     desktop,
 };
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow};
 use nitfix_core::{
     Feature, FeatureId, Host, Invocation, Key, Mods, Output, Signal,
     settings::{Hotkey, OptionSpec},
 };
-use nitfix_platform::{apps, hotkeys, process};
+use nitfix_platform::{apps, hotkeys, panels, process};
 use serde_json::{Value, json};
 use std::{
     sync::{Arc, Mutex},
@@ -74,6 +74,28 @@ pub struct AppHotkeys {
     previous: Previous,
     active: Vec<hotkeys::Registration>,
     rows: usize,
+    refused: Refused,
+}
+
+/// Rows whose shortcut macOS did not accept, and why.
+type Refused = Vec<(usize, String)>;
+
+/// Registers every complete row. A refused one must not take the others down.
+fn register_all<T>(
+    options: &Options,
+    rows: usize,
+    register: impl Fn(Hotkey, String) -> Result<T>,
+) -> (Vec<T>, Refused) {
+    let (mut active, mut refused) = (Vec::new(), Vec::new());
+    for row in 1..=rows {
+        let app = options.app(&format!("app-{row}"));
+        let Some((bundle, keys)) = app.zip(parse_hotkey(options.get(&format!("shortcut-{row}")))) else { continue };
+        match register(keys, bundle) {
+            Ok(registration) => active.push(registration),
+            Err(error) => refused.push((row, format!("{error:#}"))),
+        }
+    }
+    (active, refused)
 }
 
 impl AppHotkeys {
@@ -89,22 +111,17 @@ impl Feature for AppHotkeys {
         let options = Options::load(host, Self::ID);
         self.active.clear();
         self.rows = options.rows("app-");
-        let mut refused = Vec::new();
-        for row in 1..=self.rows {
-            let (Some(bundle), Some(keys)) =
-                (options.app(&format!("app-{row}")), parse_hotkey(options.get(&format!("shortcut-{row}"))))
-            else {
-                continue;
-            };
-            let (post, target) = (host.poster(Self::ID), bundle.clone());
-            match hotkeys::register(keys, move || post("toggle", json!(target))) {
-                Ok(active) => self.active.push(active),
-                Err(error) => refused.push(format!("{bundle}: {error:#}")),
-            }
+        let (active, refused) = register_all(&options, self.rows, |keys, bundle| {
+            let post = host.poster(Self::ID);
+            hotkeys::register(keys, move || post("toggle", json!(bundle)))
+        });
+        self.active = active;
+        // Told once, and shown next to the row for as long as it lasts.
+        if !refused.is_empty() && refused != self.refused {
+            let text: Vec<String> = refused.iter().map(|(row, why)| format!("App {row}: {why}")).collect();
+            panels::failure("Some app shortcuts do not work", &anyhow!(text.join("\n")));
         }
-        if !refused.is_empty() {
-            bail!(refused.join(". "));
-        }
+        self.refused = refused;
         Ok(())
     }
 
@@ -131,7 +148,9 @@ impl Feature for AppHotkeys {
     fn option_specs(&self) -> Vec<OptionSpec> {
         (1..=(self.rows + 1).max(MIN_ROWS))
             .flat_map(|row| {
-                [app(&format!("app-{row}"), &format!("App {row}")), hotkey(&format!("shortcut-{row}"), "Shortcut")]
+                let refused = self.refused.iter().find(|(other, _)| *other == row);
+                let label = refused.map_or_else(|| "Shortcut".to_owned(), |(_, why)| format!("Shortcut (off: {why})"));
+                [app(&format!("app-{row}"), &format!("App {row}")), hotkey(&format!("shortcut-{row}"), &label)]
             })
             .collect()
     }
@@ -193,5 +212,21 @@ mod tests {
         );
         assert_eq!(parse_hotkey(&Value::Null), None);
         assert_eq!(parse_hotkey(&json!({"key": 70000})), None);
+    }
+
+    #[test]
+    fn a_refused_shortcut_leaves_the_others_working() {
+        let row = |key: u16| json!({"key": key, "mods": {"command": true}});
+        let options = Options::from(json!({
+            "app-1": "com.a", "shortcut-1": row(1), "app-2": "com.b", "shortcut-2": row(2), "app-3": "com.c",
+            "app-4": "com.d", "shortcut-4": row(4),
+        }));
+        let register = |keys: Hotkey, bundle| if keys.key == Key(2) { Err(anyhow!("In use")) } else { Ok(bundle) };
+        let (active, refused) = register_all(&options, 4, register);
+        assert_eq!(active, ["com.a", "com.d"]);
+        assert_eq!(refused, [(2, "In use".to_owned())]);
+        let labels: Vec<String> =
+            AppHotkeys { refused, ..AppHotkeys::default() }.option_specs().into_iter().map(|spec| spec.label).collect();
+        assert!(labels[3].contains("In use") && !labels[1].contains("In use"));
     }
 }

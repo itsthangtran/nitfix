@@ -1,0 +1,16 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.open-in-terminal",
+    "select my box and click Finder > Services > Open in Terminal",
+    "turn it off: the service opens nothing"
+  ],
+  "observed": "Terminal opened with a shell in the selected folder",
+  "artifacts": [
+    "verification/scripts/finder-menu/open-elsewhere.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

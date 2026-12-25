@@ -1,0 +1,18 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "read the share extensions with pluginkit: {'mail': '+', 'messages': '+', 'airdrop': '+'}",
+    "turn on share-menu-exclude with {'mail': True, 'messages': True}",
+    "check Remove Mail and Remove Messages: pluginkit reports both off and AirDrop unchanged",
+    "uncheck Remove Messages: only Mail stays off",
+    "turn it off: every extension is as before"
+  ],
+  "observed": "Mail and Messages went off and came back; turning the feature off restored the earlier state",
+  "artifacts": [
+    "verification/scripts/files/downloads-and-disks.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

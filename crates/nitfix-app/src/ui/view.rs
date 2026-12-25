@@ -1,9 +1,9 @@
 use super::{
-    names, options, pages,
+    inspector, names, options, pages,
     search::search,
     state::{Command, Page, State, has_options},
 };
-use nitfix_core::{Descriptor, Kind, ipc::FeatureState};
+use nitfix_core::{Descriptor, FeatureId, Kind, ipc::FeatureState};
 use rune::{Color, Cx, El, ScrollSpec, col, icon, oklch, row, text};
 use rune_kit::{
     Badge, BadgeVariant, Button, ButtonVariant, Callout, Kit, Switch, TextInput, glyphs,
@@ -37,6 +37,7 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
         match s.page {
             Page::General => ("General", pages::general(s, &k)),
             Page::Permissions => ("Permissions", pages::permissions(s, &k)),
+            Page::ShortcutInspector => ("Shortcut inspector", inspector::page(s, &k)),
             Page::Group(group) => {
                 let members = s.features.iter().filter(|state| state.id.descriptor().group == group);
                 let mut page = col().w_full().gap(12.0);
@@ -98,8 +99,11 @@ fn sidebar(s: &State, k: &Kit) -> El {
         .header(field)
         .row_gap(1.0)
         .child(item(Page::General, "General", 0))
-        .child(item(Page::Permissions, "Permissions", 0))
-        .child(row().h(12.0));
+        .child(item(Page::Permissions, "Permissions", 0));
+    if s.is_enabled(FeatureId::ShortcutInspector) {
+        list = list.child(item(Page::ShortcutInspector, "Shortcut inspector", 0));
+    }
+    list = list.child(row().h(12.0));
     for (group, enabled) in s.groups() {
         list = list.child(item(Page::Group(group), names::group(group), enabled));
     }

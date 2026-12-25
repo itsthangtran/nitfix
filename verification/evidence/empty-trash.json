@@ -1,0 +1,17 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on empty-trash",
+    "put a file in the Trash and click Empty the Trash in the menu bar menu: it is empty, without a question",
+    "turn on Ask before emptying: Cancel keeps the item, Empty Trash deletes it",
+    "turn it off: the row is gone"
+  ],
+  "observed": "the Trash emptied at once, and with the option only after confirming",
+  "artifacts": [
+    "verification/scripts/files/downloads-and-disks.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

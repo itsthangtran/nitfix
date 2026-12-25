@@ -1,0 +1,20 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.open-in-terminal",
+    "right click my box in Finder and click Open in Terminal",
+    "read the folder of the new shell",
+    "right click empty area of finder-menu.open-in-terminal in Finder and click Open in Terminal",
+    "right click note.txt: no Open in Terminal row",
+    "right click my box: no Open in Terminal row",
+    "turned finder-menu.open-in-terminal off first, so Finder's menu is back to normal"
+  ],
+  "observed": "Terminal opened with a shell in the clicked folder and in the open folder; no row on a file",
+  "artifacts": [
+    "verification/scripts/finder-menu/open-elsewhere.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}
