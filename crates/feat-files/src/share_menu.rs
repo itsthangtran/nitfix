@@ -1,9 +1,9 @@
 //! Removes AirDrop, Mail and Messages from the system Share menu by turning off their
 //! extensions, and puts back whatever the user had chosen before.
 
-use crate::{downloads::state_reply, jobs, tool::{flag, said, switch}};
+use crate::{jobs, tool::{flag, switch}};
 use anyhow::{Context, Result, bail};
-use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, settings::OptionSpec};
+use nitfix_core::{Feature, FeatureId, Host, settings::OptionSpec};
 use nitfix_platform::{log, paths, process, sharing};
 use std::{
     collections::BTreeMap,
@@ -141,10 +141,6 @@ impl Feature for ShareMenu {
     /// Waits for the change, because the app may be about to quit.
     fn disable(&mut self, _host: &dyn Host) -> Result<()> {
         change(&[])
-    }
-
-    fn run(&mut self, invocation: &Invocation, _host: &dyn Host) -> Result<Output> {
-        state_reply(invocation).unwrap_or_else(|| Ok(said("on")))
     }
 
     fn option_specs(&self) -> Vec<OptionSpec> {

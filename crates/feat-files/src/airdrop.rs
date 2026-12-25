@@ -1,14 +1,14 @@
 //! AirDrop: move received files, keep Finder in the background, and pick the target device.
 
 use crate::{
-    downloads::{is_known, known_files, state_reply},
+    downloads::{is_known, known_files},
     files, jobs,
     settling::{self, Settling, local_downloads, top_item},
-    tool::{name, option, said, text},
+    tool::{name, option, text},
 };
 use anyhow::{Context, Result, bail};
 use nitfix_core::{
-    Feature, FeatureId, Host, Invocation, MouseButton, Mods, Output, Signal, Synth,
+    Feature, FeatureId, Host, MouseButton, Mods, Signal, Synth,
     settings::{Control, OptionSpec},
 };
 use nitfix_platform::{apps, ax, file_meta, log, synth};
@@ -84,10 +84,6 @@ impl Feature for MoveReceived {
             _ => {}
         }
         Ok(())
-    }
-
-    fn run(&mut self, invocation: &Invocation, _host: &dyn Host) -> Result<Output> {
-        state_reply(invocation).unwrap_or_else(|| Ok(said("on")))
     }
 
     fn option_specs(&self) -> Vec<OptionSpec> {
@@ -261,10 +257,6 @@ impl Feature for NoFinderWindow {
             _ => {}
         }
         Ok(())
-    }
-
-    fn run(&mut self, invocation: &Invocation, _host: &dyn Host) -> Result<Output> {
-        state_reply(invocation).unwrap_or_else(|| Ok(said("on")))
     }
 }
 
@@ -452,10 +444,6 @@ impl Feature for AutoTarget {
             self.start_search(pid, device.to_owned());
         }
         Ok(())
-    }
-
-    fn run(&mut self, invocation: &Invocation, _host: &dyn Host) -> Result<Output> {
-        state_reply(invocation).unwrap_or_else(|| Ok(said("on")))
     }
 
     fn option_specs(&self) -> Vec<OptionSpec> {
