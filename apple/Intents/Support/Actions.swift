@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import UniformTypeIdentifiers
 
 extension Nitfix {
     /// Reads a two-state action or background feature.
@@ -72,7 +73,13 @@ extension Output {
         (text ?? "").split(separator: "\n").map(String.init)
     }
 
-    var files: [IntentFile] {
-        (paths ?? []).map { IntentFile(fileURL: URL(filePath: $0)) }
+    /// The files themselves, not their places: the sandbox lets this extension read a file but not pass on access to
+    /// it, and Shortcuts drops a file it cannot open without an error.
+    func files() throws -> [IntentFile] {
+        try (paths ?? []).map { path in
+            let url = URL(filePath: path)
+            let data = try Data(contentsOf: url, options: .mappedIfSafe)
+            return IntentFile(data: data, filename: url.lastPathComponent, type: UTType(filenameExtension: url.pathExtension))
+        }
     }
 }

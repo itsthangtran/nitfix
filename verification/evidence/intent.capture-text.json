@@ -1,11 +1,11 @@
 {
-  "commit": "566f12c",
+  "commit": "e799117",
   "macos": "27.3 (26C62)",
   "env": "vm",
   "steps": [
     "shortcuts run nf-capture-text, then select on the screen"
   ],
-  "observed": "returns what was selected: Bonjour tout le monde",
+  "observed": "returns what was selected: Hola, buenas tardes amigos",
   "artifacts": [
     "verification/scripts/shortcuts/run.sh"
   ]

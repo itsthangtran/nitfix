@@ -1,0 +1,12 @@
+{
+  "commit": "e799117",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-capture-translate-text, then select on the screen"
+  ],
+  "observed": "returns what was selected: Hello, good afternoon friends",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}

@@ -6,6 +6,8 @@ use crate::{
 };
 use anyhow::{Result, bail};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output};
+use nitfix_platform::apps;
+use std::time::Duration;
 
 /// The first is the item with artwork that appears while something plays.
 const NOW_PLAYING: [&str; 2] = ["live-activity-pill-com.apple.MediaRemoteUIService", "com.apple.menuextra.now-playing"];
@@ -42,7 +44,11 @@ impl Feature for MenuWindow {
         let open = elements::has_popover(pid, &item)?;
         match util::request(invocation, open)? {
             Request::Set(wanted) if wanted != open => {
-                util::background("menu-window", move || elements::press(&item))?;
+                util::background("menu-window", move || {
+                    apps::wait_for_shortcuts_question(Duration::from_secs(5));
+                    // The end of the question may have closed the window already.
+                    if elements::has_popover(pid, &item)? == wanted { Ok(()) } else { elements::press(&item) }
+                })?;
                 Ok(util::on_off(wanted))
             }
             _ => Ok(util::on_off(open)),

@@ -1,0 +1,12 @@
+{
+  "commit": "e799117",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-set-folder-color --input-path /tmp/nitfix/work/colored"
+  ],
+  "observed": "set-folder-color finishes; the folder has an icon file",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}
