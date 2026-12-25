@@ -1,0 +1,20 @@
+{
+  "commit": "3a0eac78329e3f1899c522f4f70a84185a7d7b8c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.remove-metadata",
+    "right click p5266.jpg, p5266.heic, p5266.png, p5266.tiff in Finder and click Remove All Metadata",
+    "read GPS, camera, comment and orientation of each photo",
+    "find the originals in the Trash",
+    "right click z.txt: no Remove All Metadata row",
+    "right click p5266.jpg: no Remove All Metadata row",
+    "turned finder-menu.remove-metadata off first, so Finder's menu is back to normal"
+  ],
+  "observed": "JPEG, HEIC, PNG and TIFF lost place, camera and comment, kept the orientation, and the originals went to the Trash",
+  "artifacts": [
+    "verification/scripts/finder-menu/change-files.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

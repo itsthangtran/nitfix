@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Adds shortcuts to the Shortcuts library of a VM.
+
+Shortcuts files need an Apple signature, so this writes the library's database directly.
+usage: make.py <spec.json>   spec: {"name": [{"action": "GetKeepAwake", "args": {...}}, ...]}
+"input" as an argument value stands for the shortcut's input.
+"""
+import json, os, plistlib, sqlite3, sys, time, uuid
+
+APP = "io.github.itsthangtran.nitfix"
+DB = os.path.expanduser("~/Library/Shortcuts/Shortcuts.sqlite")
+INPUT = {"Value": {"Type": "ExtensionInput"}, "WFSerializationType": "WFTextTokenAttachment"}
+
+
+def step(entry):
+    name = entry["action"]
+    args = {key: INPUT if value == "input" else value for key, value in entry.get("args", {}).items()}
+    if name.startswith("is.workflow"):
+        return {"WFWorkflowActionIdentifier": name, "WFWorkflowActionParameters": args}
+    args["AppIntentDescriptor"] = {
+        "AppIntentIdentifier": name, "BundleIdentifier": APP, "Name": "Nitfix", "TeamIdentifier": "0000000000"}
+    args["UUID"] = str(uuid.uuid4()).upper()
+    return {"WFWorkflowActionIdentifier": f"{APP}.{name}", "WFWorkflowActionParameters": args}
+
+
+def finish(steps):
+    """Ends with an Output step, so `shortcuts run` prints the last action's result."""
+    last = steps[-1]["WFWorkflowActionParameters"]["UUID"]
+    output = {"Value": {"attachmentsByRange": {"{0, 1}": {
+        "OutputName": "Result", "OutputUUID": last, "Type": "ActionOutput"}}, "string": "\ufffc"},
+        "WFSerializationType": "WFTextTokenString"}
+    return steps + [{"WFWorkflowActionIdentifier": "is.workflow.actions.output",
+                     "WFWorkflowActionParameters": {"WFOutput": output}}]
+
+
+def main():
+    db = sqlite3.connect(DB, timeout=20)
+    for count in range(1, 12):
+        db.create_function("NSCoreDataDATriggerInsertUpdatedAffectedObjectValue", count, lambda *_: 0)
+        db.create_function("NSCoreDataDATriggerUpdatedAffectedObjectValue", count, lambda *_: 0)
+    columns = {row[1] for row in db.execute("PRAGMA table_info(ZSHORTCUT)")}
+    entity = dict(db.execute("SELECT Z_NAME, Z_ENT FROM Z_PRIMARYKEY"))
+
+    def key(name):
+        db.execute("UPDATE Z_PRIMARYKEY SET Z_MAX = Z_MAX + 1 WHERE Z_NAME = ?", (name,))
+        return db.execute("SELECT Z_MAX FROM Z_PRIMARYKEY WHERE Z_NAME = ?", (name,)).fetchone()[0]
+
+    def insert(table, values):
+        names = ", ".join(values)
+        db.execute(f"INSERT INTO {table} ({names}) VALUES ({', '.join('?' * len(values))})", list(values.values()))
+
+    now = time.time() - 978307200
+    with db:
+        db.execute("DELETE FROM ZSHORTCUT WHERE ZNAME LIKE 'nf-%'")
+        for name, entries in json.load(open(sys.argv[1])).items():
+            steps = [step(entry) for entry in entries]
+            if entries[-1].get("returns", True):
+                steps = finish(steps)
+            shortcut, actions, icon = key("Shortcut"), key("ShortcutActions"), key("ShortcutIcon")
+            insert("ZSHORTCUTICON", {"Z_PK": icon, "Z_ENT": entity["ShortcutIcon"], "Z_OPT": 1, "ZWORKFLOW": shortcut,
+                                     "ZBACKGROUNDCOLORVALUE": 463140863, "ZGLYPHNUMBER": 61440})
+            insert("ZSHORTCUTACTIONS", {"Z_PK": actions, "Z_ENT": entity["ShortcutActions"], "Z_OPT": 1,
+                                        "ZSHORTCUT": shortcut, "ZDATA": plistlib.dumps(steps, fmt=plistlib.FMT_BINARY)})
+            values = {
+                "Z_PK": shortcut, "Z_ENT": entity["Shortcut"], "Z_OPT": 1, "ZNAME": name, "ZACTIONS": actions,
+                "ZICON": icon, "ZACTIONCOUNT": len(steps), "ZWORKFLOWID": str(uuid.uuid4()).upper(),
+                "ZCREATIONDATE": now, "ZMODIFICATIONDATE": now, "ZHASOUTPUTACTION": 1,
+                "ZHASSHORTCUTINPUTVARIABLES": int(any("input" in e.get("args", {}).values() for e in entries)),
+                "ZTOMBSTONED": 0, "ZHIDDENFROMLIBRARYANDSYNC": 0, "ZHIDDENFROMWIDGET": 0,
+                "ZLASTSYNCEDHASH": 0,
+                "ZLASTMIGRATEDCLIENTVERSION": "5206.0.6.501", "ZLASTSAVEDONDEVICENAME": "vm",
+                # Shortcuts leaves out rows where one of these is missing.
+                "ZDISABLEDONLOCKSCREEN": 0, "ZHASOUTPUTFALLBACK": 0, "ZHASUSERPROVIDEDNAMEORICON": 1,
+                "ZMODIFIEDUSINGDAS": 0, "ZRECEIVESINPUTFROMSEARCH": 0, "ZRECEIVESONSCREENCONTENT": 0,
+                "ZREMOTEQUARANTINESTATUSVALUE": 0, "ZSHOULDAUTOUPDATEASSOCIATEDAPPBUNDLEIDENTIFIER": 1,
+                "ZSHOWINSEARCH": 1, "ZOUTPUTCLASSESDATA": plistlib.dumps([], fmt=plistlib.FMT_BINARY),
+                "ZINPUTCLASSESDATA": plistlib.dumps(["WFGenericFileContentItem", "WFFolderContentItem"], fmt=plistlib.FMT_BINARY),
+                "ZIMPORTQUESTIONSDATA": plistlib.dumps([], fmt=plistlib.FMT_BINARY),
+            }
+            insert("ZSHORTCUT", {name: value for name, value in values.items() if name in columns})
+    print("made", len(json.load(open(sys.argv[1]))), "shortcuts")
+
+
+main()

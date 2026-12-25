@@ -3,7 +3,7 @@ use nitfix_app::{
     tray::{self, Pick},
     ui::{self, Command, State},
 };
-use nitfix_core::{Invocation, ipc::FeatureState, ipc::SOCKET};
+use nitfix_core::{FeatureId, Invocation, ipc::FeatureState, ipc::SOCKET};
 use nitfix_engine::{Engine, EngineHandle, StartError};
 use rune::{App, AppHandle, AppSpec, Chrome, LoginItemStatus, Tray, TrayEvent, TrayIcon, TraySpec, login_item, task};
 use std::{
@@ -64,17 +64,7 @@ impl Shell {
                 }
             }
             TrayEvent::Menu(id) => match Pick::from_id(&id) {
-                Some(Pick::Run(id)) => {
-                    let Some(engine) = self.engine.get() else { return };
-                    engine.run(id, Invocation::default(), move |result| {
-                        if let Err(error) = result {
-                            nitfix_platform::panels::failure(
-                                &format!("{} did not work", id.descriptor().title),
-                                &error,
-                            );
-                        }
-                    });
-                }
+                Some(Pick::Run(id)) => self.run(id, Invocation::default()),
                 Some(Pick::Settings) => self.app.open(),
                 Some(Pick::LaunchAtLogin) => self.dispatch(Command::LaunchAtLogin(!self.login.load(Ordering::Relaxed))),
                 Some(Pick::Quit) => self.app.quit(),
@@ -82,6 +72,15 @@ impl Shell {
             },
             _ => {}
         }
+    }
+
+    fn run(&self, id: FeatureId, invocation: Invocation) {
+        let Some(engine) = self.engine.get() else { return };
+        engine.run(id, invocation, move |result| {
+            if let Err(error) = result {
+                nitfix_platform::panels::failure(&format!("{} did not work", id.descriptor().title), &error);
+            }
+        });
     }
 
     fn dispatch(self: &Arc<Self>, command: Command) {
@@ -106,6 +105,9 @@ impl Shell {
                     shell.notice(error.to_string());
                 }
             }),
+            Command::ImportSettings(paths) => {
+                self.run(FeatureId::ImportAppSettings, Invocation { paths, ..Invocation::default() })
+            }
             Command::ShowWindow => self.app.open(),
             Command::ReadApp { slot, path } => self.background(move |shell| match apps::bundle_id(&path) {
                 Ok(bundle) => shell.app.update(move |state, _| state.add_app(&slot, bundle, apps::display_name(&path))),
@@ -170,6 +172,7 @@ fn run() -> anyhow::Result<()> {
             }
         })
         .on_open_url(State::open_url)
+        .on_open_files(State::open_files)
         .on_reopen(|state, _, _| {
             state.show_window();
             true
