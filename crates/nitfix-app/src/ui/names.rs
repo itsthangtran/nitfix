@@ -58,7 +58,9 @@ pub fn group_note(group: Group) -> Option<&'static str> {
     match group {
         Group::FinderMenu => Some("These items appear when you right-click files or folders in Finder."),
         Group::Services => Some("These items appear in the Services menu of any app that shares text or files."),
-        Group::Shortcuts => Some("These actions are always available in the Shortcuts app. There is nothing to turn on."),
+        Group::Shortcuts => {
+            Some("These actions are always available in the Shortcuts app. There is nothing to turn on.")
+        }
         _ => None,
     }
 }

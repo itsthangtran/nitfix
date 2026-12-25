@@ -4,8 +4,11 @@ use crate::{apps, main_thread};
 use anyhow::{Context, Result, anyhow, bail};
 use objc2::{msg_send, rc::Retained, runtime::AnyObject};
 use objc2_app_kit::{NSSharingService, NSSharingServiceNameSendViaAirDrop};
-use objc2_foundation::{NSArray, NSDataDetector, NSRange, NSString, NSTextCheckingType, NSURL, NSMatchingOptions};
-use std::{cell::RefCell, path::{Path, PathBuf}};
+use objc2_foundation::{NSArray, NSDataDetector, NSMatchingOptions, NSRange, NSString, NSTextCheckingType, NSURL};
+use std::{
+    cell::RefCell,
+    path::{Path, PathBuf},
+};
 
 pub const AIRDROP: &str = "com.apple.share.AirDrop.send";
 pub const MAIL: &str = "com.apple.share.Mail.compose";
@@ -51,7 +54,10 @@ fn available(paths: &[PathBuf]) -> Result<Retained<NSArray<NSSharingService>>> {
 pub fn services(paths: &[PathBuf]) -> Result<Vec<Service>> {
     let paths = paths.to_vec();
     main_thread::call(move || {
-        Ok(available(&paths)?.iter().map(|service| Service { id: id(&service), title: service.title().to_string() }).collect())
+        Ok(available(&paths)?
+            .iter()
+            .map(|service| Service { id: id(&service), title: service.title().to_string() })
+            .collect())
     })?
 }
 

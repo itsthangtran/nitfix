@@ -5,7 +5,12 @@ use anyhow::{Result, bail};
 use block2::{DynBlock, RcBlock};
 use dispatch2::DispatchQueue;
 use objc2_core_foundation::{CFArray, CFDictionary, CFString};
-use std::{ffi::{CStr, c_void}, ptr, sync::mpsc, time::Duration};
+use std::{
+    ffi::{CStr, c_void},
+    ptr,
+    sync::mpsc,
+    time::Duration,
+};
 
 const LIBRARY: &CStr = c"/System/Library/PrivateFrameworks/MediaRemote.framework/MediaRemote";
 const TIMEOUT: Duration = Duration::from_secs(2);

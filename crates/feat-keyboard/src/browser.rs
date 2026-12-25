@@ -3,7 +3,12 @@
 use crate::{elements, util};
 use anyhow::{Result, bail};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, Permission, settings::OptionSpec};
-use nitfix_platform::{apps, ax::Element, browser::{self, Browser}, defaults, permissions};
+use nitfix_platform::{
+    apps,
+    ax::Element,
+    browser::{self, Browser},
+    defaults, permissions,
+};
 use serde_json::{Value, json};
 use std::{path::Path, time::Duration};
 
@@ -23,13 +28,17 @@ fn current() -> String {
 /// browser and sit next to a second choice.
 fn is_question(switch_title: &str, has_keep: bool, target: &Browser) -> bool {
     let stem = Path::new(&target.path).file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default();
-    has_keep && [&target.name, &target.bundle, &stem].iter().any(|name| !name.is_empty() && switch_title.contains(name.as_str()))
+    has_keep
+        && [&target.name, &target.bundle, &stem]
+            .iter()
+            .any(|name| !name.is_empty() && switch_title.contains(name.as_str()))
 }
 
 fn switch_button(target: &Browser) -> Option<Element> {
     let (_, app) = elements::app(DIALOG_HOST)?;
     app.windows().ok()?.iter().find_map(|window| {
-        let button = |id: &'static str| elements::search(window, 2, &move |element| elements::has(element, "AXIdentifier", id));
+        let button =
+            |id: &'static str| elements::search(window, 2, &move |element| elements::has(element, "AXIdentifier", id));
         let switch = button(SWITCH)?;
         let title = switch.string("AXTitle").ok()?;
         is_question(&title, button(KEEP).is_some(), target).then_some(switch)
@@ -104,7 +113,11 @@ mod tests {
 
     #[test]
     fn only_the_question_about_this_browser_is_answered() {
-        let target = Browser { bundle: "org.mozilla.firefox".into(), name: "Firefox".into(), path: "/Applications/Firefox.app".into() };
+        let target = Browser {
+            bundle: "org.mozilla.firefox".into(),
+            name: "Firefox".into(),
+            path: "/Applications/Firefox.app".into(),
+        };
         assert!(is_question("Use “Firefox”", true, &target));
         assert!(is_question("„Firefox“ verwenden", true, &target));
         assert!(!is_question("Use “Safari”", true, &target));

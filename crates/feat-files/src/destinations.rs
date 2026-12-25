@@ -6,7 +6,11 @@ use crate::{
     tool::{Form, Look, Spec, Task, count, flag, form, list, made, name, option, switch, with_arg},
 };
 use anyhow::{Result, bail};
-use nitfix_core::{Output, ipc::MenuEntry, settings::{Control, OptionSpec}};
+use nitfix_core::{
+    Output,
+    ipc::MenuEntry,
+    settings::{Control, OptionSpec},
+};
 use nitfix_platform::{finder, log, panels, paths};
 use serde_json::{Value, json};
 use std::{
@@ -22,15 +26,20 @@ pub enum Way {
     Copy,
 }
 
-pub const MOVE_CHOSEN: Spec = Spec::new(|task| send(task, Way::Move)).menu(|look| look.entry_if(look.has_items(), "folder"));
-pub const COPY_CHOSEN: Spec = Spec::new(|task| send(task, Way::Copy)).menu(|look| look.entry_if(look.has_items(), "folder"));
+pub const MOVE_CHOSEN: Spec =
+    Spec::new(|task| send(task, Way::Move)).menu(|look| look.entry_if(look.has_items(), "folder"));
+pub const COPY_CHOSEN: Spec =
+    Spec::new(|task| send(task, Way::Copy)).menu(|look| look.entry_if(look.has_items(), "folder"));
 pub const MOVE_SAVED: Spec = Spec::new(|task| send(task, Way::Move)).menu(saved_menu).options(|_| {
     vec![option("folders", "Folders", Control::FolderList), switch("recent", "Show recent folders", false)]
 });
-pub const COPY_SAVED: Spec =
-    Spec::new(|task| send(task, Way::Copy)).menu(saved_menu).options(|_| vec![option("folders", "Folders", Control::FolderList)]);
-pub const MOVE_INLINE: Spec = Spec::new(|task| send(task, Way::Move)).menu(|look| inline_menu(look, "Move to")).options(inline_options);
-pub const COPY_INLINE: Spec = Spec::new(|task| send(task, Way::Copy)).menu(|look| inline_menu(look, "Copy to")).options(inline_options);
+pub const COPY_SAVED: Spec = Spec::new(|task| send(task, Way::Copy))
+    .menu(saved_menu)
+    .options(|_| vec![option("folders", "Folders", Control::FolderList)]);
+pub const MOVE_INLINE: Spec =
+    Spec::new(|task| send(task, Way::Move)).menu(|look| inline_menu(look, "Move to")).options(inline_options);
+pub const COPY_INLINE: Spec =
+    Spec::new(|task| send(task, Way::Copy)).menu(|look| inline_menu(look, "Copy to")).options(inline_options);
 pub const MOVE_HERE: Spec = Spec::new(|task| bring(task, Way::Move)).menu(here_menu);
 pub const COPY_HERE: Spec = Spec::new(|task| bring(task, Way::Copy)).menu(here_menu);
 
@@ -89,7 +98,8 @@ fn saved_menu(look: &Look) -> Vec<MenuEntry> {
             Some(Some(inside)) => inside,
             None => Vec::new(),
         };
-        let mut inside: Vec<_> = inside.iter().filter(|child| fits(child, look)).map(|child| row(look, name(child), child)).collect();
+        let mut inside: Vec<_> =
+            inside.iter().filter(|child| fits(child, look)).map(|child| row(look, name(child), child)).collect();
         let itself = fits(&folder, look).then(|| row(look, name(&folder), &folder));
         if inside.is_empty() {
             rows.extend(itself);
@@ -117,7 +127,8 @@ fn source_key(folder: &Path) -> String {
 }
 
 fn inline_options(options: &Value) -> Vec<OptionSpec> {
-    let mut specs = vec![option("folders", "Folders", Control::FolderList), switch("show-icons", "Show folder icons", true)];
+    let mut specs =
+        vec![option("folders", "Folders", Control::FolderList), switch("show-icons", "Show folder icons", true)];
     // Defaults need no limits, so these rows start with the first saved folder.
     if list(options, "folders").is_some() {
         let limits = saved(options).into_iter();
@@ -160,7 +171,14 @@ fn send(task: &Task, way: Way) -> Result<Output> {
         None => {
             let (verb, button) = if way == Way::Move { ("Move", "Move") } else { ("Copy", "Copy") };
             let message = format!("{verb} {} to this folder", count(items.len(), "item"));
-            ask(&panels::Choice { message: &message, button, start: items[0].parent(), folders: true, ..Default::default() })?.remove(0)
+            ask(&panels::Choice {
+                message: &message,
+                button,
+                start: items[0].parent(),
+                folders: true,
+                ..Default::default()
+            })?
+            .remove(0)
         }
     };
     let sent = transfer(items, &to, way);
@@ -185,7 +203,14 @@ fn bring(task: &Task, way: Way) -> Result<Output> {
         None => {
             let (verb, button) = if way == Way::Move { ("move", "Move Here") } else { ("copy", "Copy Here") };
             let message = format!("Choose items to {verb} into “{}”", name(&to));
-            ask(&panels::Choice { message: &message, button, files: true, folders: true, multiple: true, ..Default::default() })?
+            ask(&panels::Choice {
+                message: &message,
+                button,
+                files: true,
+                folders: true,
+                multiple: true,
+                ..Default::default()
+            })?
         }
     };
     if items.is_empty() {

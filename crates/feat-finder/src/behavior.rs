@@ -1,6 +1,9 @@
 //! The parts every Finder feature has in common: the shared focus tracking and key rules.
 
-use crate::{ctx::{Ctx, FINDER, lock, tap}, view::Focus};
+use crate::{
+    ctx::{Ctx, FINDER, lock, tap},
+    view::Focus,
+};
 use anyhow::{Context, Result, bail};
 use nitfix_core::{
     Feature, FeatureId, Host, Input, InputFilter, Invocation, Key, KeyEvent, Mods, Output, Signal, Verdict,

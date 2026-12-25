@@ -64,8 +64,7 @@ fn verified(folder: &Path) -> Result<BTreeSet<String>> {
         if !CATALOG.iter().any(|entry| entry.slug == slug) {
             bail!("{} is not named after a catalog feature", path.display());
         }
-        check_evidence(&fs::read_to_string(&path)?)
-            .with_context(|| format!("read {}", path.display()))?;
+        check_evidence(&fs::read_to_string(&path)?).with_context(|| format!("read {}", path.display()))?;
         slugs.insert(slug.to_owned());
     }
     Ok(slugs)
@@ -93,12 +92,7 @@ fn table(catalog: &[Descriptor], verified: &BTreeSet<String>) -> String {
             "Not verified".to_owned()
         };
         let (title, detail) = (cell(entry.title), cell(entry.detail));
-        let _ = writeln!(
-            text,
-            "| {title} | {detail} | {} | {} | {status} |",
-            name(entry.group),
-            name(entry.kind)
-        );
+        let _ = writeln!(text, "| {title} | {detail} | {} | {} | {status} |", name(entry.group), name(entry.kind));
     }
     text
 }
@@ -119,7 +113,8 @@ fn name(value: impl Serialize) -> String {
 mod tests {
     use super::*;
 
-    const COMPLETE: &str = r#"{"commit":"abc","macos":"27.3","env":"vm","steps":["press"],"observed":"moved","artifacts":[]}"#;
+    const COMPLETE: &str =
+        r#"{"commit":"abc","macos":"27.3","env":"vm","steps":["press"],"observed":"moved","artifacts":[]}"#;
 
     #[test]
     fn evidence_must_be_complete() {

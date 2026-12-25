@@ -1,13 +1,18 @@
 //! Shows who reacts to a key combination. macOS does not tell which app registered a shortcut,
 //! so owners are inferred: an app that owns one gets messages at the moment of the press.
 
-use crate::{combos, util::{self, Request}};
+use crate::{
+    combos,
+    util::{self, Request},
+};
 use anyhow::Result;
 use nitfix_core::{
-    Feature, FeatureId, FilterSlot, Host, Invocation, Key, KeyEvent, Mods, Output, Signal,
-    settings::Hotkey,
+    Feature, FeatureId, FilterSlot, Host, Invocation, Key, KeyEvent, Mods, Output, Signal, settings::Hotkey,
 };
-use nitfix_platform::{apps::{self, App}, finder, hotkeys, pasteboard, symbolic_hotkeys};
+use nitfix_platform::{
+    apps::{self, App},
+    finder, hotkeys, pasteboard, symbolic_hotkeys,
+};
 use serde_json::{Value, json};
 use std::{
     collections::VecDeque,
@@ -85,7 +90,8 @@ fn system_name(id: i32) -> String {
 
 fn system_names(enabled: &[(i32, Hotkey)], pressed: Hotkey) -> Vec<String> {
     // macOS stores a second identifier with Shift for some, which slows the animation.
-    let mut names: Vec<String> = enabled.iter().filter(|(_, hotkey)| *hotkey == pressed).map(|(id, _)| system_name(*id)).collect();
+    let mut names: Vec<String> =
+        enabled.iter().filter(|(_, hotkey)| *hotkey == pressed).map(|(id, _)| system_name(*id)).collect();
     names.dedup();
     names
 }
@@ -313,7 +319,10 @@ mod tests {
         let other = Hotkey { key: Key(48), mods: COMMAND };
         let enabled = [(60, space), (64, space), (65, other), (399, space)];
         let names = system_names(&enabled, space);
-        assert_eq!(names, ["Select the previous input source", "Show Spotlight search", "A macOS shortcut (number 399)"]);
+        assert_eq!(
+            names,
+            ["Select the previous input source", "Show Spotlight search", "A macOS shortcut (number 399)"]
+        );
         assert_eq!(system_name(119), "Switch to Desktop 2");
     }
 }

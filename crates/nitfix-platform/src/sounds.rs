@@ -11,8 +11,16 @@ const TYPES: [&str; 6] = ["aiff", "aif", "wav", "caf", "m4a", "mp3"];
 
 /// Sound names and their files. The user's own sounds win over system sounds of the same name.
 pub fn all() -> BTreeMap<String, PathBuf> {
-    let folders = [PathBuf::from("/System/Library/Sounds"), PathBuf::from("/Library/Sounds"), paths::home().join("Library/Sounds")];
-    let files = folders.iter().filter_map(|folder| folder.read_dir().ok()).flatten().filter_map(|entry| Some(entry.ok()?.path()));
+    let folders = [
+        PathBuf::from("/System/Library/Sounds"),
+        PathBuf::from("/Library/Sounds"),
+        paths::home().join("Library/Sounds"),
+    ];
+    let files = folders
+        .iter()
+        .filter_map(|folder| folder.read_dir().ok())
+        .flatten()
+        .filter_map(|entry| Some(entry.ok()?.path()));
     files
         .filter(|file| file.extension().is_some_and(|kind| TYPES.iter().any(|known| kind.eq_ignore_ascii_case(known))))
         .filter_map(|file| Some((file.file_stem()?.to_str()?.to_owned(), file)))

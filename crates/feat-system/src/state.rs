@@ -3,7 +3,11 @@
 use anyhow::{Context, Result};
 use nitfix_platform::paths;
 use serde::{Serialize, de::DeserializeOwned};
-use std::{fs, io::ErrorKind, path::{Path, PathBuf}};
+use std::{
+    fs,
+    io::ErrorKind,
+    path::{Path, PathBuf},
+};
 
 pub struct File {
     path: PathBuf,
