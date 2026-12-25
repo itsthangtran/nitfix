@@ -35,7 +35,9 @@ key 13 c; off $s; WAIT=1 key 17 cs; is $s "off: nothing reopens" 2 "$(tabs)"
 s=command-q-closes-finder
 fresh; on $s; open -a TextEdit; sleep 1.5; window "$W"; p=$(pgrep -x Finder); WAIT=1.5 key 12 c
 is $s "windows closed, previous app back, Finder alive" "0 com.apple.TextEdit $p" "$(windows) $(front) $(pgrep -x Finder)"
-off $s; killall TextEdit
+open -a TextEdit; sleep 1; window "$W"; open -a TextEdit; sleep 1.5; input hold +55 300 +48 -48 600 +12 -12 600 -55; sleep 1.5
+is $s "Q on Finder in the app switcher closes its windows" "0 $p" "$(windows) $(pgrep -x Finder)"
+off $s; window "$W"; WAIT=1.5 key 12 c; is $s "off: Command+Q does nothing" "1 com.apple.finder" "$(windows) $(front)"; killall TextEdit
 
 s=toggle-finder
 nitfixctl enable $s; nitfixctl hotkey $s ctrl+opt+cmd+f; fresh; window "$W"; WAIT=1.5 key 3 cot; is $s "hotkey hides Finder" no "$([ "$(front)" = com.apple.finder ] && echo yes || echo no)"
