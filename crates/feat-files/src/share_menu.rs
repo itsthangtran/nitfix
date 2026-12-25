@@ -1,43 +1,22 @@
 //! Removes AirDrop, Mail and Messages from the system Share menu by turning off their
 //! extensions, and puts back whatever the user had chosen before.
 
-use crate::{jobs, tool::{flag, switch}};
-use anyhow::{Context, Result, bail};
+use crate::{extensions::{elect, election}, jobs, tool::{flag, switch}};
+use anyhow::{Result, bail};
 use nitfix_core::{Feature, FeatureId, Host, settings::OptionSpec};
-use nitfix_platform::{log, paths, process, sharing};
+use nitfix_platform::{log, paths, sharing};
 use std::{
     collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
     sync::{Mutex, PoisonError},
-    time::Duration,
 };
 
-const TOOL: &str = "/usr/bin/pluginkit";
-const TIMEOUT: Duration = Duration::from_secs(10);
 const SERVICES: [(&str, &str, &str); 3] =
     [("airdrop", "Remove AirDrop", sharing::AIRDROP), ("mail", "Remove Mail", sharing::MAIL), ("messages", "Remove Messages", sharing::MESSAGES)];
 
 /// `use`, `ignore` or `default`, the words `pluginkit` takes.
 type Election = String;
-
-fn parse_election(listing: &str, id: &str) -> Option<&'static str> {
-    let line = listing.lines().find(|line| line.trim_start_matches(['+', '-', '!', '=', '?', ' ', '\t']).starts_with(&format!("{id}(")))?;
-    Some(match line.chars().next()? {
-        '+' => "use",
-        '-' => "ignore",
-        _ => "default",
-    })
-}
-
-fn election(id: &str) -> Result<&'static str> {
-    let listing = process::run(TOOL, &["-m", "-i", id], TIMEOUT)?;
-    parse_election(&listing, id).with_context(|| format!("{id} is not part of this macOS version"))
-}
-
-fn elect(id: &str, election: &str) -> Result<()> {
-    process::run(TOOL, &["-e", election, "-i", id], TIMEOUT).map(|_| ())
-}
 
 /// Whether this extension is turned off, by us or in System Settings.
 pub fn is_excluded(id: &str) -> Result<bool> {
@@ -206,13 +185,5 @@ mod tests {
         apply(&file, &[], &system)?;
         assert_eq!(system.now.borrow()[sharing::MAIL], "use");
         Ok(())
-    }
-
-    #[test]
-    fn listings_show_the_user_choice() {
-        let listing = "+    com.apple.share.Mail.compose-back-to-sender(871)\n-    com.apple.share.Mail.compose(871)\n     com.example.other(1.0)\n";
-        assert_eq!(parse_election(listing, sharing::MAIL), Some("ignore"));
-        assert_eq!(parse_election(listing, "com.example.other"), Some("default"));
-        assert_eq!(parse_election(listing, sharing::AIRDROP), None);
     }
 }
