@@ -174,9 +174,10 @@ func show(_ value: Any) {
 /// Walks a menu by title with the mouse and clicks the last one. A title that ends in `*` is a prefix.
 /// Scrolls a menu that is taller than the screen until the row can be clicked.
 func scroll(to item: AXUIElement, in menu: AXUIElement) {
-    let bottom = CGDisplayBounds(CGMainDisplayID()).maxY - 14
+    guard let place = frame(menu), let last = children(menu).last.flatMap(frame), last.maxY > place.maxY + 6 else { return }
+    let bottom = place.maxY - 40 // the last 24 points show the scroll arrow
     for _ in 0..<40 where center(item).y > bottom {
-        if let place = frame(menu) { move(CGPoint(x: place.midX, y: min(place.midY, bottom / 2))) }
+        move(CGPoint(x: place.midX, y: place.midY))
         CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -40, wheel2: 0, wheel3: 0)!.post(tap: .cghidEventTap)
         usleep(60_000)
     }
