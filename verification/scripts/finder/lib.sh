@@ -61,6 +61,8 @@ windows() { finder 'count Finder windows'; }
 front() { osascript -e 'tell application "System Events" to get bundle identifier of first process whose frontmost is true'; }
 focus() { osascript -e 'tell application "System Events" to tell process "Finder" to get value of attribute "AXRole" of (value of attribute "AXFocusedUIElement")' 2>&1; }
 files() { ls "$1" | tr '\n' ',' | sed 's/,$//'; }
+# Compares without printing, because the clipboard may hold text this script did not set.
+same() { [ "$1" = "$2" ] && echo yes || echo no; }
 finish() { finder 'close every Finder window' >/dev/null; rm -rf "$W"; exit "$FAILED"; }
 # Another run may have left the display asleep, alerts on screen, or Mission Control open.
 caffeinate -u -t 1
