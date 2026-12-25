@@ -115,6 +115,7 @@ def quitting_restores():
         if not pid():
             d.start_app()
         d.until("the change after a start", lambda: hidden() == changed)
+        time.sleep(4)  # the feature restarts Finder, which takes the front for itself
         way()
         d.until(f"{way.__name__} to end the app", lambda: not pid(), 12)
         d.same(f"the setting after {way.__name__}", hidden(), before)
