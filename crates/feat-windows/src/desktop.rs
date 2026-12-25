@@ -32,8 +32,13 @@ pub fn front_app() -> Result<App> {
 /// Normal windows on the current Space, and minimized ones. No panels, sheets or dialogs.
 pub fn standard_windows(pid: i32) -> Vec<Element> {
     let mut windows = Element::app(pid).windows().unwrap_or_default();
-    windows.retain(|window| window.string("AXSubrole").is_ok_and(|kind| kind == "AXStandardWindow"));
+    windows.retain(is_standard);
     windows
+}
+
+/// A minimized window calls itself a dialog, but dialogs cannot be minimized.
+pub fn is_standard(window: &Element) -> bool {
+    window.string("AXSubrole").is_ok_and(|kind| kind == "AXStandardWindow") || is_minimized(window)
 }
 
 pub fn is_minimized(window: &Element) -> bool {

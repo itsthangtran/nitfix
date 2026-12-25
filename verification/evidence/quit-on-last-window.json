@@ -1,0 +1,20 @@
+{
+  "commit": "bb43a37f257e928da2338885da4cc7328b2bde10",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "close the first of two windows",
+    "close the last one",
+    "close the last window with Command+W",
+    "exclude TextEdit",
+    "trigger right-click: right click the red button",
+    "turn quit-on-last-window off"
+  ],
+  "observed": "Closing the last window by button or Command+W quit TextEdit; excluded, with another trigger, or once off it kept running",
+  "artifacts": [
+    "verification/scripts/windows/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}
