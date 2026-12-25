@@ -235,6 +235,8 @@ def run_desk(cases, artifact, cleanup):
                     except Exception as error:
                         print(f"  cleanup: {error}")
         return run
+    commit = pathlib.Path(__file__).parent.with_name("scripts") / "bundle-commit"
+    print("bundle", commit.read_text().strip() if commit.exists() else "unknown", flush=True)
     # Settings opens on the first launch and would lie among the test windows.
     sh("pkill", "-x", "nitfix", check=False)
     until("the app to end", lambda: subprocess.run(["pgrep", "-xq", "nitfix"]).returncode)
