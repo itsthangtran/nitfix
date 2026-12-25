@@ -83,24 +83,6 @@ pub fn close_window(window: &Element) -> Result<()> {
     Ok(())
 }
 
-/// Makes this app the active one, without a window, and waits for it.
-pub fn take_over() {
-    if let Err(error) = apps::activate(own_pid()) {
-        log::info(format_args!("this app did not come forward: {error:#}"));
-    }
-    for _ in 0..10 {
-        if apps::frontmost().is_some_and(|app| app.pid == own_pid()) {
-            return;
-        }
-        std::thread::sleep(Duration::from_millis(30));
-    }
-    // macOS may ignore an activation that no click asked for.
-    if let Err(error) = Element::app(own_pid()).set_flag("AXFrontmost", true) {
-        log::info(format_args!("this app did not come forward: {error}"));
-    }
-    std::thread::sleep(Duration::from_millis(100));
-}
-
 /// Accessibility hides an app even where `NSRunningApplication` refuses.
 pub fn hide(pid: i32) -> Result<()> {
     if Element::app(pid).set_flag("AXHidden", true).is_err() {

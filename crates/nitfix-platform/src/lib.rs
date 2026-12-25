@@ -53,6 +53,7 @@ pub mod signals;
 pub mod sounds;
 pub mod spaces;
 pub mod spotlight_meta;
+pub mod stand_in;
 pub mod symbolic_hotkeys;
 pub mod synth;
 pub mod system_panes;
