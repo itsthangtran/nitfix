@@ -10,7 +10,14 @@ use objc2::{
 };
 use objc2_app_kit::NSApplication;
 use objc2_foundation::NSURL;
-use std::{cell::RefCell, ffi::CStr, io::ErrorKind, path::{Path, PathBuf}, ptr, time::Duration};
+use std::{
+    cell::RefCell,
+    ffi::CStr,
+    io::ErrorKind,
+    path::{Path, PathBuf},
+    ptr,
+    time::Duration,
+};
 
 const LIBRARY: &CStr = c"/System/Library/Frameworks/QuickLookUI.framework/QuickLookUI";
 /// The preview loads in another process before it can be edited.

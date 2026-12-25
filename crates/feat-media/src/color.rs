@@ -3,7 +3,10 @@
 use crate::{jobs, options};
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, settings::OptionSpec};
-use nitfix_platform::{color::{self, Rgb}, log, pasteboard, result_panel};
+use nitfix_platform::{
+    color::{self, Rgb},
+    log, pasteboard, result_panel,
+};
 
 pub struct PickColor;
 
@@ -71,7 +74,11 @@ fn oklch(color: Rgb) -> [f64; 3] {
     let b = 0.025_904_037_1 * long + 0.782_771_766_2 * medium - 0.808_675_766_0 * short;
     let chroma = a.hypot(b);
     // Gray has no hue; what is left is rounding noise.
-    if chroma < 0.000_05 { [lightness, 0.0, 0.0] } else { [lightness, chroma, b.atan2(a).to_degrees().rem_euclid(360.0)] }
+    if chroma < 0.000_05 {
+        [lightness, 0.0, 0.0]
+    } else {
+        [lightness, chroma, b.atan2(a).to_degrees().rem_euclid(360.0)]
+    }
 }
 
 #[cfg(test)]

@@ -2,11 +2,16 @@
 
 use crate::util::{self, Request};
 use anyhow::Result;
-use nitfix_core::{Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Invocation, Output, Signal, Verdict, settings::OptionSpec};
+use nitfix_core::{
+    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Invocation, Output, Signal, Verdict, settings::OptionSpec,
+};
 use nitfix_platform::cursor;
 use serde_json::Value;
 use std::{
-    sync::{Arc, atomic::{AtomicBool, AtomicU64, Ordering}},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -183,7 +188,11 @@ impl Feature for TogglePointer {
                 cursor::hide(TOGGLED)?;
                 let activity = Arc::new(Activity::new());
                 activity.hidden.store(true, Ordering::Release);
-                host.add_filter(self.id(), FilterSlot::Early, Box::new(Watch { activity, post: host.poster(self.id()) }));
+                host.add_filter(
+                    self.id(),
+                    FilterSlot::Early,
+                    Box::new(Watch { activity, post: host.poster(self.id()) }),
+                );
             }
             _ => {}
         }

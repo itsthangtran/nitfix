@@ -7,12 +7,22 @@ pub mod latest;
 pub mod naming;
 pub mod preview;
 
-use crate::{options, state::{Setting, StateFile}};
+use crate::{
+    options,
+    state::{Setting, StateFile},
+};
 use anyhow::{Result, bail};
 use nitfix_core::{Feature, FeatureId, Host};
-use nitfix_platform::{defaults::{self, Domain}, paths, spotlight_meta};
+use nitfix_platform::{
+    defaults::{self, Domain},
+    paths, spotlight_meta,
+};
 use serde_json::{Value, json};
-use std::{ffi::OsStr, io, path::{Path, PathBuf}};
+use std::{
+    ffi::OsStr,
+    io,
+    path::{Path, PathBuf},
+};
 
 const PICTURES: [&str; 9] = ["png", "jpg", "jpeg", "heic", "heif", "tiff", "tif", "gif", "webp"];
 /// How file names of other screenshot tools begin.
@@ -44,7 +54,8 @@ impl Prefs {
             keys.into_iter().find_map(|key| read(key)?.as_str().filter(|text| !text.is_empty()).map(str::to_owned))
         };
         Self {
-            folder: text(["location-screenshot", "location"]).map_or_else(|| paths::home().join("Desktop"), |path| options::expand(&path)),
+            folder: text(["location-screenshot", "location"])
+                .map_or_else(|| paths::home().join("Desktop"), |path| options::expand(&path)),
             to_folder: text(["target-screenshot", "target"]).is_none_or(|target| target == "file"),
             name: text(["name", "name"]),
         }
@@ -52,7 +63,9 @@ impl Prefs {
 }
 
 pub fn is_picture(path: &Path) -> bool {
-    path.extension().and_then(OsStr::to_str).is_some_and(|ending| PICTURES.iter().any(|known| known.eq_ignore_ascii_case(ending)))
+    path.extension()
+        .and_then(OsStr::to_str)
+        .is_some_and(|ending| PICTURES.iter().any(|known| known.eq_ignore_ascii_case(ending)))
 }
 
 fn is_hidden(path: &Path) -> bool {

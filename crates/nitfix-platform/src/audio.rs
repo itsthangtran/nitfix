@@ -240,7 +240,10 @@ impl Device {
 
     /// `None` when the device has no mute switch.
     pub fn muted(&self, direction: Direction) -> Option<bool> {
-        self.mutes(direction).filter_map(|address| get::<u32>(self.id, address)).map(|value| value != 0).reduce(|a, b| a && b)
+        self.mutes(direction)
+            .filter_map(|address| get::<u32>(self.id, address))
+            .map(|value| value != 0)
+            .reduce(|a, b| a && b)
     }
 
     pub fn set_muted(&self, direction: Direction, muted: bool) -> Result<()> {
@@ -358,7 +361,8 @@ pub fn watch_default(direction: Direction, changed: impl Fn() + Send + Sync + 's
     let queue = queue();
     let device = Arc::new(Mutex::new(Vec::new()));
     let follow = {
-        let (changed, queue, device) = (changed.clone(), unsafe { crate::main_thread::AssertSend::new(queue.clone()) }, device.clone());
+        let (changed, queue, device) =
+            (changed.clone(), unsafe { crate::main_thread::AssertSend::new(queue.clone()) }, device.clone());
         let queue = Mutex::new(queue);
         move || {
             let Ok(queue) = queue.lock() else { return };
@@ -427,14 +431,18 @@ impl SilentTap {
         let ids: Vec<_> = processes.iter().map(|process| NSNumber::new_u32(process.id)).collect();
         let mut tap = 0;
         let status = unsafe {
-            let description =
-                CATapDescription::initStereoMixdownOfProcesses(CATapDescription::alloc(), &NSArray::from_retained_slice(&ids));
+            let description = CATapDescription::initStereoMixdownOfProcesses(
+                CATapDescription::alloc(),
+                &NSArray::from_retained_slice(&ids),
+            );
             description.setName(&NSString::from_str("Nitfix"));
             description.setPrivate(true);
             description.setMuteBehavior(CATapMuteBehavior::Muted);
             AudioHardwareCreateProcessTap(Some(&description), &mut tap)
         };
-        (status == 0 && tap != 0).then_some(Self(tap)).with_context(|| format!("Another app cannot be muted ({status})"))
+        (status == 0 && tap != 0)
+            .then_some(Self(tap))
+            .with_context(|| format!("Another app cannot be muted ({status})"))
     }
 }
 

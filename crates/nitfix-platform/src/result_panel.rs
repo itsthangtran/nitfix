@@ -9,13 +9,16 @@ use objc2::{
     sel,
 };
 use objc2_app_kit::{
-    NSApplication, NSAutoresizingMaskOptions, NSBackingStoreType, NSButton, NSColor, NSEvent, NSFont, NSImage, NSImageScaling,
-    NSImageView, NSPanel, NSScreen, NSStatusBar, NSStatusItem, NSTextAlignment, NSTextField, NSTextView, NSView,
-    NSVisualEffectBlendingMode, NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView, NSWindow,
-    NSWindowCollectionBehavior, NSWindowStyleMask,
+    NSApplication, NSAutoresizingMaskOptions, NSBackingStoreType, NSButton, NSColor, NSEvent, NSFont, NSImage,
+    NSImageScaling, NSImageView, NSPanel, NSScreen, NSStatusBar, NSStatusItem, NSTextAlignment, NSTextField,
+    NSTextView, NSView, NSVisualEffectBlendingMode, NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView,
+    NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
-use std::{cell::{Cell, RefCell}, time::Duration};
+use std::{
+    cell::{Cell, RefCell},
+    time::Duration,
+};
 
 const FLOATING: isize = 3;
 const STATUS: isize = 25;
@@ -141,14 +144,19 @@ fn text_panel(main: MainThreadMarker) -> TextPanel {
     unsafe { window.setReleasedWhenClosed(false) };
     window.setLevel(FLOATING);
     window.setHidesOnDeactivate(false);
-    window.setCollectionBehavior(NSWindowCollectionBehavior::MoveToActiveSpace | NSWindowCollectionBehavior::FullScreenAuxiliary);
+    window.setCollectionBehavior(
+        NSWindowCollectionBehavior::MoveToActiveSpace | NSWindowCollectionBehavior::FullScreenAuxiliary,
+    );
     let content = NSView::initWithFrame(NSView::alloc(main), rect(0.0, 0.0, width, height));
     let grow = NSAutoresizingMaskOptions::ViewWidthSizable;
     let scroll = NSTextView::scrollableTextView(main);
     scroll.setFrame(rect(0.0, FOOTER, width, height - FOOTER));
     scroll.setAutoresizingMask(grow | NSAutoresizingMaskOptions::ViewHeightSizable);
     scroll.setDrawsBackground(false);
-    let text = scroll.documentView().and_then(|view| view.downcast::<NSTextView>().ok()).unwrap_or_else(|| NSTextView::new(main));
+    let text = scroll
+        .documentView()
+        .and_then(|view| view.downcast::<NSTextView>().ok())
+        .unwrap_or_else(|| NSTextView::new(main));
     text.setEditable(false);
     text.setDrawsBackground(false);
     text.setTextContainerInset(NSSize::new(MARGIN - 4.0, MARGIN));
@@ -156,7 +164,12 @@ fn text_panel(main: MainThreadMarker) -> TextPanel {
     text.setTextColor(Some(&NSColor::labelColor()));
     let target = Target::new(copy_text);
     let copy = unsafe {
-        NSButton::buttonWithTitle_target_action(&NSString::from_str("Copy translation"), Some(&target), Some(sel!(press:)), main)
+        NSButton::buttonWithTitle_target_action(
+            &NSString::from_str("Copy translation"),
+            Some(&target),
+            Some(sel!(press:)),
+            main,
+        )
     };
     copy.sizeToFit();
     let button = copy.frame().size;
@@ -188,7 +201,8 @@ fn copy_text() {
 
 /// The window AppKit makes for this app's own menu bar icon.
 fn icon_frame(main: MainThreadMarker) -> Option<NSRect> {
-    let own = ICON.with_borrow(|icon| icon.as_ref().and_then(|icon| icon.item.button(main)).and_then(|button| button.window()));
+    let own = ICON
+        .with_borrow(|icon| icon.as_ref().and_then(|icon| icon.item.button(main)).and_then(|button| button.window()));
     NSApplication::sharedApplication(main)
         .windows()
         .iter()

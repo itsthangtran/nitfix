@@ -4,7 +4,13 @@ use super::intake::Intake;
 use anyhow::{Context, Result};
 use nitfix_core::{Feature, FeatureId, Host};
 use nitfix_platform::{log, ocr, pasteboard};
-use std::{ffi::OsStr, fmt::Write, fs, path::{Path, PathBuf}, sync::{Mutex, PoisonError}};
+use std::{
+    ffi::OsStr,
+    fmt::Write,
+    fs,
+    path::{Path, PathBuf},
+    sync::{Mutex, PoisonError},
+};
 
 struct Copied {
     path: PathBuf,

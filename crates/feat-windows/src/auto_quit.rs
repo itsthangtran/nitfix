@@ -35,7 +35,9 @@ fn rules(options: &Options) -> Vec<Rule> {
             Some(Rule {
                 bundle: options.app(&format!("app-{row}"))?,
                 quit: options.text(&format!("action-{row}"), "quit") != "hide",
-                after: Duration::from_secs_f64(options.number(&format!("minutes-{row}"), 3.0).clamp(1.0, 24.0 * 60.0) * 60.0),
+                after: Duration::from_secs_f64(
+                    options.number(&format!("minutes-{row}"), 3.0).clamp(1.0, 24.0 * 60.0) * 60.0,
+                ),
                 ignore_media: options.flag(&format!("ignore-media-{row}"), false),
             })
         })
@@ -71,8 +73,11 @@ impl Clock {
 
     /// The rules to carry out now. They count as due again after [`RECHECK`] unless handled.
     fn take_due(&mut self, rules: &[Rule], now: Instant) -> Vec<Rule> {
-        let due: Vec<Rule> =
-            rules.iter().filter(|rule| self.left.get(&rule.bundle).is_some_and(|left| left.due(rule) <= now)).cloned().collect();
+        let due: Vec<Rule> = rules
+            .iter()
+            .filter(|rule| self.left.get(&rule.bundle).is_some_and(|left| left.due(rule) <= now))
+            .cloned()
+            .collect();
         for rule in &due {
             if let Some(left) = self.left.get_mut(&rule.bundle) {
                 left.not_before = now + RECHECK;
@@ -113,7 +118,9 @@ impl Media {
 
     fn pauses(&self, rule: &Rule) -> bool {
         // Helpers such as `com.google.Chrome.helper` record for their app.
-        let own = |user: &String| user.strip_prefix(&rule.bundle).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'));
+        let own = |user: &String| {
+            user.strip_prefix(&rule.bundle).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+        };
         !rule.ignore_media && (self.camera_or_screen || self.microphone.iter().any(own))
     }
 }
@@ -205,7 +212,11 @@ impl Feature for AutoQuit {
                     app(&format!("app-{row}"), &format!("App {row}")),
                     choice(&format!("action-{row}"), "Action", "quit", &[("quit", "Quit"), ("hide", "Hide")]),
                     number(&format!("minutes-{row}"), "After", 3.0, (1.0, 1440.0, 1.0), "min"),
-                    switch(&format!("ignore-media-{row}"), "Also while the camera, microphone or screen is recorded", false),
+                    switch(
+                        &format!("ignore-media-{row}"),
+                        "Also while the camera, microphone or screen is recorded",
+                        false,
+                    ),
                 ]
             })
             .collect()
@@ -264,7 +275,10 @@ mod tests {
 
     #[test]
     fn recording_pauses_only_the_rules_it_concerns() {
-        let quiet = Media { camera_or_screen: false, microphone: vec!["com.google.Chrome.helper".into(), "com.mailbox".into()] };
+        let quiet = Media {
+            camera_or_screen: false,
+            microphone: vec!["com.google.Chrome.helper".into(), "com.mailbox".into()],
+        };
         assert!(quiet.pauses(&rule("com.google.Chrome", 1)));
         assert!(!quiet.pauses(&rule("com.mail", 1)));
         assert!(!quiet.pauses(&Rule { ignore_media: true, ..rule("com.google.Chrome", 1) }));

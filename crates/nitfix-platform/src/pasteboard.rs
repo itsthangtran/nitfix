@@ -1,8 +1,15 @@
 //! The general clipboard.
 
 use anyhow::{Result, anyhow, bail};
-use objc2::{ClassType, rc::autoreleasepool, runtime::{AnyClass, AnyObject, ProtocolObject}};
-use objc2_app_kit::{NSPasteboard, NSPasteboardTypePNG, NSPasteboardTypeString, NSPasteboardURLReadingFileURLsOnlyKey, NSPasteboardWriting};
+use objc2::{
+    ClassType,
+    rc::autoreleasepool,
+    runtime::{AnyClass, AnyObject, ProtocolObject},
+};
+use objc2_app_kit::{
+    NSPasteboard, NSPasteboardTypePNG, NSPasteboardTypeString, NSPasteboardURLReadingFileURLsOnlyKey,
+    NSPasteboardWriting,
+};
 use objc2_foundation::{NSArray, NSData, NSDictionary, NSNumber, NSString, NSURL};
 use std::path::PathBuf;
 
@@ -13,7 +20,10 @@ pub fn change_count() -> i64 {
 /// Uniform type identifiers of what is on the clipboard, richest first.
 pub fn types() -> Vec<String> {
     autoreleasepool(|_| {
-        NSPasteboard::generalPasteboard().types().map(|types| types.iter().map(|kind| kind.to_string()).collect()).unwrap_or_default()
+        NSPasteboard::generalPasteboard()
+            .types()
+            .map(|types| types.iter().map(|kind| kind.to_string()).collect())
+            .unwrap_or_default()
     })
 }
 
@@ -31,7 +41,9 @@ pub fn png() -> Option<Vec<u8>> {
 }
 
 pub fn data(kind: &str) -> Option<Vec<u8>> {
-    autoreleasepool(|_| NSPasteboard::generalPasteboard().dataForType(&NSString::from_str(kind)).map(|data| data.to_vec()))
+    autoreleasepool(|_| {
+        NSPasteboard::generalPasteboard().dataForType(&NSString::from_str(kind)).map(|data| data.to_vec())
+    })
 }
 
 pub fn clear() {
@@ -48,7 +60,8 @@ pub fn set_paths(paths: &[PathBuf]) -> Result<()> {
         let urls = paths
             .iter()
             .map(|path| {
-                let url = NSURL::from_file_path(path).ok_or_else(|| anyhow!("{} is not a valid path", path.display()))?;
+                let url =
+                    NSURL::from_file_path(path).ok_or_else(|| anyhow!("{} is not a valid path", path.display()))?;
                 Ok(ProtocolObject::<dyn NSPasteboardWriting>::from_retained(url))
             })
             .collect::<Result<Vec<_>>>()?;

@@ -4,14 +4,10 @@ use crate::{log, private, synth};
 use anyhow::{Result, bail};
 use objc2_core_foundation::{CFBoolean, CFString, CGPoint};
 use objc2_core_graphics::{
-    CGAssociateMouseAndMouseCursorPosition, CGDisplayBounds, CGDisplayHideCursor, CGDisplayShowCursor, CGError, CGMainDisplayID,
-    CGWarpMouseCursorPosition,
+    CGAssociateMouseAndMouseCursorPosition, CGDisplayBounds, CGDisplayHideCursor, CGDisplayShowCursor, CGError,
+    CGMainDisplayID, CGWarpMouseCursorPosition,
 };
-use std::{
-    ffi::c_void,
-    ptr::NonNull,
-    sync::Mutex,
-};
+use std::{ffi::c_void, ptr::NonNull, sync::Mutex};
 
 /// Who wants the pointer hidden. It shows again when nobody does.
 static OWNERS: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
@@ -20,8 +16,11 @@ static OWNERS: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
 fn allow_background() -> Result<()> {
     type Connection = unsafe extern "C" fn() -> i32;
     type SetProperty = unsafe extern "C" fn(i32, i32, *const CFString, *const c_void) -> i32;
-    let connection = unsafe { std::mem::transmute::<NonNull<c_void>, Connection>(private::symbol(None, c"CGSMainConnectionID")?) };
-    let set = unsafe { std::mem::transmute::<NonNull<c_void>, SetProperty>(private::symbol(None, c"CGSSetConnectionProperty")?) };
+    let connection =
+        unsafe { std::mem::transmute::<NonNull<c_void>, Connection>(private::symbol(None, c"CGSMainConnectionID")?) };
+    let set = unsafe {
+        std::mem::transmute::<NonNull<c_void>, SetProperty>(private::symbol(None, c"CGSSetConnectionProperty")?)
+    };
     let key = CFString::from_static_str("SetsCursorInBackground");
     let status = unsafe {
         let id = connection();

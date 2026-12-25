@@ -57,9 +57,10 @@ fn status(error: AXError) -> Result<()> {
         AXError::Success => return Ok(()),
         AXError::APIDisabled => Error::NotAllowed,
         AXError::NoValue => Error::NoValue,
-        AXError::AttributeUnsupported | AXError::ActionUnsupported | AXError::NotificationUnsupported | AXError::NotImplemented => {
-            Error::Unsupported
-        }
+        AXError::AttributeUnsupported
+        | AXError::ActionUnsupported
+        | AXError::NotificationUnsupported
+        | AXError::NotImplemented => Error::Unsupported,
         AXError::CannotComplete => Error::Timeout,
         AXError::InvalidUIElement => Error::Gone,
         other => Error::Failed(other.0),
@@ -282,7 +283,9 @@ impl Observer {
             }
         };
         let Some(watch) = self.watch.as_ref().map(AssertSend::get) else { return Err(Error::Gone) };
-        match status(unsafe { watch.observer.add_notification(&element.0, &CFString::from_str(notification), watch.callback.cast()) }) {
+        match status(unsafe {
+            watch.observer.add_notification(&element.0, &CFString::from_str(notification), watch.callback.cast())
+        }) {
             Err(Error::Failed(code)) if code == AXError::NotificationAlreadyRegistered.0 => Ok(()),
             result => result,
         }
@@ -296,7 +299,9 @@ impl Drop for Observer {
         main_thread::run(move || {
             let watch = watch.into_inner();
             if let Some(main) = CFRunLoop::main() {
-                main.remove_source(Some(&*unsafe { watch.observer.run_loop_source() }), unsafe { kCFRunLoopCommonModes });
+                main.remove_source(Some(&*unsafe { watch.observer.run_loop_source() }), unsafe {
+                    kCFRunLoopCommonModes
+                });
             }
             drop(watch.observer);
             drop(unsafe { Box::from_raw(watch.callback) });
