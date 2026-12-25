@@ -1,17 +1,14 @@
 //! Sound devices, mute, volume, and which processes use sound right now.
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Result, anyhow, bail};
 use block2::RcBlock;
 use dispatch2::{DispatchQueue, DispatchRetained};
-use objc2::AllocAnyThread;
 use objc2_core_audio::{
-    AudioHardwareCreateProcessTap, AudioHardwareDestroyProcessTap, AudioObjectAddPropertyListenerBlock,
-    AudioObjectGetPropertyData, AudioObjectGetPropertyDataSize, AudioObjectHasProperty, AudioObjectIsPropertySettable,
-    AudioObjectPropertyAddress, AudioObjectRemovePropertyListenerBlock, AudioObjectSetPropertyData, CATapDescription,
-    CATapMuteBehavior,
+    AudioObjectAddPropertyListenerBlock, AudioObjectGetPropertyData, AudioObjectGetPropertyDataSize,
+    AudioObjectHasProperty, AudioObjectIsPropertySettable, AudioObjectPropertyAddress,
+    AudioObjectRemovePropertyListenerBlock, AudioObjectSetPropertyData,
 };
 use objc2_core_foundation::{CFRetained, CFString};
-use objc2_foundation::{NSArray, NSNumber, NSString};
 use std::{
     ffi::c_void,
     mem::MaybeUninit,
@@ -420,34 +417,4 @@ pub fn watch_playing(bundle: &str, changed: impl Fn() + Send + Sync + 'static) -
         changed();
     })?;
     Ok(Watch { _system: system, _device: device })
-}
-
-/// Silences some processes while it exists. Other sound is untouched. macOS may ask the user to
-/// allow audio capture the first time.
-pub struct SilentTap(u32);
-
-impl SilentTap {
-    pub fn new(processes: &[AudioProcess]) -> Result<Self> {
-        let ids: Vec<_> = processes.iter().map(|process| NSNumber::new_u32(process.id)).collect();
-        let mut tap = 0;
-        let status = unsafe {
-            let description = CATapDescription::initStereoMixdownOfProcesses(
-                CATapDescription::alloc(),
-                &NSArray::from_retained_slice(&ids),
-            );
-            description.setName(&NSString::from_str("Nitfix"));
-            description.setPrivate(true);
-            description.setMuteBehavior(CATapMuteBehavior::Muted);
-            AudioHardwareCreateProcessTap(Some(&description), &mut tap)
-        };
-        (status == 0 && tap != 0)
-            .then_some(Self(tap))
-            .with_context(|| format!("Another app cannot be muted ({status})"))
-    }
-}
-
-impl Drop for SilentTap {
-    fn drop(&mut self) {
-        unsafe { AudioHardwareDestroyProcessTap(self.0) };
-    }
 }
