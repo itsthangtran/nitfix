@@ -1,6 +1,6 @@
 //! One operation offered as a Finder item, a service, or both.
 
-use crate::{jobs, tickets};
+use crate::{extensions, jobs, tickets};
 use anyhow::{Result, bail};
 use nitfix_core::{
     Feature, FeatureId, Host, Invocation, Kind, Output, Signal,
@@ -249,6 +249,9 @@ impl Feature for Tool {
     }
 
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
+        if self.id.descriptor().kind == Kind::FinderItem {
+            extensions::use_finder_menu()?;
+        }
         self.options = host.options(self.id);
         let post = host.poster(self.id);
         (self.spec.start)(&self.options, Box::new(move || post(REFRESH, Value::Null)));

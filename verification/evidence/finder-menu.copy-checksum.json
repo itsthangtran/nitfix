@@ -1,0 +1,29 @@
+{
+  "commit": "4d5ba7a5f8e0a9223e2d32d483fe2bf05d3d8bde",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.copy-checksum",
+    "right click a.bin in Finder and click Copy Checksum > SHA-1",
+    "read the clipboard",
+    "right click a.bin in Finder and click Copy Checksum > SHA-256",
+    "read the clipboard",
+    "right click a.bin in Finder and click Copy Checksum > SHA-384",
+    "read the clipboard",
+    "right click a.bin in Finder and click Copy Checksum > SHA-512",
+    "read the clipboard",
+    "right click a.bin in Finder and click Copy Checksum > MD5",
+    "read the clipboard",
+    "right click a.bin in Finder and click Copy Checksum > CRC32",
+    "read the clipboard",
+    "right click folder: no Copy Checksum row",
+    "right click a.bin: no Copy Checksum row",
+    "turned finder-menu.copy-checksum off first, so Finder's menu is back to normal"
+  ],
+  "observed": "all six submenu rows copied the value hashlib computes; the row is absent for a folder",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

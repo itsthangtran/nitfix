@@ -1,0 +1,18 @@
+{
+  "commit": "4d5ba7a5f8e0a9223e2d32d483fe2bf05d3d8bde",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.invert-selection",
+    "right click a.txt, b.txt in Finder and click Invert Selection",
+    "right click a.txt in Finder and click Invert Selection",
+    "right click a.txt: no Invert Selection row",
+    "turned finder-menu.invert-selection off first, so Finder's menu is back to normal"
+  ],
+  "observed": "with two of four files selected, exactly the other two became selected; hidden files stayed out",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

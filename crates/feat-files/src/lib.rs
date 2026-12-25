@@ -12,6 +12,7 @@ mod create;
 mod destinations;
 mod disks;
 mod downloads;
+mod extensions;
 mod files;
 mod finder_ui;
 mod folders;

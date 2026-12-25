@@ -1,0 +1,20 @@
+{
+  "commit": "4d5ba7a5f8e0a9223e2d32d483fe2bf05d3d8bde",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.cut",
+    "right click a.txt in Finder and click Cut",
+    "list finder-menu.cut: a.txt, to",
+    "right click to in Finder and click Paste",
+    "list finder-menu.cut: to, to/a.txt",
+    "right click a.txt: no Cut row",
+    "turned finder-menu.cut off first, so Finder's menu is back to normal"
+  ],
+  "observed": "Cut left the file in place until Paste on a folder moved it",
+  "artifacts": [
+    "verification/scripts/finder-menu/move-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

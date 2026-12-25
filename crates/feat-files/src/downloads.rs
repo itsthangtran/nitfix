@@ -5,7 +5,7 @@ use crate::{
     jobs,
     settling::{self, Settling, cloud_downloads, is_partial, items, local_downloads, top_item},
     tickets,
-    tool::{extension, flag, name, number, option, said, switch, text},
+    tool::{extension, flag, name, number, option, switch, text},
 };
 use anyhow::{Context, Result, bail};
 use nitfix_core::{
@@ -21,14 +21,6 @@ use std::{
     sync::Mutex,
     time::{Duration, SystemTime},
 };
-
-/// Answers `state` requests of shortcuts. A behavior runs only while its switch is on.
-pub fn state_reply(invocation: &Invocation) -> Option<Result<Output>> {
-    Some(match invocation.args.get("state")?.as_str() {
-        Some("get" | "on") => Ok(said("on")),
-        _ => Err(anyhow::anyhow!("Turn this off with its switch in Nitfix")),
-    })
-}
 
 fn watch(id: FeatureId, host: &dyn Host, dirs: impl IntoIterator<Item = PathBuf>) -> Result<Vec<PathBuf>> {
     host.unwatch(id);
@@ -125,9 +117,6 @@ impl Feature for Archive {
 
     /// Archives now instead of at the next check.
     fn run(&mut self, invocation: &Invocation, host: &dyn Host) -> Result<Output> {
-        if let Some(reply) = state_reply(invocation) {
-            return reply;
-        }
         if let Some(answer) = tickets::poll(&invocation.args) {
             return answer;
         }
@@ -256,10 +245,6 @@ impl Feature for Calendar {
         Ok(())
     }
 
-    fn run(&mut self, invocation: &Invocation, _host: &dyn Host) -> Result<Output> {
-        state_reply(invocation).unwrap_or_else(|| Ok(said("on")))
-    }
-
     fn option_specs(&self) -> Vec<OptionSpec> {
         vec![switch("remove-alarms", "Remove alarms from events", false)]
     }
@@ -327,10 +312,6 @@ impl Feature for Lowercase {
             _ => {}
         }
         Ok(())
-    }
-
-    fn run(&mut self, invocation: &Invocation, _host: &dyn Host) -> Result<Output> {
-        state_reply(invocation).unwrap_or_else(|| Ok(said("on")))
     }
 }
 

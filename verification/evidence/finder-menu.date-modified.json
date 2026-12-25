@@ -1,0 +1,19 @@
+{
+  "commit": "4d5ba7a5f8e0a9223e2d32d483fe2bf05d3d8bde",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.date-modified",
+    "right click a.txt in Finder and click Modified: Apr 5, 2022 at 4:28:00 PM",
+    "read the clipboard",
+    "right click a.txt, b.txt: no Modified:  row",
+    "right click a.txt: no Modified:  row",
+    "turned finder-menu.date-modified off first, so Finder's menu is back to normal"
+  ],
+  "observed": "the row read 'Modified: Apr 5, 2022 at 4:28:00\\u202fPM' for a file dated 2022-04-05 16:28:00 and a click copied the date",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

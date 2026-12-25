@@ -1,0 +1,18 @@
+{
+  "commit": "4d5ba7a5f8e0a9223e2d32d483fe2bf05d3d8bde",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.copy-markdown-link",
+    "right click a [1].txt, b (2).txt in Finder and click Copy Markdown Link",
+    "read the clipboard",
+    "right click a [1].txt: no Copy Markdown Link row",
+    "turned finder-menu.copy-markdown-link off first, so Finder's menu is back to normal"
+  ],
+  "observed": "two [name](file URL) links, one per line, with brackets and parentheses escaped",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

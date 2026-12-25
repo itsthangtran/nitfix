@@ -1,0 +1,18 @@
+{
+  "commit": "4d5ba7a5f8e0a9223e2d32d483fe2bf05d3d8bde",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.git-root",
+    "right click a b.md in Finder and click Git: Go to Root",
+    "right click outside.txt: no Git: Go to Root row",
+    "right click a b.md: no Git: Go to Root row",
+    "turned finder-menu.git-root off first, so Finder's menu is back to normal"
+  ],
+  "observed": "the same window moved from docs to the repository root; absent outside a repository",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}
