@@ -32,8 +32,13 @@ pub fn front_app() -> Result<App> {
 /// Normal windows on the current Space, and minimized ones. No panels, sheets or dialogs.
 pub fn standard_windows(pid: i32) -> Vec<Element> {
     let mut windows = Element::app(pid).windows().unwrap_or_default();
-    windows.retain(|window| window.string("AXSubrole").is_ok_and(|kind| kind == "AXStandardWindow"));
+    windows.retain(is_standard);
     windows
+}
+
+/// A minimized window calls itself a dialog, but dialogs cannot be minimized.
+pub fn is_standard(window: &Element) -> bool {
+    window.string("AXSubrole").is_ok_and(|kind| kind == "AXStandardWindow") || is_minimized(window)
 }
 
 pub fn is_minimized(window: &Element) -> bool {
@@ -76,6 +81,24 @@ pub fn find_window(pid: i32, id: u32) -> Result<Element> {
 pub fn close_window(window: &Element) -> Result<()> {
     window.element("AXCloseButton").context("The window has no close button")?.perform("AXPress")?;
     Ok(())
+}
+
+/// Makes this app the active one, without a window, and waits for it.
+pub fn take_over() {
+    if let Err(error) = apps::activate(own_pid()) {
+        log::info(format_args!("this app did not come forward: {error:#}"));
+    }
+    for _ in 0..10 {
+        if apps::frontmost().is_some_and(|app| app.pid == own_pid()) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(30));
+    }
+    // macOS may ignore an activation that no click asked for.
+    if let Err(error) = Element::app(own_pid()).set_flag("AXFrontmost", true) {
+        log::info(format_args!("this app did not come forward: {error}"));
+    }
+    std::thread::sleep(Duration::from_millis(100));
 }
 
 /// Accessibility hides an app even where `NSRunningApplication` refuses.

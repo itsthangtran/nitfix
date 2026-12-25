@@ -1,0 +1,18 @@
+{
+  "commit": "7fad23995a2b8960de5bc22f215b64a8d3b60680",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run audio/sound.sh in the VM through tools/vm.sh lease",
+    "not muted: no icon",
+    "muted: the icon shows",
+    "unmuted: it goes away",
+    "other option: shows while not muted",
+    "other option: hides while muted",
+    "the setting is back"
+  ],
+  "observed": "PASS. The Sound icon came and went in the menu bar with the mute state in both modes. Turned off, Control Center's Sound setting is as before.",
+  "artifacts": [
+    "verification/scripts/audio/sound.sh"
+  ]
+}

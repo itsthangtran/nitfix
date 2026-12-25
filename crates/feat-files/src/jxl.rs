@@ -49,8 +49,10 @@ fn be32(bytes: &[u8], at: usize) -> Option<u32> {
 pub fn has_location(bytes: &[u8]) -> bool {
     sections(bytes).is_ok_and(|sections| {
         sections.iter().any(|section| match &section.kind {
-            b"Exif" => without_gps(section.body).is_some(),
-            b"xml " => without_gps_text(section.body).is_some(),
+            b"Exif" => without_gps(section.body) != Cleaned::Same,
+            b"xml " => without_gps_text(section.body) != Cleaned::Same,
+            // Compressed, so it cannot be ruled out.
+            b"brob" => section.body.starts_with(b"Exif") || section.body.starts_with(b"xml "),
             _ => false,
         })
     })
@@ -71,18 +73,29 @@ pub fn strip(bytes: &[u8], everything: bool) -> Result<Vec<u8>> {
             b"Exif" | b"xml " if everything => continue,
             b"Exif" => without_gps(body),
             b"xml " => without_gps_text(body),
-            _ => None,
+            _ => Cleaned::Same,
         };
         match changed {
-            Some(body) => {
+            Cleaned::Without(body) => {
                 output.extend((body.len() as u32 + 8).to_be_bytes());
                 output.extend(kind);
                 output.extend(body);
             }
-            None => output.extend(whole),
+            Cleaned::Same => output.extend(whole),
+            Cleaned::Unclear => {}
         }
     }
     Ok(output)
+}
+
+/// A metadata section after looking for the location.
+#[derive(Debug, PartialEq)]
+enum Cleaned {
+    /// It has no location.
+    Same,
+    Without(Vec<u8>),
+    /// It may have a location that cannot be cut out, so the whole section has to go.
+    Unclear,
 }
 
 struct Tiff<'a> {
@@ -108,17 +121,36 @@ impl Tiff<'_> {
     }
 }
 
-/// The Exif section without its GPS part, or `None` when it has none.
-fn without_gps(body: &[u8]) -> Option<Vec<u8>> {
+fn without_gps(body: &[u8]) -> Cleaned {
+    match cut_gps(body) {
+        Some(Some(output)) => Cleaned::Without(output),
+        Some(None) => Cleaned::Same,
+        None => Cleaned::Unclear,
+    }
+}
+
+/// The Exif section without its GPS part, `Some(None)` when it has none, or `None` when it is
+/// damaged.
+fn cut_gps(body: &[u8]) -> Option<Option<Vec<u8>>> {
     let mut output = body.to_vec();
     // The section starts with the distance to the TIFF header.
     let start = be32(body, 0)? as usize + 4;
     let bytes = output.get_mut(start..)?;
     let little = bytes.starts_with(b"II");
+    if !little && !bytes.starts_with(b"MM") {
+        return None;
+    }
     let mut tiff = Tiff { bytes, little };
     let table = tiff.u32(4)?;
     let count = usize::from(tiff.u16(table)?);
-    let entry = (0..count).map(|index| table + 2 + index * 12).find(|at| tiff.u16(*at) == Some(GPS_TAG))?;
+    // Closing the gap in the table also moves the pointer to the next one behind it.
+    let end = table + 2 + count * 12 + 4;
+    if end > tiff.bytes.len() {
+        return None;
+    }
+    let Some(entry) = (0..count).map(|index| table + 2 + index * 12).find(|at| tiff.u16(*at) == Some(GPS_TAG)) else {
+        return Some(None);
+    };
     let gps = tiff.u32(entry + 8)?;
     for index in 0..usize::from(tiff.u16(gps).unwrap_or(0)) {
         let at = gps + 2 + index * 12;
@@ -137,24 +169,32 @@ fn without_gps(body: &[u8]) -> Option<Vec<u8>> {
         tiff.clear(at, 12);
     }
     tiff.clear(gps, 2);
-    // Closes the gap in the table, including the pointer to the next one behind it.
-    let end = table + 2 + count * 12 + 4;
-    if end > tiff.bytes.len() {
-        return None;
-    }
     tiff.bytes.copy_within(entry + 12..end, entry);
     tiff.clear(end - 12, 12);
     let count = count as u16 - 1;
     let count = if little { count.to_le_bytes() } else { count.to_be_bytes() };
     tiff.bytes[table..table + 2].copy_from_slice(&count);
-    Some(output)
+    Some(Some(output))
 }
 
-/// XMP without `exif:GPS…` attributes and elements, or `None` when it has none.
-fn without_gps_text(body: &[u8]) -> Option<Vec<u8>> {
+/// XMP without `exif:GPS…` attributes and elements.
+fn without_gps_text(body: &[u8]) -> Cleaned {
+    match cut_gps_text(body) {
+        // Another prefix than the usual one is legal.
+        Some(text) if text.contains(":GPS") => Cleaned::Unclear,
+        Some(text) if text.len() == body.len() => Cleaned::Same,
+        Some(text) => Cleaned::Without(text.into_bytes()),
+        None => Cleaned::Unclear,
+    }
+}
+
+fn cut_gps_text(body: &[u8]) -> Option<String> {
     const MARK: &str = "exif:GPS";
+    // XMP in UTF-16 would hide the mark.
     let mut text = String::from_utf8(body.to_vec()).ok()?;
-    let mut changed = false;
+    if text.trim_end_matches('\0').contains('\0') {
+        return None;
+    }
     while let Some(at) = text.find(MARK) {
         let name_length = text[at..].find(|c: char| !c.is_ascii_alphanumeric() && c != ':').unwrap_or(text.len() - at);
         let after = &text[at + name_length..];
@@ -171,9 +211,8 @@ fn without_gps_text(body: &[u8]) -> Option<Vec<u8>> {
             (at, at + name_length + quote + 1 + close + 1)
         };
         text.replace_range(start..end, "");
-        changed = true;
     }
-    changed.then(|| text.into_bytes())
+    Some(text)
 }
 
 #[cfg(test)]
@@ -219,6 +258,29 @@ pub mod tests {
         assert!(contains(b"pixels") && contains(b"tiff:Model=\"Camera\"") && contains(&[0x01, 0x12, 0, 3]));
         assert!(!contains(b"LATITUDE") && !contains(b"GPS"));
         assert_eq!(sections(&clean)?.len(), 5);
+        Ok(())
+    }
+
+    #[test]
+    fn a_location_that_cannot_be_cut_out_takes_its_section_along() -> Result<()> {
+        let picture = [CONTAINER, &section(b"ftyp", b"jxl "), &section(b"jxlc", b"pixels")].concat();
+        let whole = exif();
+        let utf16: Vec<u8> = "<x exif:GPSLatitude='1'/>".encode_utf16().flat_map(u16::to_le_bytes).collect();
+        for (kind, body) in [
+            (b"brob", &b"Exifcompressed"[..]),
+            (b"brob", b"xml compressed"),
+            (b"Exif", &whole[..whole.len() - 40]),
+            (b"xml ", &utf16),
+            (b"xml ", b"<x xmlns:e='http://ns.adobe.com/exif/1.0/' e:GPSLatitude='1'/>"),
+            (b"xml ", b"<x exif:GPSLatitude='1"),
+        ] {
+            let image = [&picture[..], &section(kind, body)].concat();
+            assert!(has_location(&image), "{body:?}");
+            assert_eq!(strip(&image, false)?, picture, "{body:?}");
+        }
+        let harmless = [&picture[..], &section(b"xml ", b"<x dc:title='GPS'/>")].concat();
+        assert!(!has_location(&harmless));
+        assert_eq!(strip(&harmless, false)?, harmless);
         Ok(())
     }
 

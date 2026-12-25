@@ -65,6 +65,7 @@ case "${1:-}" in
     lane=${2:?lane}; script=${3:?script}
     exec lockf -k "${TMPDIR:-/tmp}/nitfix-lane-$lane.lock" "$0" _guard "$lane" "$script" "${@:4}"
     ;;
+  release) shift; RELEASE=1 exec "$0" lease "$@" ;; # Like lease, with the zip that cargo xtask dist wrote.
   _guard) # The limit runs inside the lock, so a slow script can never share the lane with the next one.
     shift
     code=0
@@ -80,7 +81,7 @@ case "${1:-}" in
     lease=lease-$$-$(date +%s)
     rm -rf "$EXCHANGE/$lane"/lease-*
     swap=$EXCHANGE/$lane/$lease
-    ditto "$ROOT/build/Nitfix.app" "$swap/Nitfix.app"
+    if [ -n "${RELEASE:-}" ]; then ditto -xk "$ROOT"/build/dist/Nitfix-*.zip "$swap"; else ditto "$ROOT/build/Nitfix.app" "$swap/Nitfix.app"; fi
     ditto "$ROOT/verification/scripts" "$swap/scripts"
     mkdir "$swap/out"
     tart exec "$lane" bash -ec '
@@ -96,7 +97,9 @@ case "${1:-}" in
         "UPDATE access SET csreq = NULL WHERE client LIKE \"%nitfix%\""
       sudo killall tccd || true
       for _ in $(seq 5); do open /Applications/Nitfix.app 2>/dev/null && break; sleep 1; done
-      for _ in $(seq 40); do /Applications/Nitfix.app/Contents/MacOS/nitfixctl ping >/dev/null 2>&1 && exit 0; sleep 0.25; done
+      ctl=/Applications/Nitfix.app/Contents/MacOS/nitfixctl
+      [ -x "$ctl" ] || { sleep 3; pgrep -x nitfix >/dev/null && exit 0; } # A release has no nitfixctl.
+      for _ in $(seq 40); do "$ctl" ping >/dev/null 2>&1 && exit 0; sleep 0.25; done
       echo "nitfix did not answer" >&2; exit 1' _ "$lease"
     code=0
     tart exec "$lane" env PATH="/Applications/Nitfix.app/Contents/MacOS:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" OUT=/tmp/nitfix/out bash "/tmp/nitfix/${script#verification/}" "$@" || code=$?
@@ -116,5 +119,5 @@ case "${1:-}" in
     tart list
     tart exec "nitfix-${2:?lane}" bash -c 'sw_vers; csrutil status; /Applications/Nitfix.app/Contents/MacOS/nitfixctl ping; /Applications/Nitfix.app/Contents/MacOS/nitfixctl permissions'
     ;;
-  *) die "usage: vm.sh golden | up|install|down|doctor <lane> | lease <lane> <script> [args] | exec|ctl <lane> <args> | shot <lane> <name>" ;;
+  *) die "usage: vm.sh golden | up|install|down|doctor <lane> | lease|release <lane> <script> [args] | exec|ctl <lane> <args> | shot <lane> <name>" ;;
 esac

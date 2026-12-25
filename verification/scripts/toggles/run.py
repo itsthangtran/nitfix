@@ -200,17 +200,18 @@ if wanted("start-screen-saver"):
 
 if wanted("sleep-displays"):
     with Case("sleep-displays") as case, Hotkey(case) as hotkey:
-        slept = lambda: "Display is turned off" in sh("bash", "-c", "pmset -g log | tail -25")
-        case.check("before: the display was not just turned off", not slept())
-        hotkey.press(3)
-        case.check("the power log says the display is turned off", until(slept, 8), sh("bash", "-c", "pmset -g log | tail -4"))
+        CG.CGDisplayIsAsleep.restype = ctypes.c_bool
+        asleep = lambda: CG.CGDisplayIsAsleep(CG.CGMainDisplayID())
+        case.check("before: the display is awake", not asleep())
+        hotkey.press(1)
+        case.check("the display sleeps", until(asleep, 12), sh("bash", "-c", "pmset -g log | grep -i display | tail -4"))
         sh("caffeinate", "-u", "-t", "1")
         time.sleep(1)
 
 PANES = {
     "open-vpn-filters": r"VPN",
-    "open-hide-my-email": r"Hide My Email|Sign in|Apple Account",
-    "open-private-relay": r"Private Relay|Sign in|Apple Account",
+    "open-hide-my-email": r"Hide My Email",
+    "open-private-relay": r"Private Relay",
 }
 for slug, words in PANES.items():
     if wanted(slug):
@@ -257,7 +258,11 @@ if wanted("notes-copy-link"):
     with Case("notes-copy-link") as case, Hotkey(case) as hotkey:
         said = osa('tell application "Notes"\nactivate\nset n to make new note with properties {body:"<h1>Nitfix probe</h1>text"}\n'
                    "show n\nend tell", 40)
-        time.sleep(5)
+        time.sleep(4)
+        osa('tell application "System Events" to tell process "Notes" to click button "Continue" of sheet 1 of window 1')
+        time.sleep(1)
+        osa('tell application "Notes" to show (first note whose name is "Nitfix probe")')
+        time.sleep(2)
         case.shot()
         sh("pbcopy", stdin="before")
         hotkey.press(4)
