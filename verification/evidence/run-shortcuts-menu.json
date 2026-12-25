@@ -1,0 +1,16 @@
+{
+  "commit": "7763a2069c3ed306216ace7be93669b80cc83951",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "click a favorite shortcut that turns on dark mode, in the menu",
+    "click a favorite shortcut that turns on dark mode, in the submenu",
+    "show favorites only in TextEdit, and open the menu with and without it in front"
+  ],
+  "observed": "the shortcut ran from the menu and from the submenu, and its row was there only with TextEdit in front",
+  "artifacts": [
+    "verification/scripts/surfaces/live-menu.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

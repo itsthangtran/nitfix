@@ -1,0 +1,16 @@
+{
+  "commit": "7763a2069c3ed306216ace7be93669b80cc83951",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on keep-awake with its active icon and click its row in the menu",
+    "click it again",
+    "click it while holding Option, then once more to end it"
+  ],
+  "observed": "the menu named the mode, macOS listed the hold only while it was on, and with Option the mode was 'display may sleep'",
+  "artifacts": [
+    "verification/scripts/surfaces/live-menu.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}
