@@ -1,0 +1,21 @@
+{
+  "commit": "3a0eac78329e3f1899c522f4f70a84185a7d7b8c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.copy-file-url",
+    "right click a b.txt, c#d.txt in Finder and click Copy File URL",
+    "read the clipboard",
+    "right click x y.zip in Finder and click Copy File URL",
+    "read the clipboard",
+    "open that URL in Safari and read the Finder selection",
+    "right click a b.txt: no Copy File URL row",
+    "turned finder-menu.copy-file-url off first, so Finder's menu is back to normal"
+  ],
+  "observed": "two encoded file URLs, one per line; opening one in Safari selected the archive in Finder",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}
