@@ -1,7 +1,7 @@
 //! One-shot actions on many windows, and the jump to another Space.
 
 use crate::{common::background, desktop};
-use anyhow::Result;
+use anyhow::{Result, bail};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Key, Mods, Output, Synth};
 use nitfix_platform::{
     apps::App,
@@ -55,19 +55,22 @@ fn hide(app: &App) {
     }
 }
 
-/// Hiding the active app makes macOS activate another one, which can bring that one back.
+/// macOS keeps the active app visible when no other app can take over, so this app takes over first.
 fn hide_all() -> Result<()> {
-    const ROUNDS: usize = 6;
+    const ROUNDS: usize = 5;
     for _ in 0..ROUNDS {
         let shown = shown_apps();
         if shown.is_empty() {
-            break;
+            return Ok(());
         }
-        let (active, others): (Vec<_>, Vec<_>) = shown.into_iter().partition(|app| app.active);
-        others.iter().chain(&active).for_each(hide);
+        desktop::take_over();
+        shown.iter().for_each(hide);
         std::thread::sleep(Duration::from_millis(200));
     }
-    Ok(())
+    match shown_apps().first() {
+        Some(app) => bail!("{} did not hide", app.name),
+        None => Ok(()),
+    }
 }
 
 /// Regular apps with a window on screen.
