@@ -1,6 +1,6 @@
 The first release of Nitfix: 296 small macOS fixes in one menu bar app, free and open source. Everything is off until you turn it on.
 
-**This is an early release.** We have watched 182 features work in the running app. The other 114 are marked **Experimental** in Settings: they are written, but nobody has proven them yet. The [feature list](https://github.com/itsthangtran/nitfix/blob/v0.1.0/docs/features.md) shows which is which.
+**This is an early release.** We have watched 182 features work in the running app. The other 114 are marked **Experimental** in Settings: they are written, but nobody has proven them yet. The [feature list](https://github.com/itsthangtran/nitfix/blob/main/docs/features.md) shows which is which.
 
 ## Install
 
