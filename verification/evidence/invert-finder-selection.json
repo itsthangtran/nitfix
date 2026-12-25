@@ -1,0 +1,15 @@
+{
+  "commit": "3dd2f6b",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "list view",
+    "icon view",
+    "column view",
+    "off: not inverted"
+  ],
+  "observed": "list view [a much longer file name that needs a wide column.txt,b.txt,sub]; icon view [a much longer file name that needs a wide column.txt,b.txt,sub]; column view [a much longer file name that needs a wide column.txt,b.txt,sub]; off: not inverted [no]",
+  "artifacts": [
+    "verification/scripts/finder/actions.sh"
+  ]
+}

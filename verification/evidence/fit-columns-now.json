@@ -1,0 +1,12 @@
+{
+  "commit": "3dd2f6b",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Control+A widens the column"
+  ],
+  "observed": "Control+A widens the column [yes]. The screenshot shows the long name without an ellipsis",
+  "artifacts": [
+    "verification/scripts/finder/transfer.sh"
+  ]
+}

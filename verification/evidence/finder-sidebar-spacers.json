@@ -1,0 +1,13 @@
+{
+  "commit": "3dd2f6b",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "a second spacer is shown and selected",
+    "spacers have invisible names"
+  ],
+  "observed": "a second spacer is shown and selected [Sidebar Spacers 1]; spacers have invisible names [0]. The screenshot shows the folder without a visible name, selected in Finder",
+  "artifacts": [
+    "verification/scripts/finder/transfer.sh"
+  ]
+}
