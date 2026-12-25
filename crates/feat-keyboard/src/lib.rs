@@ -29,6 +29,7 @@ pub fn features() -> Vec<Box<dyn Feature>> {
 }
 
 fn build() -> Vec<Box<dyn Feature>> {
+    let [passwords, weather, now_playing] = MenuWindow::all();
     vec![
         Box::new(hyper::HyperKey::new()),
         Box::new(keys::ShortcutSounds),
@@ -55,9 +56,9 @@ fn build() -> Vec<Box<dyn Feature>> {
         Box::new(pointer::HideIdle::new()),
         Box::new(pointer::CenterPointer),
         Box::new(pointer::TogglePointer),
-        Box::new(MenuWindow::Passwords),
-        Box::new(MenuWindow::Weather),
-        Box::new(MenuWindow::NowPlaying),
+        Box::new(passwords),
+        Box::new(weather),
+        Box::new(now_playing),
         Box::new(Action::ClearAll),
         Box::new(Action::ClearVisible),
         Box::new(Action::ClearTop),
