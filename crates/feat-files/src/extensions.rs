@@ -15,7 +15,9 @@ const FRESH: Duration = Duration::from_secs(5);
 
 /// The user's choice in the words `pluginkit` takes: `use`, `ignore`, or `default` before any choice.
 fn parse_election(listing: &str, id: &str) -> Option<&'static str> {
-    let line = listing.lines().find(|line| line.trim_start_matches(['+', '-', '!', '=', '?', ' ', '\t']).starts_with(&format!("{id}(")))?;
+    let line = listing
+        .lines()
+        .find(|line| line.trim_start_matches(['+', '-', '!', '=', '?', ' ', '\t']).starts_with(&format!("{id}(")))?;
     Some(match line.chars().next()? {
         '+' => "use",
         '-' => "ignore",
@@ -47,8 +49,12 @@ pub fn use_finder_menu() -> Result<()> {
     match find(FINDER)? {
         Some("use") => {}
         Some("default") => elect(FINDER, "use")?,
-        Some(_) => bail!("The Nitfix Finder extension is off. Turn it on in System Settings > General > Login Items & Extensions."),
-        None => bail!("macOS does not know the Nitfix Finder extension yet. Move Nitfix to Applications and open it again."),
+        Some(_) => bail!(
+            "The Nitfix Finder extension is off. Turn it on in System Settings > General > Login Items & Extensions."
+        ),
+        None => {
+            bail!("macOS does not know the Nitfix Finder extension yet. Move Nitfix to Applications and open it again.")
+        }
     }
     *ready = Some(Instant::now());
     Ok(())

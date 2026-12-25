@@ -35,7 +35,11 @@ pub fn barcodes(image: &Path) -> Result<Vec<String>> {
 pub fn barcodes_in(image: &[u8]) -> Result<Vec<String>> {
     autoreleasepool(|_| {
         let image = NSData::with_bytes(image);
-        read_barcodes(&VNImageRequestHandler::initWithData_options(VNImageRequestHandler::alloc(), &image, &NSDictionary::new()))
+        read_barcodes(&VNImageRequestHandler::initWithData_options(
+            VNImageRequestHandler::alloc(),
+            &image,
+            &NSDictionary::new(),
+        ))
     })
 }
 
