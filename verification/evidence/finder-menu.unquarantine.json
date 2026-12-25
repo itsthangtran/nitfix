@@ -1,0 +1,19 @@
+{
+  "commit": "3a0eac78329e3f1899c522f4f70a84185a7d7b8c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.unquarantine",
+    "right click z.txt: no Unquarantine row",
+    "right click a.txt, My.app in Finder and click Unquarantine",
+    "right click a.txt: no Unquarantine row",
+    "right click a.txt: no Unquarantine row",
+    "turned finder-menu.unquarantine off first, so Finder's menu is back to normal"
+  ],
+  "observed": "the quarantine attribute went from a file, an app and the program inside it; the row only shows while the attribute is there",
+  "artifacts": [
+    "verification/scripts/finder-menu/change-files.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

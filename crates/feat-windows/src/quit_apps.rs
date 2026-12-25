@@ -98,11 +98,7 @@ fn choose_and_reset() -> Result<()> {
         icon: Some(path),
     })? == 0
     {
-        let result = reset(&bundle);
-        if let Err(error) = &result {
-            overlay::tell(&format!("The permissions of {name} were not reset"), &format!("{error:#}"))?;
-        }
-        return result;
+        return reset(&bundle);
     }
     Ok(())
 }

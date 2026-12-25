@@ -1,0 +1,14 @@
+{
+  "commit": "a5a83709803ccfec62eddd9828254216497f9e25",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "tools/vm.sh lease b verification/scripts/menu-bar/run.sh toggle-now-playing-window"
+  ],
+  "observed": "The window was closed. The shortcut opened it. The state reads on. The shortcut closed it. Once off, the shortcut opened nothing.",
+  "artifacts": [
+    "verification/scripts/menu-bar/run.sh",
+    "verification/scripts/input/lib.sh",
+    "verification/scripts/input/ui.m"
+  ]
+}

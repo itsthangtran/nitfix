@@ -1,0 +1,20 @@
+{
+  "commit": "a26d0a5bc79e2eb706de0da62c469b5844a2a524",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run screenshots/files.sh in the VM through tools/vm.sh lease",
+    "off: clipboard untouched",
+    "on: an image is copied",
+    "the copied bytes are the file",
+    "pastes as a file in Finder",
+    "a rename copies nothing",
+    "a custom name works",
+    "another picture is not copied",
+    "off again: nothing copied"
+  ],
+  "observed": "PASS. After Shift-Command-3 the clipboard held the file and its exact PNG bytes, and Command-V in Finder made the file. Turned off, the clipboard stays as it was.",
+  "artifacts": [
+    "verification/scripts/screenshots/files.sh"
+  ]
+}

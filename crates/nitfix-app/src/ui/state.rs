@@ -17,6 +17,8 @@ use std::{
 /// What the window asks the app to do. State changes at once; the engine's next snapshot corrects it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Command {
+    /// Files that the person opened with this app.
+    ImportSettings(Vec<PathBuf>),
     Enable(FeatureId, bool),
     SetOptions(FeatureId, Value),
     SetHotkey(FeatureId, Option<Hotkey>),
@@ -220,6 +222,10 @@ impl State {
 
     pub(super) fn is_enabled(&self, id: FeatureId) -> bool {
         self.feature(id).is_some_and(|state| state.enabled)
+    }
+
+    pub fn open_files(&mut self, paths: &[PathBuf], _tx: &mut Tx) {
+        self.send(Command::ImportSettings(paths.to_vec()));
     }
 
     /// Shows a feature on its own page with its options open.

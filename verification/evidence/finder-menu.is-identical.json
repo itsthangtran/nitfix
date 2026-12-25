@@ -1,0 +1,19 @@
+{
+  "commit": "3a0eac78329e3f1899c522f4f70a84185a7d7b8c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.is-identical",
+    "right click a.txt, b.md in Finder and click Is Identical?",
+    "right click a.txt, c.txt in Finder and click Is Identical?",
+    "right click a.txt: no Is Identical? row",
+    "right click a.txt, b.md: no Is Identical? row",
+    "turned finder-menu.is-identical off first, so Finder's menu is back to normal"
+  ],
+  "observed": "equal contents with other names and dates: Identical; same size but other contents: Not identical; another size: the row itself reads Not Identical",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

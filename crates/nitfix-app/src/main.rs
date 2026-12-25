@@ -83,14 +83,8 @@ impl Shell {
         self.update_menu(&features);
     }
 
-    /// Runs a feature and shows why when it fails.
-    fn run_feature(&self, id: FeatureId, args: Value) {
-        let Some(engine) = self.engine.get() else { return };
-        engine.run(id, Invocation { args, ..Invocation::default() }, move |result| {
-            if let Err(error) = result {
-                nitfix_platform::panels::failure(&format!("{} did not work", id.descriptor().title), &error);
-            }
-        });
+    fn run_with(&self, id: FeatureId, args: Value) {
+        self.run(id, Invocation { args, ..Invocation::default() });
     }
 
     /// Shows the inspector's findings until detection stops.
@@ -162,11 +156,11 @@ impl Shell {
                 // Other features tell a menu click from a hotkey by the missing arguments.
                 Some(Pick::Run(id)) => {
                     let flipped = id == FeatureId::KeepAwake && hid::modifiers().option;
-                    self.run_feature(id, if flipped { json!({"option": true}) } else { Value::Null });
+                    self.run_with(id, if flipped { json!({"option": true}) } else { Value::Null });
                 }
-                Some(Pick::Shortcut(name)) => self.run_feature(FeatureId::RunShortcutsMenu, json!({"name": name})),
+                Some(Pick::Shortcut(name)) => self.run_with(FeatureId::RunShortcutsMenu, json!({"name": name})),
                 Some(Pick::Browser(bundle)) => {
-                    self.run_feature(
+                    self.run_with(
                         FeatureId::DefaultBrowser,
                         json!({"bundle": bundle, "open": hid::modifiers().option}),
                     );
@@ -182,6 +176,15 @@ impl Shell {
             },
             _ => {}
         }
+    }
+
+    fn run(&self, id: FeatureId, invocation: Invocation) {
+        let Some(engine) = self.engine.get() else { return };
+        engine.run(id, invocation, move |result| {
+            if let Err(error) = result {
+                nitfix_platform::panels::failure(&format!("{} did not work", id.descriptor().title), &error);
+            }
+        });
     }
 
     fn dispatch(self: &Arc<Self>, command: Command) {
@@ -209,8 +212,8 @@ impl Shell {
                 });
             }
             Command::FollowInspector => self.background(Self::follow_inspector),
-            Command::RevealApp(path) => self.run_feature(FeatureId::ShortcutInspector, json!({"reveal": path})),
-            Command::Copy(text) => self.run_feature(FeatureId::ShortcutInspector, json!({"copy": text})),
+            Command::RevealApp(path) => self.run_with(FeatureId::ShortcutInspector, json!({"reveal": path})),
+            Command::Copy(text) => self.run_with(FeatureId::ShortcutInspector, json!({"copy": text})),
             Command::RefreshPermissions => self.background(Self::refresh_permissions),
             Command::LaunchAtLogin(on) => self.background(move |shell| {
                 if let Err(error) = login_item::set_enabled(on) {
@@ -223,6 +226,9 @@ impl Shell {
                     shell.notice(error.to_string());
                 }
             }),
+            Command::ImportSettings(paths) => {
+                self.run(FeatureId::ImportAppSettings, Invocation { paths, ..Invocation::default() })
+            }
             Command::ShowWindow => self.app.open(),
             Command::ReadApp { slot, path } => self.background(move |shell| match apps::bundle_id(&path) {
                 Ok(bundle) => shell.app.update(move |state, _| state.add_app(&slot, bundle, apps::display_name(&path))),
@@ -294,6 +300,7 @@ fn run() -> anyhow::Result<()> {
             }
         })
         .on_open_url(State::open_url)
+        .on_open_files(State::open_files)
         .on_reopen(|state, _, _| {
             state.show_window();
             true

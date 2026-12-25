@@ -63,7 +63,15 @@ case "${1:-}" in
     ;;
   lease) # lease <lane> <script> [args]: hold the lane, install this worktree's app with clean settings, run a script in the guest.
     lane=${2:?lane}; script=${3:?script}
-    exec lockf -k "${TMPDIR:-/tmp}/nitfix-lane-$lane.lock" "$0" _session "$lane" "$script" "${@:4}"
+    exec lockf -k "${TMPDIR:-/tmp}/nitfix-lane-$lane.lock" "$0" _guard "$lane" "$script" "${@:4}"
+    ;;
+  _guard) # The limit runs inside the lock, so a slow script can never share the lane with the next one.
+    shift
+    code=0
+    timeout -k 5 "${LEASE_SECONDS:-280}" "$0" _session "$@" || code=$?
+    tart exec "nitfix-$1" sudo pkill -KILL -f /tmp/nitfix/scripts || true
+    [ "$code" != 124 ] || echo "vm.sh: lease hit its time limit" >&2
+    exit "$code"
     ;;
   _session)
     lane=nitfix-$2; script=$3; shift 3

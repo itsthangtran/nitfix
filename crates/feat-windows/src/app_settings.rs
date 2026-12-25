@@ -179,7 +179,7 @@ impl Feature for Export {
                 Ok(paths) => paths
                     .first()
                     .map_or(Ok(()), |path| tool("/usr/bin/open", &[OsStr::new("-R"), path.as_ref()]).map(drop)),
-                Err(error) => overlay::tell("The settings were not exported", &format!("{error:#}")),
+                Err(error) => Err(error),
             }
         });
         Ok(Output::default())
