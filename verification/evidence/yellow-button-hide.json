@@ -1,0 +1,17 @@
+{
+  "commit": "b465fb68cf36834b2d53d7b82a0960ada3943d2e",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "click the yellow button",
+    "Option+click it",
+    "turn yellow-button-hide off"
+  ],
+  "observed": "The yellow button hid TextEdit without minimizing; with Option and once off it minimized the window",
+  "artifacts": [
+    "verification/scripts/windows/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}
