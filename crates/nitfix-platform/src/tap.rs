@@ -49,7 +49,8 @@ struct Context<F> {
 }
 
 /// Starts the tap on its own thread. `on_input` runs there for every event and must not block
-/// or panic. `on_lost` runs there once if the system takes the permission away.
+/// or panic. `on_lost` runs there once if the system takes
+/// the permission or the tap itself away.
 pub fn start<F>(on_input: F, on_lost: impl FnOnce() + Send + 'static) -> Result<Tap>
 where
     F: FnMut(&Input) -> Verdict + Send + 'static,
@@ -107,7 +108,20 @@ fn mask() -> u64 {
     .fold(0, |mask, kind| mask | 1 << kind)
 }
 
-/// Returns true when the permission went away.
+/// Runs the current thread's loop until asked to stop, and then returns false, or until the
+/// system took the port or the permission away.
+fn pump(port: &CFMachPort, interval: f64, is_lost: impl Fn() -> bool, is_trusted: impl Fn() -> bool) -> bool {
+    loop {
+        match CFRunLoop::run_in_mode(unsafe { kCFRunLoopDefaultMode }, interval, false) {
+            CFRunLoopRunResult::TimedOut if port.is_valid() && is_trusted() => {}
+            CFRunLoopRunResult::Stopped => return is_lost(),
+            // An invalid port takes its source with it, and a loop without sources finishes.
+            _ => return true,
+        }
+    }
+}
+
+/// Returns true when the tap was lost.
 fn serve<F: FnMut(&Input) -> Verdict>(
     on_input: F,
     ready: &mpsc::Sender<Result<AssertSend<CFRetained<CFRunLoop>>>>,
@@ -135,14 +149,12 @@ fn serve<F: FnMut(&Input) -> Verdict>(
     run_loop.add_source(Some(&source), mode);
     CGEvent::tap_enable(&port, true);
     let _ = ready.send(Ok(unsafe { AssertSend::new(run_loop.clone()) }));
-    let lost = loop {
-        match CFRunLoop::run_in_mode(mode, TRUST_CHECK, false) {
-            CFRunLoopRunResult::TimedOut if unsafe { AXIsProcessTrusted() } => {}
-            CFRunLoopRunResult::TimedOut => break true,
-            _ => break unsafe { (*context).lost },
-        }
-    };
-    CGEvent::tap_enable(&port, false);
+    let lost = pump(&port, TRUST_CHECK, || unsafe { (*context).lost }, || unsafe { AXIsProcessTrusted() });
+    if port.is_valid() {
+        CGEvent::tap_enable(&port, false);
+    } else {
+        log::error("the system closed the input tap");
+    }
     run_loop.remove_source(Some(&source), mode);
     port.invalidate();
     drop(unsafe { Box::from_raw(context) });
@@ -319,6 +331,42 @@ mod tests {
     use nitfix_core::Synth;
 
     const LEFT_ARROW: Key = Key(123);
+
+    /// A plain port with a source on this thread's loop, as the tap has.
+    fn port_on_this_loop() -> CFRetained<CFMachPort> {
+        let port = unsafe { CFMachPort::new(None, None, std::ptr::null_mut(), std::ptr::null_mut()) }.expect("port");
+        let source = CFMachPort::new_run_loop_source(None, Some(&port), 0).expect("source");
+        CFRunLoop::current().expect("loop").add_source(Some(&source), unsafe { kCFRunLoopDefaultMode });
+        port
+    }
+
+    #[test]
+    fn a_port_closed_by_the_system_counts_as_lost() {
+        let port = port_on_this_loop();
+        let checks = std::cell::Cell::new(0);
+        let close_on_second_check = || {
+            checks.set(checks.get() + 1);
+            if checks.get() == 2 {
+                port.invalidate();
+            }
+            true
+        };
+        assert!(pump(&port, 0.01, || false, close_on_second_check));
+        assert_eq!(checks.get(), 2);
+    }
+
+    #[test]
+    fn a_requested_stop_is_not_a_loss_but_a_missing_permission_is() {
+        let port = port_on_this_loop();
+        let stop = RcBlock::new(|| CFRunLoop::current().expect("loop").stop());
+        let current = CFRunLoop::current().expect("loop");
+        for lost in [false, true] {
+            unsafe { current.perform_block(kCFRunLoopDefaultMode.map(|mode| mode.as_ref()), Some(&stop)) };
+            assert_eq!(pump(&port, 5.0, || lost, || true), lost);
+        }
+        assert!(pump(&port, 0.01, || false, || false));
+        port.invalidate();
+    }
 
     #[test]
     fn media_key_data_splits_into_code_state_and_repeat() {

@@ -61,6 +61,7 @@ struct World {
     strict: bool,
     unattended: bool,
     agrees: bool,
+    disable_fails: bool,
     log: Vec<String>,
 }
 
@@ -198,7 +199,7 @@ impl Feature for Probe {
 
     fn disable(&mut self, _: &dyn Host) -> Result<()> {
         self.fake.note("disable");
-        Ok(())
+        if self.fake.world().disable_fails { bail!("not restored") } else { Ok(()) }
     }
 
     fn on_signal(&mut self, signal: &Signal, _: &dyn Host) -> Result<()> {
@@ -413,7 +414,9 @@ fn a_feature_waits_for_its_permission_and_loses_it_cleanly() -> Result<()> {
     let id = pick(Kind::Behavior, &[Permission::Accessibility], 0);
     let setup = Setup::new(&[id], enabled(id, json!({"enable": "filter"})))?;
     assert_eq!(setup.state(id)?.problem.as_deref(), Some("Needs permission: Accessibility"));
-    assert!(setup.fake.log().is_empty() && setup.fake.world().tap.is_none());
+    // An earlier session may have crashed, so its changes are undone before the wait.
+    assert_eq!(setup.fake.log(), ["disable"]);
+    assert!(setup.fake.world().tap.is_none());
 
     setup.fake.world().granted.push(Permission::Accessibility);
     setup.fake.until("the tap", |world| world.tap.is_some())?;
@@ -427,7 +430,7 @@ fn a_feature_waits_for_its_permission_and_loses_it_cleanly() -> Result<()> {
     lost();
     assert_eq!(setup.state(id)?.problem.as_deref(), Some("Needs permission: Accessibility"));
     assert!(setup.fake.world().tap.is_none());
-    assert_eq!(setup.fake.log(), ["enable", "disable"]);
+    assert_eq!(setup.fake.log(), ["disable", "enable", "disable"]);
 
     setup.fake.world().granted.push(Permission::Accessibility);
     setup.settle(id, "the feature to run again", |state| state.problem.is_none())?;
@@ -650,5 +653,47 @@ fn turning_a_feature_off_restores_it_even_when_it_is_not_running() -> Result<()>
         assert_eq!(setup.fake.log(), ["disable"], "{}", id.slug());
         assert_eq!(setup.state(id)?.problem, None);
     }
+    Ok(())
+}
+
+#[test]
+fn a_crash_is_cleaned_up_once_when_the_permission_is_gone_at_relaunch() -> Result<()> {
+    let id = pick(Kind::Behavior, &[Permission::Accessibility], 0);
+    let crashed = Setup::new(&[id], json!({}))?;
+    crashed.fake.world().granted.push(Permission::Accessibility);
+    crashed.ask(&Request::Enable { id, on: true })?;
+    assert_eq!(crashed.fake.log(), ["enable"]);
+
+    // The first engine never shuts down before the second starts from its settings.
+    for (fails, at_quit) in [(false, &["finish"][..]), (true, &["disable", "finish"])] {
+        let (dir, fake) = (TempDir::new()?, Fake::default());
+        fs::write(dir.path().join("settings.json"), crashed.saved()?.to_string())?;
+        fake.world().disable_fails = fails;
+        let engine = start(&dir, &fake, &[id])?;
+        let next = Setup { dir, fake, engine };
+        next.ask(&Request::SetOptions { id, options: json!({"size": 1}) })?;
+        next.settle(id, "the feature to wait", |state| state.problem.is_some())?;
+        // Several rounds of the permission poll.
+        std::thread::sleep(Duration::from_millis(30));
+        assert_eq!(next.fake.log(), ["disable"]);
+        next.engine.shutdown();
+        assert_eq!(&next.fake.log()[1..], at_quit);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_tap_lost_with_the_permission_intact_comes_back() -> Result<()> {
+    let id = pick(Kind::Behavior, &[Permission::Accessibility], 0);
+    let setup = Setup::new(&[id], json!({}))?;
+    setup.fake.world().granted.push(Permission::Accessibility);
+    setup.ask(&Request::SetOptions { id, options: json!({"enable": "filter"}) })?;
+    setup.ask(&Request::Enable { id, on: true })?;
+    setup.fake.until("the tap", |world| world.on_lost.is_some())?;
+    let lost = setup.fake.world().on_lost.take().context("no tap")?;
+    lost();
+    setup.fake.until("a new tap", |world| world.on_lost.is_some() && world.tap.is_some())?;
+    setup.settle(id, "the feature to run again", |state| state.problem.is_none())?;
+    assert_eq!(setup.fake.log(), ["enable", "disable", "enable"]);
     Ok(())
 }
