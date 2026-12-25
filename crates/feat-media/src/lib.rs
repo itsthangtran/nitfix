@@ -19,7 +19,7 @@ use nitfix_core::Feature;
 pub fn features() -> Vec<Box<dyn Feature>> {
     // Runs before any switch or permission is looked at, so a crash cannot leave the
     // microphone muted.
-    mic::restore_after_crash();
+    mic::unmute_left_behind();
     vec![
         Box::new(capture::Capture(capture::Job::Text)),
         Box::new(capture::Capture(capture::Job::Translate)),
@@ -39,7 +39,7 @@ pub fn features() -> Vec<Box<dyn Feature>> {
         Box::new(sound::VolumeLimit),
         Box::new(sound_menu::Inputs::default()),
         Box::new(sound_menu::IconByMute::default()),
-        Box::new(mic::MuteWhileTyping),
+        Box::new(mic::MuteWhileTyping::default()),
         Box::new(sound::ToggleMute),
         Box::new(mic::ToggleMic::default()),
         Box::new(sound::Cycle(nitfix_platform::audio::Direction::Output)),
