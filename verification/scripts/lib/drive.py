@@ -257,7 +257,7 @@ def clear_alerts():
 
 def prepare():
     """Clears what would cover the targets: banners, password prompts, other windows."""
-    for args in (["launchctl", "bootout", f"gui/{os.getuid()}/com.apple.notificationcenterui.agent"], ["killall", "SecurityAgent", "sfltool"], ["killall", "System Settings", "Terminal", "TextEdit", "Calculator", "Calendar", "Notes", "Safari", "Mail", "App Store", "CotEditor", "Shortcuts"]):
+    for args in (["launchctl", "bootout", f"gui/{os.getuid()}/com.apple.notificationcenterui.agent"], ["killall", "SecurityAgent", "sfltool", "UserNotificationCenter"], ["killall", "System Settings", "Terminal", "TextEdit", "Calculator", "Calendar", "Notes", "Safari", "Mail", "App Store", "CotEditor", "Shortcuts"]):
         subprocess.run(args, capture_output=True)
     # The first capture on a fresh VM makes macOS ask about the tool that takes it.
     sh("screencapture", "-x", "/tmp/first.png")
