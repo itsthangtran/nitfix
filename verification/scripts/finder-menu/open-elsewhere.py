@@ -102,6 +102,26 @@ def in_app(slug):
     return "TextEdit opened the text file and has no row for a type it cannot open; a code editor also showed for a folder and the empty area"
 
 
+def open_notes_once():
+    """Notes can only be shared to with a local account, which the test account for Mail replaces."""
+    d.sh("open", "-a", "Notes")
+    d.until("Notes", lambda: d.ui("front") == "com.apple.Notes", 20)
+    time.sleep(6)
+    if '"Continue"' in d.ui("texts", "com.apple.Notes", check=False):
+        d.ui("press", "com.apple.Notes", "Continue", "AXButton")
+        time.sleep(3)
+    d.ui("key", 43, "cmd")
+    time.sleep(2)
+    box = next((line for line in d.ui("dump", "com.apple.Notes").splitlines() if "AXCheckBox" in line and "On My Mac" in line), None)
+    if box and 'value="0"' in box:
+        x, y, w, h = d.rect(box)
+        d.ui("click", x + 8, y + h // 2)
+        time.sleep(2)
+    d.shot("notes-ready")
+    print(f"  notes: {(box or 'no On My Mac setting').strip()[:160]}", flush=True)
+    quit("Notes")
+
+
 def note_shared(title):
     """Notes shows its share window; saving it makes a note."""
     d.until("the Notes window", lambda: any("Save" in t for t in json.loads(d.ui("texts", "Nitfix", check=False) or "[]")), 20)
@@ -109,6 +129,7 @@ def note_shared(title):
 
 
 def share(slug):
+    open_notes_once()
     f = d.fresh(slug)
     a = d.write(f / "a.txt", "shared")
     on(slug)
@@ -130,6 +151,7 @@ def share(slug):
 
 
 def inline_share(slug):
+    open_notes_once()
     f = d.fresh(slug)
     a = d.write(f / "a.txt", "shared")
     on(slug)
