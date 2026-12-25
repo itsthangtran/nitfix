@@ -1,0 +1,21 @@
+{
+  "commit": "3a0eac78329e3f1899c522f4f70a84185a7d7b8c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.copy-folder-tree",
+    "right click root in Finder and click Copy Folder Tree",
+    "read the clipboard",
+    "right click empty area of root in Finder and click Copy Folder Tree",
+    "read the clipboard",
+    "right click zbig in Finder and click Copy Folder Tree",
+    "right click root: no Copy Folder Tree row",
+    "turned finder-menu.copy-folder-tree off first, so Finder's menu is back to normal"
+  ],
+  "observed": "a box-drawing tree with folders first, no hidden file and the app as one line; 1005 files stopped after 1000",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}
