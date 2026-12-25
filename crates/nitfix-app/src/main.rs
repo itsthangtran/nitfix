@@ -299,7 +299,7 @@ fn run() -> anyhow::Result<()> {
         .on_quit(|state, _| state.leave())
         // A menu bar app has no main menu that would answer Command+Q.
         .on_quit_key(|_, event, tx| match event {
-            QuitKeyEvent::Pressed { .. } => {
+            QuitKeyEvent::Pressed => {
                 tx.quit();
                 QuitKeyResponse::Consume
             }
