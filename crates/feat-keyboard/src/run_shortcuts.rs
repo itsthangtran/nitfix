@@ -67,7 +67,7 @@ impl Feature for RunShortcuts {
                 _ => bail!("Choose one of the favorite shortcuts in the menu"),
             },
         };
-        util::background("shortcut", move || shortcuts_app::run(&name))?;
+        util::act(self.id(), move || shortcuts_app::run(&name))?;
         Ok(Output::default())
     }
 

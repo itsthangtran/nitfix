@@ -123,7 +123,7 @@ impl Feature for MenuWindow {
         let turn = memory.0;
         if wanted != open {
             let memory = self.memory.clone();
-            util::background("menu-window", move || {
+            util::act(self.id(), move || {
                 apps::wait_for_shortcuts_question(Duration::from_secs(5));
                 // The end of the question may have closed the window already.
                 if elements::has_popover(pid, &item)? != wanted {

@@ -2,10 +2,10 @@
 
 use anyhow::{Result, bail};
 use nitfix_core::{
-    Invocation, Key, Mods, Output,
+    FeatureId, Invocation, Key, Mods, Output,
     settings::{Control, Hotkey, OptionSpec},
 };
-use nitfix_platform::log;
+use nitfix_platform::{log, panels};
 use serde_json::Value;
 
 pub fn flag(options: &Value, key: &str, default: bool) -> bool {
@@ -89,7 +89,14 @@ pub fn say(text: impl Into<String>) -> Output {
     Output { text: Some(text.into()), paths: Vec::new() }
 }
 
-/// Runs slow work off the engine thread. An error can then only be logged.
+/// Runs slow work that the user asked for, and shows an alert when it fails.
+pub fn act(id: FeatureId, work: impl FnOnce() -> Result<()> + Send + 'static) -> Result<()> {
+    background(id.slug(), move || {
+        work().inspect_err(|error| panels::failure(&format!("{} did not work", id.descriptor().title), error))
+    })
+}
+
+/// Runs slow work off the engine thread and only logs an error.
 pub fn background(name: &'static str, work: impl FnOnce() -> Result<()> + Send + 'static) -> Result<()> {
     std::thread::Builder::new().name(format!("nitfix-{name}")).spawn(move || {
         if let Err(error) = work() {
