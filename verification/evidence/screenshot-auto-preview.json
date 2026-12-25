@@ -1,0 +1,20 @@
+{
+  "commit": "b2e1b8916b2bf707b74ae4f5919f4a8b288fb32c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run screenshots/preview.sh in the VM through tools/vm.sh lease",
+    "off: thumbnail shows",
+    "off: no preview opens",
+    "on: preview opens by itself",
+    "on: the file is saved",
+    "on: a clipboard capture opens nothing",
+    "off again: no preview opens",
+    "turns the thumbnail on",
+    "puts the thumbnail setting back"
+  ],
+  "observed": "PASS. Shift-Command-3 opened the system preview with no click, only when screenshots go to a folder. Turned off, only the thumbnail shows and the thumbnail setting is as before.",
+  "artifacts": [
+    "verification/scripts/screenshots/preview.sh"
+  ]
+}

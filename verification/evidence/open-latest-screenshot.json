@@ -1,0 +1,17 @@
+{
+  "commit": "b2e1b8916b2bf707b74ae4f5919f4a8b288fb32c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run screenshots/latest.sh in the VM through tools/vm.sh lease",
+    "returns the newest path",
+    "no panel before",
+    "Quick Look opens",
+    "Escape closes it",
+    "a chosen app opens it"
+  ],
+  "observed": "PASS. The hotkey opened the newest screenshot in Quick Look, in Quick Look with the markup tools showing (seen in the picture), and in Preview.",
+  "artifacts": [
+    "verification/scripts/screenshots/latest.sh"
+  ]
+}
