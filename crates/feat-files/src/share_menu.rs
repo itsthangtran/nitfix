@@ -1,7 +1,11 @@
 //! Removes AirDrop, Mail and Messages from the system Share menu by turning off their
 //! extensions, and puts back whatever the user had chosen before.
 
-use crate::{downloads::state_reply, jobs, tool::{flag, said, switch}};
+use crate::{
+    downloads::state_reply,
+    jobs,
+    tool::{flag, said, switch},
+};
 use anyhow::{Context, Result, bail};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, settings::OptionSpec};
 use nitfix_platform::{log, paths, process, sharing};
@@ -15,14 +19,19 @@ use std::{
 
 const TOOL: &str = "/usr/bin/pluginkit";
 const TIMEOUT: Duration = Duration::from_secs(10);
-const SERVICES: [(&str, &str, &str); 3] =
-    [("airdrop", "Remove AirDrop", sharing::AIRDROP), ("mail", "Remove Mail", sharing::MAIL), ("messages", "Remove Messages", sharing::MESSAGES)];
+const SERVICES: [(&str, &str, &str); 3] = [
+    ("airdrop", "Remove AirDrop", sharing::AIRDROP),
+    ("mail", "Remove Mail", sharing::MAIL),
+    ("messages", "Remove Messages", sharing::MESSAGES),
+];
 
 /// `use`, `ignore` or `default`, the words `pluginkit` takes.
 type Election = String;
 
 fn parse_election(listing: &str, id: &str) -> Option<&'static str> {
-    let line = listing.lines().find(|line| line.trim_start_matches(['+', '-', '!', '=', '?', ' ', '\t']).starts_with(&format!("{id}(")))?;
+    let line = listing
+        .lines()
+        .find(|line| line.trim_start_matches(['+', '-', '!', '=', '?', ' ', '\t']).starts_with(&format!("{id}(")))?;
     Some(match line.chars().next()? {
         '+' => "use",
         '-' => "ignore",
@@ -129,7 +138,8 @@ impl Feature for ShareMenu {
 
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
         let options = host.options(self.id());
-        let wanted: Vec<_> = SERVICES.iter().filter(|(key, ..)| flag(&options, key, false)).map(|(_, _, id)| *id).collect();
+        let wanted: Vec<_> =
+            SERVICES.iter().filter(|(key, ..)| flag(&options, key, false)).map(|(_, _, id)| *id).collect();
         jobs::background(move || {
             if let Err(error) = change(&wanted) {
                 log::error(format_args!("{error:#}"));

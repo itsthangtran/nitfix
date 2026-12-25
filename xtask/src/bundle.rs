@@ -34,10 +34,7 @@ impl Options {
         while let Some(arg) = args.next() {
             match *arg {
                 "--release" => options.release = true,
-                "--sign" => {
-                    options.identity =
-                        Some((*args.next().context("--sign needs an identity")?).to_owned())
-                }
+                "--sign" => options.identity = Some((*args.next().context("--sign needs an identity")?).to_owned()),
                 other => bail!("unknown bundle option {other}"),
             }
         }
@@ -63,39 +60,21 @@ pub fn bundle(workspace: &Workspace, options: &Options) -> Result<PathBuf> {
     for folder in ["MacOS", "PlugIns", "Extensions", "Helpers", "Resources"] {
         fs::create_dir_all(contents.join(folder))?;
     }
-    let binaries = workspace
-        .target
-        .join(if options.release { "release" } else { "debug" });
+    let binaries = workspace.target.join(if options.release { "release" } else { "debug" });
     for name in ["nitfix", "nitfixctl"] {
         copy(&binaries.join(name), &contents.join("MacOS").join(name))?;
     }
-    copy(
-        &extensions.join("nitfix-ai"),
-        &contents.join("Helpers/nitfix-ai"),
-    )?;
-    for (name, folder) in [
-        ("NitfixFinder.appex", "PlugIns"),
-        ("NitfixIntents.appex", "Extensions"),
-    ] {
+    copy(&extensions.join("nitfix-ai"), &contents.join("Helpers/nitfix-ai"))?;
+    for (name, folder) in [("NitfixFinder.appex", "PlugIns"), ("NitfixIntents.appex", "Extensions")] {
         copy(&extensions.join(name), &contents.join(folder).join(name))?;
     }
     let assets = workspace.root.join("assets");
-    for name in [
-        "AppIcon.icns",
-        "MenuBarTemplate.png",
-        "MenuBarTemplate@2x.png",
-    ] {
+    for name in ["AppIcon.icns", "MenuBarTemplate.png", "MenuBarTemplate@2x.png"] {
         copy(&assets.join(name), &contents.join("Resources").join(name))?;
     }
-    plist::write(
-        &plist::app_info(version, CATALOG),
-        &contents.join("Info.plist"),
-    )?;
+    plist::write(&plist::app_info(version, CATALOG), &contents.join("Info.plist"))?;
     for path in REQUIRED {
-        ensure!(
-            contents.join(path).exists(),
-            "the bundle is missing Contents/{path}"
-        );
+        ensure!(contents.join(path).exists(), "the bundle is missing Contents/{path}");
     }
 
     let identity = match &options.identity {
@@ -113,10 +92,7 @@ fn build_extensions(workspace: &Workspace, version: &str) -> Result<PathBuf> {
     let build = workspace.build();
     let generated = build.join("generated");
     fs::create_dir_all(&generated)?;
-    fs::write(
-        generated.join("actions.json"),
-        plist::actions(CATALOG).to_string(),
-    )?;
+    fs::write(generated.join("actions.json"), plist::actions(CATALOG).to_string())?;
 
     run(Command::new("xcodegen")
         .args(["generate", "--quiet", "--spec"])
@@ -138,10 +114,7 @@ fn build_extensions(workspace: &Workspace, version: &str) -> Result<PathBuf> {
 }
 
 fn copy(from: &Path, to: &Path) -> Result<()> {
-    run(Command::new("ditto")
-        .args(["--norsrc", "--noextattr"])
-        .arg(from)
-        .arg(to))
+    run(Command::new("ditto").args(["--norsrc", "--noextattr"]).arg(from).arg(to))
 }
 
 /// Nested code first: signing the app seals the signatures inside it.
@@ -150,32 +123,14 @@ fn sign_all(apple: &Path, app: &Path, identity: &str) -> Result<()> {
     let parts = [
         ("Helpers/nitfix-ai", "ai", None),
         ("MacOS/nitfixctl", "ctl", None),
-        (
-            "PlugIns/NitfixFinder.appex",
-            "finder",
-            Some("Finder/NitfixFinder.entitlements"),
-        ),
-        (
-            "Extensions/NitfixIntents.appex",
-            "intents",
-            Some("Intents/NitfixIntents.entitlements"),
-        ),
+        ("PlugIns/NitfixFinder.appex", "finder", Some("Finder/NitfixFinder.entitlements")),
+        ("Extensions/NitfixIntents.appex", "intents", Some("Intents/NitfixIntents.entitlements")),
     ];
     for (path, id, entitlements) in parts {
         let entitlements = entitlements.map(|path| apple.join(path));
-        sign::sign(
-            &contents.join(path),
-            identity,
-            &format!("{BUNDLE_ID}.{id}"),
-            entitlements.as_deref(),
-        )?;
+        sign::sign(&contents.join(path), identity, &format!("{BUNDLE_ID}.{id}"), entitlements.as_deref())?;
     }
-    sign::sign(
-        app,
-        identity,
-        BUNDLE_ID,
-        Some(&apple.join("App/Nitfix.entitlements")),
-    )
+    sign::sign(app, identity, BUNDLE_ID, Some(&apple.join("App/Nitfix.entitlements")))
 }
 
 #[cfg(test)]
@@ -184,14 +139,8 @@ mod tests {
 
     #[test]
     fn parses_bundle_options() {
-        let expected = Options {
-            release: true,
-            identity: Some("-".into()),
-        };
-        assert_eq!(
-            Options::parse(&["--sign", "-", "--release"]).expect("options"),
-            expected
-        );
+        let expected = Options { release: true, identity: Some("-".into()) };
+        assert_eq!(Options::parse(&["--sign", "-", "--release"]).expect("options"), expected);
         assert!(Options::parse(&["--sign"]).is_err());
         assert!(Options::parse(&["--relase"]).is_err());
     }

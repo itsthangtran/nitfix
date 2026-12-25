@@ -14,7 +14,8 @@ use std::{
     time::Duration,
 };
 
-pub const EJECT: Spec = Spec::new(eject_run).without_files().options(|_| vec![option("excluded", "Never eject", Control::FolderList)]);
+pub const EJECT: Spec =
+    Spec::new(eject_run).without_files().options(|_| vec![option("excluded", "Never eject", Control::FolderList)]);
 pub const EMPTY_TRASH: Spec =
     Spec::new(empty_trash_run).without_files().options(|_| vec![switch("confirm", "Ask before emptying", false)]);
 
@@ -25,7 +26,9 @@ const PAUSE: Duration = Duration::from_secs(2);
 fn is_excluded(volume: &Path, excluded: &[String]) -> bool {
     excluded.iter().any(|entry| {
         let entry = Path::new(entry.trim_end_matches('/'));
-        volume == entry || (entry.starts_with("/Volumes") && entry.starts_with(volume)) || entry.to_str() == volume.file_name().and_then(|name| name.to_str())
+        volume == entry
+            || (entry.starts_with("/Volumes") && entry.starts_with(volume))
+            || entry.to_str() == volume.file_name().and_then(|name| name.to_str())
     })
 }
 
@@ -38,7 +41,9 @@ fn plan(volumes: Vec<PathBuf>, excluded: &[String], disk: impl Fn(&Path) -> Opti
     }
     let kept: Vec<_> = kept.iter().map(|volume| disk(volume)).collect();
     // When a disk cannot be told apart, assume it is shared.
-    let alone = |volume: &Path| disk(volume).is_some_and(|disk| kept.iter().all(|other| other.as_ref().is_some_and(|other| *other != disk)));
+    let alone = |volume: &Path| {
+        disk(volume).is_some_and(|disk| kept.iter().all(|other| other.as_ref().is_some_and(|other| *other != disk)))
+    };
     leaving.into_iter().map(|volume| (alone(&volume), volume)).map(|(alone, volume)| (volume, alone)).collect()
 }
 
@@ -125,7 +130,9 @@ mod tests {
             Some("/Volumes/B") => Some("disk5".to_owned()),
             _ => None,
         };
-        let shown = |plan: Vec<(PathBuf, bool)>| plan.into_iter().map(|(volume, whole)| (name(&volume), whole)).collect::<Vec<_>>();
+        let shown = |plan: Vec<(PathBuf, bool)>| {
+            plan.into_iter().map(|(volume, whole)| (name(&volume), whole)).collect::<Vec<_>>()
+        };
         assert_eq!(
             shown(plan(volumes.clone(), &["/Volumes/A1".into()], disk)),
             [("A2".to_owned(), false), ("B".to_owned(), true), ("Unknown".to_owned(), false)]

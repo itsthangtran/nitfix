@@ -2,7 +2,10 @@
 
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, Signal, settings::Settings};
-use nitfix_platform::{defaults::{self, Domain}, pasteboard, paths};
+use nitfix_platform::{
+    defaults::{self, Domain},
+    pasteboard, paths,
+};
 use serde_json::json;
 use std::{fs, time::Duration};
 
@@ -25,12 +28,19 @@ impl Feature for Clear {
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Event {
     /// The clipboard changed, or is looked at for the first time.
-    Copied { count: i64, empty: bool },
+    Copied {
+        count: i64,
+        empty: bool,
+    },
     /// The timer fired while the clipboard was at `count`.
-    Expired { count: i64 },
+    Expired {
+        count: i64,
+    },
     /// The Mac sleeps or locks.
     Away,
-    Cleared { count: i64 },
+    Cleared {
+        count: i64,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -189,7 +199,10 @@ mod tests {
     #[test]
     fn quitting_is_told_apart_from_turning_off() {
         let id = FeatureId::DisableUniversalClipboard;
-        assert!(still_on(br#"{"features":{"disable-universal-clipboard":{"enabled":true},"unknown":{"enabled":1}}}"#, id));
+        assert!(still_on(
+            br#"{"features":{"disable-universal-clipboard":{"enabled":true},"unknown":{"enabled":1}}}"#,
+            id
+        ));
         assert!(!still_on(br#"{"features":{"disable-universal-clipboard":{"enabled":false}}}"#, id));
         assert!(!still_on(b"", id));
     }

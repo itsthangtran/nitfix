@@ -19,8 +19,9 @@ use std::{
 };
 
 pub const IDENTICAL: Spec = Spec::new(identical_run).menu(identical_menu);
-pub const WINDOW: Spec = Spec::new(window_run)
-    .menu(|look| look.entry_if(look.paths.len() > 1 && look.all(|fact| fact.form == Form::File), "rectangle.on.rectangle"));
+pub const WINDOW: Spec = Spec::new(window_run).menu(|look| {
+    look.entry_if(look.paths.len() > 1 && look.all(|fact| fact.form == Form::File), "rectangle.on.rectangle")
+});
 
 /// Feeds a file to `each` in pieces.
 pub fn read_pieces(path: &Path, mut each: impl FnMut(&[u8])) -> Result<()> {
@@ -98,7 +99,11 @@ fn identical_run(task: &Task) -> Result<Output> {
     let same = verdict(task.items()?)?;
     let text = if same { "Identical" } else { "Not identical" };
     let count = count(task.paths.len(), "file");
-    let message = if same { format!("The contents of the {count} are the same.") } else { format!("The contents of the {count} differ.") };
+    let message = if same {
+        format!("The contents of the {count} are the same.")
+    } else {
+        format!("The contents of the {count} differ.")
+    };
     panels::alert(text, &message);
     Ok(said(text))
 }
@@ -117,10 +122,16 @@ fn add(paths: &[PathBuf]) {
 
 fn sections(groups: &Groups) -> Vec<(String, Vec<String>)> {
     let shown = |path: &PathBuf| path.display().to_string();
-    let mut sections: Vec<_> =
-        groups.same.iter().map(|paths| (format!("Identical: {}", count(paths.len(), "file")), paths.iter().map(shown).collect())).collect();
+    let mut sections: Vec<_> = groups
+        .same
+        .iter()
+        .map(|paths| (format!("Identical: {}", count(paths.len(), "file")), paths.iter().map(shown).collect()))
+        .collect();
     if !groups.unique.is_empty() {
-        sections.push((format!("Unique: {}", count(groups.unique.len(), "file")), groups.unique.iter().map(shown).collect()));
+        sections.push((
+            format!("Unique: {}", count(groups.unique.len(), "file")),
+            groups.unique.iter().map(shown).collect(),
+        ));
     }
     if !groups.unreadable.is_empty() {
         let rows = groups.unreadable.iter().map(|(path, reason)| format!("{}: {reason}", path.display())).collect();

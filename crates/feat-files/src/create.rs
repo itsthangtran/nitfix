@@ -16,9 +16,8 @@ use std::{
     time::SystemTime,
 };
 
-pub const TEXT_FILE: Spec = Spec::new(text_file_run)
-    .menu(|look| look.entry_if(look.container.is_some(), "doc.badge.plus"))
-    .options(|_| {
+pub const TEXT_FILE: Spec =
+    Spec::new(text_file_run).menu(|look| look.entry_if(look.container.is_some(), "doc.badge.plus")).options(|_| {
         vec![
             option("extension", "Extension", Control::Text { default: "txt".into() }),
             option("name", "Name", Control::Text { default: "Untitled".into() }),
@@ -26,7 +25,12 @@ pub const TEXT_FILE: Spec = Spec::new(text_file_run)
     });
 pub const TEMPLATE: Spec = Spec::new(template_run)
     .menu(template_menu)
-    .options(|_| vec![option("folder", "Templates folder", Control::Folder), switch("open", "Open the file after naming it", false)])
+    .options(|_| {
+        vec![
+            option("folder", "Templates folder", Control::Folder),
+            switch("open", "Open the file after naming it", false),
+        ]
+    })
     .start(|options, _| {
         let folder = templates(options);
         if let Err(error) = fs::create_dir_all(&folder) {
@@ -35,7 +39,8 @@ pub const TEMPLATE: Spec = Spec::new(template_run)
     });
 pub const FOLDER_INSIDE: Spec = Spec::new(folder_inside_run)
     .menu(|look| look.entry_if(look.one().is_some_and(|fact| fact.form == Form::Folder), "folder.badge.plus"));
-pub const SYMLINK: Spec = Spec::new(symlink_run).menu(|look| look.entry_if(look.has_items(), "arrowshape.turn.up.right"));
+pub const SYMLINK: Spec =
+    Spec::new(symlink_run).menu(|look| look.entry_if(look.has_items(), "arrowshape.turn.up.right"));
 pub const SYMLINK_ORIGINAL: Spec = Spec::new(original_run)
     .menu(|look| look.entry_if(look.all(|fact| fact.form == Form::Symlink), "arrow.uturn.backward"));
 
@@ -169,7 +174,9 @@ fn template_run(task: &Task) -> Result<Output> {
     if flag(&task.options, "open", false) && !new.is_dir() {
         let new = new.clone();
         jobs::background(move || {
-            let opened = finder_ui::named(&new, id).context("The new file is gone").and_then(|path| apps::open_paths(&[path], None));
+            let opened = finder_ui::named(&new, id)
+                .context("The new file is gone")
+                .and_then(|path| apps::open_paths(&[path], None));
             if let Err(error) = opened {
                 log::error(format_args!("the new file did not open: {error:#}"));
             }
@@ -181,7 +188,9 @@ fn template_run(task: &Task) -> Result<Output> {
 fn link_beside(item: &Path, fallback: &Path) -> Result<PathBuf> {
     let target = std::path::absolute(item)?;
     fs::symlink_metadata(&target).with_context(|| format!("{} is gone", name(item)))?;
-    let link = |dir: &Path| -> Result<PathBuf> { files::place(dir, &format!("Symlink - {}", name(item)), target.is_dir(), |path| symlink(&target, path)) };
+    let link = |dir: &Path| -> Result<PathBuf> {
+        files::place(dir, &format!("Symlink - {}", name(item)), target.is_dir(), |path| symlink(&target, path))
+    };
     link(target.parent().unwrap_or(fallback)).or_else(|error| {
         let refused = error.downcast_ref::<io::Error>().is_some_and(|error| {
             matches!(error.kind(), io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem)

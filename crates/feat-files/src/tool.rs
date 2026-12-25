@@ -120,7 +120,13 @@ impl Look<'_> {
     }
 
     pub fn row(&self, title: impl Into<String>, symbol: &str) -> MenuEntry {
-        MenuEntry { id: self.id, title: title.into(), arg: Value::Null, symbol: Some(symbol.into()), children: Vec::new() }
+        MenuEntry {
+            id: self.id,
+            title: title.into(),
+            arg: Value::Null,
+            symbol: Some(symbol.into()),
+            children: Vec::new(),
+        }
     }
 
     /// The item as the catalog names it.

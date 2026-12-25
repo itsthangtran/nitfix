@@ -13,7 +13,10 @@ use nitfix_core::{
 };
 use nitfix_platform::{Rect, apps, finder_events as events, log, screens, synth};
 use serde_json::{Value, json};
-use std::{sync::{Arc, Mutex}, time::{Duration, Instant}};
+use std::{
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
 
 /// The Dock, magnified, stays within this distance of a screen edge.
 const REACH: f64 = 180.0;
@@ -197,7 +200,9 @@ impl Part for DockClick {
     fn signal(&mut self, signal: &Signal, _ctx: &Arc<Ctx>, host: &dyn Host) -> Result<()> {
         match signal {
             // Displays change rarely; these moments catch it without another observer.
-            Signal::DidWake | Signal::ScreenUnlocked | Signal::AppActivated { .. } if self.mode != Mode::System => self.read_screens(),
+            Signal::DidWake | Signal::ScreenUnlocked | Signal::AppActivated { .. } if self.mode != Mode::System => {
+                self.read_screens()
+            }
             Signal::Timer { .. } => {
                 let now = synth::pointer();
                 if self.hovered.is_some_and(|last| last != now) && lock(&self.shared).near_edge(now) {
@@ -207,7 +212,12 @@ impl Part for DockClick {
             Signal::Custom { name: "hover", data } => self.hover(point(data)?, host),
             Signal::Custom { name: "open", data } => {
                 let at = point(data)?;
-                let app = host.options(self.id()).get("app").and_then(Value::as_str).filter(|app| !app.is_empty()).map(str::to_owned);
+                let app = host
+                    .options(self.id())
+                    .get("app")
+                    .and_then(Value::as_str)
+                    .filter(|app| !app.is_empty())
+                    .map(str::to_owned);
                 match (app, &self.lane, view::dock_icon_at(at)) {
                     (Some(app), Some(lane), Some(_)) => lane.run(move || {
                         let opened = apps::launch(&app, true);
@@ -222,7 +232,9 @@ impl Part for DockClick {
             }
             Signal::Custom { name: "press", data } => {
                 *lock(&self.windows) = None;
-                if let Some(lane) = self.lane.as_ref().filter(|_| point(data).is_ok_and(|at| view::dock_icon_at(at).is_some())) {
+                if let Some(lane) =
+                    self.lane.as_ref().filter(|_| point(data).is_ok_and(|at| view::dock_icon_at(at).is_some()))
+                {
                     let windows = self.windows.clone();
                     lane.run(move || {
                         *lock(&windows) = Some(events::window_count()?);
@@ -275,7 +287,10 @@ mod tests {
             icon: Some(Rect { x: 33.0, y: 712.0, width: 39.0, height: 51.0 }),
         };
         let (post, seen) = recorder();
-        (DockFilter { mode, shared: Arc::new(Mutex::new(shared)), post, hovered: None, press: None, taken: false }, seen)
+        (
+            DockFilter { mode, shared: Arc::new(Mutex::new(shared)), post, hovered: None, press: None, taken: false },
+            seen,
+        )
     }
 
     fn down(at: (f64, f64), mods: Mods) -> Input {

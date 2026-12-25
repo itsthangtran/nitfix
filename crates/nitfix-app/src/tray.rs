@@ -116,7 +116,8 @@ mod tests {
                 assert!(id != first && id.descriptor().kind == Kind::Action, "{id:?}");
             }
         }
-        let shortcuts: Vec<_> = items.iter().filter_map(TrayItem::key_equivalent_shortcut).map(ToString::to_string).collect();
+        let shortcuts: Vec<_> =
+            items.iter().filter_map(TrayItem::key_equivalent_shortcut).map(ToString::to_string).collect();
         assert_eq!(shortcuts, ["alt+super+d"]);
     }
 }

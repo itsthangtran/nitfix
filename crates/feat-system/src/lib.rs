@@ -41,7 +41,9 @@ mod tests {
     fn every_catalog_row_has_exactly_one_feature() {
         let wanted: BTreeSet<_> = CATALOG
             .iter()
-            .filter(|row| matches!(row.group, Group::Toggles | Group::AppleApps | Group::System) && row.kind != Kind::Intent)
+            .filter(|row| {
+                matches!(row.group, Group::Toggles | Group::AppleApps | Group::System) && row.kind != Kind::Intent
+            })
             .map(|row| row.id)
             .collect();
         let features = super::features();

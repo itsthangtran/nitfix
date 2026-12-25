@@ -1,7 +1,11 @@
 //! Notifications mirrored from an iPhone. macOS keeps this switch behind an Apple-only
 //! entitlement, so it is flipped in System Settings through accessibility.
 
-use crate::{panes::{self, control, poll, settings_pid}, state, support::{Want, background, failure, on_off}};
+use crate::{
+    panes::{self, control, poll, settings_pid},
+    state,
+    support::{Want, background, failure, on_off},
+};
 use anyhow::{Context, Result, anyhow, bail};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, Permission, Signal};
 use nitfix_platform::{apps, ax::Element, permissions, system_panes::Control};

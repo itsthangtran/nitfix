@@ -123,8 +123,15 @@ fn without_gps(body: &[u8]) -> Option<Vec<u8>> {
     for index in 0..usize::from(tiff.u16(gps).unwrap_or(0)) {
         let at = gps + 2 + index * 12;
         let (Some(kind), Some(items)) = (tiff.u16(at + 2), tiff.u32(at + 4)) else { break };
-        let size = items.saturating_mul(match kind { 3 | 8 => 2, 4 | 9 | 11 => 4, 5 | 10 | 12 => 8, _ => 1 });
-        if size > 4 && let Some(data) = tiff.u32(at + 8) {
+        let size = items.saturating_mul(match kind {
+            3 | 8 => 2,
+            4 | 9 | 11 => 4,
+            5 | 10 | 12 => 8,
+            _ => 1,
+        });
+        if size > 4
+            && let Some(data) = tiff.u32(at + 8)
+        {
             tiff.clear(data, size);
         }
         tiff.clear(at, 12);
@@ -154,7 +161,8 @@ fn without_gps_text(body: &[u8]) -> Option<Vec<u8>> {
         let (start, end) = if text[..at].ends_with('<') {
             let close = format!("</{}>", &text[at..at + name_length]);
             let tag_end = after.find('>')? + at + name_length + 1;
-            let end = if text[..tag_end].ends_with("/>") { tag_end } else { text[at..].find(&close)? + at + close.len() };
+            let end =
+                if text[..tag_end].ends_with("/>") { tag_end } else { text[at..].find(&close)? + at + close.len() };
             (at - 1, end)
         } else {
             let quote = after.find(['"', '\''])?;
@@ -192,7 +200,14 @@ pub mod tests {
 
     pub fn sample() -> Vec<u8> {
         let xmp = br#"<x exif:GPSLatitude="10,5N" tiff:Model="Camera"><exif:GPSAltitude>4</exif:GPSAltitude><exif:GPSStatus/></x>"#;
-        [CONTAINER, &section(b"ftyp", b"jxl "), &section(b"Exif", &exif()), &section(b"xml ", xmp), &section(b"jxlc", b"pixels")].concat()
+        [
+            CONTAINER,
+            &section(b"ftyp", b"jxl "),
+            &section(b"Exif", &exif()),
+            &section(b"xml ", xmp),
+            &section(b"jxlc", b"pixels"),
+        ]
+        .concat()
     }
 
     #[test]

@@ -3,7 +3,10 @@
 use crate::private;
 use anyhow::{Result, anyhow, bail};
 use objc2_core_graphics::{CGDisplayIsBuiltin, CGGetActiveDisplayList};
-use std::{ffi::{CStr, c_void}, ptr::NonNull};
+use std::{
+    ffi::{CStr, c_void},
+    ptr::NonNull,
+};
 
 const LIBRARY: &CStr = c"/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices";
 
@@ -21,7 +24,10 @@ pub fn active() -> Vec<u32> {
 /// The display whose brightness macOS can set, the built-in one first.
 fn adjustable() -> Result<u32> {
     let can_change = unsafe {
-        std::mem::transmute::<NonNull<c_void>, CanChange>(private::symbol(Some(LIBRARY), c"DisplayServicesCanChangeBrightness")?)
+        std::mem::transmute::<NonNull<c_void>, CanChange>(private::symbol(
+            Some(LIBRARY),
+            c"DisplayServicesCanChangeBrightness",
+        )?)
     };
     let mut displays = active();
     displays.sort_by_key(|id| !CGDisplayIsBuiltin(*id));
@@ -34,7 +40,9 @@ fn adjustable() -> Result<u32> {
 /// From 0 to 1.
 pub fn brightness() -> Result<f32> {
     let display = adjustable()?;
-    let get = unsafe { std::mem::transmute::<NonNull<c_void>, Get>(private::symbol(Some(LIBRARY), c"DisplayServicesGetBrightness")?) };
+    let get = unsafe {
+        std::mem::transmute::<NonNull<c_void>, Get>(private::symbol(Some(LIBRARY), c"DisplayServicesGetBrightness")?)
+    };
     let mut value = 0.0;
     match unsafe { get(display, &mut value) } {
         0 => Ok(value),
@@ -44,7 +52,9 @@ pub fn brightness() -> Result<f32> {
 
 pub fn set_brightness(value: f32) -> Result<()> {
     let display = adjustable()?;
-    let set = unsafe { std::mem::transmute::<NonNull<c_void>, Set>(private::symbol(Some(LIBRARY), c"DisplayServicesSetBrightness")?) };
+    let set = unsafe {
+        std::mem::transmute::<NonNull<c_void>, Set>(private::symbol(Some(LIBRARY), c"DisplayServicesSetBrightness")?)
+    };
     match unsafe { set(display, value.clamp(0.0, 1.0)) } {
         0 => Ok(()),
         status => bail!("The display brightness could not be set ({status})"),

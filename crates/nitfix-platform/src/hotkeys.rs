@@ -53,7 +53,14 @@ unsafe extern "C" {
         actual_size: *mut usize,
         out: *mut c_void,
     ) -> i32;
-    fn RegisterEventHotKey(key: u32, mods: u32, id: HotKeyId, target: *mut c_void, options: u32, out: *mut *mut c_void) -> i32;
+    fn RegisterEventHotKey(
+        key: u32,
+        mods: u32,
+        id: HotKeyId,
+        target: *mut c_void,
+        options: u32,
+        out: *mut *mut c_void,
+    ) -> i32;
     fn UnregisterEventHotKey(hotkey: *mut c_void) -> i32;
 }
 
@@ -80,7 +87,8 @@ pub fn register(hotkey: Hotkey, on_press: impl Fn() + Send + Sync + 'static) -> 
         install_handler()?;
         let mut raw = ptr::null_mut();
         let id = HotKeyId { signature: SIGNATURE, id };
-        match unsafe { RegisterEventHotKey(u32::from(hotkey.key.0), mods, id, GetEventDispatcherTarget(), 0, &mut raw) } {
+        match unsafe { RegisterEventHotKey(u32::from(hotkey.key.0), mods, id, GetEventDispatcherTarget(), 0, &mut raw) }
+        {
             0 => Ok(unsafe { AssertSend::new(raw) }),
             ALREADY_USED => bail!("This shortcut is already in use"),
             status => bail!("macOS does not allow this shortcut ({status})"),
@@ -106,12 +114,16 @@ impl Drop for Registration {
 }
 
 fn actions<R>(work: impl FnOnce(&mut HashMap<u32, Action>) -> R) -> Result<R> {
-    ACTIONS.lock().map(|mut actions| work(&mut actions)).map_err(|_| anyhow!("Shortcuts stopped after an internal error"))
+    ACTIONS
+        .lock()
+        .map(|mut actions| work(&mut actions))
+        .map_err(|_| anyhow!("Shortcuts stopped after an internal error"))
 }
 
 fn carbon_mods(hotkey: Hotkey) -> Result<u32> {
     let mods = hotkey.mods;
-    let is_f_key = matches!(hotkey.key.0, 64 | 79 | 80 | 90 | 96..=101 | 103 | 105..=107 | 109 | 111 | 113 | 118 | 120 | 122);
+    let is_f_key =
+        matches!(hotkey.key.0, 64 | 79 | 80 | 90 | 96..=101 | 103 | 105..=107 | 109 | 111 | 113 | 118 | 120 | 122);
     if mods.function && !is_f_key {
         bail!("Shortcuts cannot use the fn key");
     }
@@ -129,7 +141,9 @@ fn install_handler() -> Result<()> {
         return Ok(());
     }
     let pressed = EventType { class: u32::from_be_bytes(*b"keyb"), kind: 5 };
-    let status = unsafe { InstallEventHandler(GetEventDispatcherTarget(), on_event, 1, &pressed, ptr::null_mut(), ptr::null_mut()) };
+    let status = unsafe {
+        InstallEventHandler(GetEventDispatcherTarget(), on_event, 1, &pressed, ptr::null_mut(), ptr::null_mut())
+    };
     if status != 0 {
         bail!("Shortcuts are not available ({status})");
     }

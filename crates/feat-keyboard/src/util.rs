@@ -40,7 +40,11 @@ pub fn choice(key: &str, label: &str, default: &str, choices: &[(&str, &str)]) -
 }
 
 pub fn amount(key: &str, label: &str, unit: &str, default: f64, min: f64, max: f64) -> OptionSpec {
-    OptionSpec { key: key.into(), label: label.into(), control: Control::Number { default, min, max, step: 1.0, unit: unit.into() } }
+    OptionSpec {
+        key: key.into(),
+        label: label.into(),
+        control: Control::Number { default, min, max, step: 1.0, unit: unit.into() },
+    }
 }
 
 /// `{"key": 17, "mods": {"command": true}}`. Missing modifiers are off.
@@ -98,14 +102,16 @@ pub fn background(name: &'static str, work: impl FnOnce() -> Result<()> + Send +
 /// For example `⌃⌥⇧⌘K`. Letters follow the US layout.
 pub fn describe(hotkey: Hotkey) -> String {
     let mods = hotkey.mods;
-    let signs = [(mods.function, "fn "), (mods.control, "⌃"), (mods.option, "⌥"), (mods.shift, "⇧"), (mods.command, "⌘")];
+    let signs =
+        [(mods.function, "fn "), (mods.control, "⌃"), (mods.option, "⌥"), (mods.shift, "⇧"), (mods.command, "⌘")];
     let held: String = signs.iter().filter(|(on, _)| *on).map(|(_, sign)| *sign).collect();
     held + &key_name(hotkey.key)
 }
 
 fn key_name(key: Key) -> String {
     const PRINTED: &[u8; 51] = b"ASDFHGZXCV\xA7BQWERYT123465=97-80]OU[IP\0LJ'K;\\,/NM.\0\0`";
-    const F_KEYS: [u16; 20] = [122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111, 105, 107, 113, 106, 64, 79, 80, 90];
+    const F_KEYS: [u16; 20] =
+        [122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111, 105, 107, 113, 106, 64, 79, 80, 90];
     if let Some(index) = F_KEYS.iter().position(|code| *code == key.0) {
         return format!("F{}", index + 1);
     }
