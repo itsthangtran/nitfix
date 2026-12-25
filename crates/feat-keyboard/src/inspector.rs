@@ -269,7 +269,7 @@ impl Feature for Inspector {
         }
         if let Some(path) = args.get("reveal").and_then(Value::as_str) {
             let path = PathBuf::from(path);
-            util::background("reveal", move || finder::reveal(&[path]))?;
+            util::act(self.id(), move || finder::reveal(&[path]))?;
             return Ok(Output::default());
         }
         if let Some(text) = args.get("copy").and_then(Value::as_str) {

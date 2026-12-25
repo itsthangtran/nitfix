@@ -89,7 +89,7 @@ impl Feature for DefaultBrowser {
         };
         if util::flag(args, "open", false) {
             let bundle = bundle.to_owned();
-            util::background("open-browser", move || apps::launch(&bundle, true))?;
+            util::act(self.id(), move || apps::launch(&bundle, true))?;
             return Ok(Output::default());
         }
         let Some(target) = browser::all().into_iter().find(|found| found.bundle.eq_ignore_ascii_case(bundle)) else {
@@ -97,7 +97,7 @@ impl Feature for DefaultBrowser {
         };
         let answer = util::say(target.bundle.clone());
         if target.bundle != now {
-            util::background("default-browser", move || change(target))?;
+            util::act(self.id(), move || change(target))?;
         }
         Ok(answer)
     }

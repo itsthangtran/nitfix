@@ -93,7 +93,7 @@ impl Feature for Tab {
 
     fn run(&mut self, _: &Invocation, _: &dyn Host) -> Result<Output> {
         let tab = *self;
-        util::background("spotlight", move || show(tab))?;
+        util::act(self.id(), move || show(tab))?;
         Ok(Output::default())
     }
 }

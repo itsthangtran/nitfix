@@ -253,7 +253,7 @@ impl Feature for Action {
 
     fn run(&mut self, _: &Invocation, _: &dyn Host) -> Result<Output> {
         let action = *self;
-        util::background("notifications", move || action.perform())?;
+        util::act(self.id(), move || action.perform())?;
         Ok(Output::default())
     }
 }

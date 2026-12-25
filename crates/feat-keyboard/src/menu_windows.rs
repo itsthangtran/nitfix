@@ -42,7 +42,7 @@ impl Feature for MenuWindow {
         let open = elements::has_popover(pid, &item)?;
         match util::request(invocation, open)? {
             Request::Set(wanted) if wanted != open => {
-                util::background("menu-window", move || elements::press(&item))?;
+                util::act(self.id(), move || elements::press(&item))?;
                 Ok(util::on_off(wanted))
             }
             _ => Ok(util::on_off(open)),
