@@ -20,7 +20,7 @@ pub(super) fn page(s: &State, k: &Kit) -> El {
     let (label, variant, hint) = if detecting {
         ("Stop", ButtonVariant::Neutral, "Press the shortcut you want to look up. It still does its job.")
     } else {
-        ("Detect", ButtonVariant::Primary, "Find out which shortcut of macOS or which app reacts to a combination.")
+        ("Detect", ButtonVariant::Contrast, "Find out which shortcut of macOS or which app reacts to a combination.")
     };
     let button = Button::new(label).variant(variant).on_press(move |s: &mut State| s.inspect(!detecting)).build(k).key("inspector-detect");
     let state = if detecting { "Waiting for a shortcut" } else { "Who uses a shortcut" };

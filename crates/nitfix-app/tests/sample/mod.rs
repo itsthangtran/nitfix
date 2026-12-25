@@ -1,6 +1,6 @@
 //! Feature states that show every row and every option control.
 
-use nitfix_app::{hotkey, ui::State};
+use nitfix_app::{hotkey, ui::{Page, State}};
 use nitfix_core::{
     CATALOG, FeatureId, Permission,
     ipc::FeatureState,
@@ -59,6 +59,9 @@ pub fn features() -> Vec<FeatureState> {
                     "apps": ["com.apple.Preview", "com.apple.iWork.Keynote"],
                 });
             }
+            if entry.id == FeatureId::ShortcutInspector {
+                state.enabled = true;
+            }
             if entry.id == BLOCKED {
                 state.enabled = true;
                 state.problem = Some("Nitfix needs the Accessibility permission to do this.".into());
@@ -66,6 +69,24 @@ pub fn features() -> Vec<FeatureState> {
             state
         })
         .collect()
+}
+
+/// What the inspector answers for a combination that several parties react to.
+pub const FINDING: &str = r#"{
+    "combo": "⇧⌘4",
+    "system": ["Save picture of selected area as a file"],
+    "apps": [
+        {"name": "Karabiner", "bundle": "org.pqrs.Karabiner", "path": "/Applications/Karabiner.app", "evidence": "tap"},
+        {"name": "helper", "bundle": "", "path": "/usr/local/libexec/helper", "evidence": "likely"}
+    ],
+    "front": {"name": "TextEdit", "bundle": "com.apple.TextEdit", "path": "/System/Applications/TextEdit.app", "evidence": "front"},
+    "own": true,
+    "notes": ["The active app gets every key, so its own shortcuts are not listed.", "Apps opened after Detect are not included. Wait a moment between presses."]
+}"#;
+
+pub fn inspect(state: &mut State) {
+    state.show(Page::ShortcutInspector);
+    state.set_inspection(true, FINDING);
 }
 
 pub fn fill(state: &mut State) {
