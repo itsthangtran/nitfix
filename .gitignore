@@ -3,3 +3,9 @@
 /verification/runs
 *.xcodeproj
 .DS_Store
+
+# Tracked here even when a global ignore file hides them.
+!/docs/
+!/AGENTS.md
+!/CLAUDE.md
+!/.claude/

@@ -1,0 +1,17 @@
+{
+  "commit": "3dd2f6b",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "off: no file",
+    "file made and being renamed",
+    "typed name is used",
+    "names are numbered",
+    "extension option",
+    "off again: no file"
+  ],
+  "observed": "off: no file [deep]; file made and being renamed [1 AXTextField]; typed name is used [deep,note.txt]; names are numbered [3]; extension option [1]; off again: no file [4]. The screenshot shows untitled.txt with its name being edited",
+  "artifacts": [
+    "verification/scripts/finder/actions.sh"
+  ]
+}

@@ -1,6 +1,6 @@
 # Finder group
 
-Three scripts prove the group: `keys.sh`, `actions.sh` and `transfer.sh` in `verification/scripts/finder/`. Each prints `PASS` or `FAIL` per slug. `evidence.sh <log> <script> <commit> <slug>` writes the evidence file and refuses when the log has a failure for that slug.
+Four scripts prove the group: `keys.sh`, `actions.sh`, `transfer.sh` and `dock.sh` in `verification/scripts/finder/`. Each prints `PASS` or `FAIL` per slug. `evidence.sh <log> <script> <commit> <slug>` writes the evidence file and refuses when the log has a failure for that slug.
 
 ## Reach
 

@@ -1,5 +1,5 @@
 {
-  "commit": "a34ee7a",
+  "commit": "3dd2f6b",
   "macos": "27.3",
   "env": "vm",
   "steps": [
@@ -8,6 +8,6 @@
   ],
   "observed": "Command+Tab to Finder opens a window [com.apple.finder 1]; off: none opens [com.apple.finder 0]",
   "artifacts": [
-    "verification/scripts/finder/transfer.sh"
+    "verification/scripts/finder/dock.sh"
   ]
 }
