@@ -587,6 +587,23 @@ fn services_and_finder_items_run_only_while_turned_on() -> Result<()> {
 }
 
 #[test]
+fn menu_items_behind_shortcuts_actions_run_while_turned_off() -> Result<()> {
+    let behind =
+        [FeatureId::ServiceToggleHiddenFiles, FeatureId::FinderMenuFolderColor, FeatureId::ServiceRenameWithAi];
+    let other = FeatureId::ServiceCopyPath;
+    let ids: Vec<_> = behind.into_iter().chain([other]).collect();
+    let setup = Setup::new(&ids, json!({}))?;
+    setup.fake.world().granted.extend([Permission::Accessibility, Permission::Automation]);
+    let run = |id| setup.ask(&Request::Run { id, invocation: Invocation::default() });
+    for id in behind {
+        assert!(matches!(run(id)?, Response::Output { .. }), "{}", id.slug());
+    }
+    assert!(is_error(&run(other)?, "Turn on"));
+    assert_eq!(setup.fake.log(), ["run", "run", "run"]);
+    Ok(())
+}
+
+#[test]
 fn dangerous_requests_from_the_socket_need_the_user() -> Result<()> {
     let (import, reset, browser) =
         (FeatureId::ImportAppSettings, FeatureId::ResetAppPermissions, FeatureId::DefaultBrowser);

@@ -63,6 +63,11 @@ struct Slot {
     hotkey_problem: Option<String>,
 }
 
+/// Menu items that a Shortcuts action is built on. Adding the action to a shortcut is the person's consent, so the
+/// menu item need not be on.
+const BEHIND_SHORTCUTS: [FeatureId; 3] =
+    [FeatureId::ServiceToggleHiddenFiles, FeatureId::FinderMenuFolderColor, FeatureId::ServiceRenameWithAi];
+
 pub(crate) struct Runtime {
     slots: Vec<Slot>,
     host: EngineHost,
@@ -442,7 +447,10 @@ impl Runtime {
         if descriptor.kind == Kind::Behavior && self.slots[index].run != Run::Running {
             bail!("Turn on {} first", descriptor.title);
         }
-        if matches!(descriptor.kind, Kind::Service | Kind::FinderItem) && !self.is_enabled(index) {
+        if matches!(descriptor.kind, Kind::Service | Kind::FinderItem)
+            && !self.is_enabled(index)
+            && !BEHIND_SHORTCUTS.contains(&id)
+        {
             bail!("Turn on {} first", descriptor.title);
         }
         // macOS asks for these two itself the first time they are used.
