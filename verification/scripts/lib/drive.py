@@ -291,6 +291,8 @@ def run_cases(cases, artifact):
             detail = str(error) if isinstance(error, Failed) else traceback.format_exc()
             print(f"FAIL {slug}  {detail}", flush=True)
             shot(f"fail-{slug}")
+            log = sh("bash", "-c", "log show --last 20s --style compact --predicate 'subsystem == \"io.github.itsthangtran.nitfix\"' | tail -n +2 | tail -8 | cut -c1-300", check=False)
+            print(f"  log: {log or 'empty'}\n  extension: {sh('pluginkit', '-m', '-i', 'io.github.itsthangtran.nitfix.finder', check=False)}  enabled: {states()[slug]['enabled']}  now: {ctl('ping', check=False)}", flush=True)
             subprocess.run([UI, "key", str(ESCAPE)])
             clear_alerts()
         finally:
