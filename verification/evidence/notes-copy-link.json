@@ -1,5 +1,5 @@
 {
-  "commit": "97dfc91",
+  "commit": "8941649",
   "macos": "27.3 (26C62)",
   "env": "vm",
   "steps": [
@@ -8,7 +8,7 @@
     "press the hotkey",
     "select another note, then open the link"
   ],
-  "observed": "the clipboard has a link: applenotes:note/DF005D7E-C470-4DD2-BFB6-4D15EFF9F835; opening the link selects the first note again",
+  "observed": "the clipboard has a link: applenotes:note/32BD9BAD-2364-4244-A7BD-6D81B8DD9CEA; opening the link selects the first note again",
   "artifacts": [
     "verification/scripts/toggles/run.py",
     "verification/scripts/lib/without-accessibility.sh"

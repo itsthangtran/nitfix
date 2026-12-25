@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means someone watched the feature work in the running app and recorded evidence.
 
-260 of 296 verified.
+262 of 296 verified.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -285,8 +285,8 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Toggle Finder | Shows Finder, or hides it if frontmost. | shortcuts | intent | [Verified](../verification/evidence/intent.toggle-finder.json) |
 | Toggle Terminal | Shows Terminal, or hides it if frontmost. | shortcuts | intent | [Verified](../verification/evidence/intent.toggle-terminal.json) |
 | Toggle Passwords Menu Bar Window | Opens or closes the Passwords menu bar window. | shortcuts | intent | [Verified](../verification/evidence/intent.toggle-passwords-window.json) |
-| Toggle Weather Menu Bar Window | Opens or closes the Weather menu bar window. | shortcuts | intent | Not verified |
-| Toggle Now Playing Window | Opens or closes the Now Playing window. | shortcuts | intent | Not verified |
+| Toggle Weather Menu Bar Window | Opens or closes the Weather menu bar window. | shortcuts | intent | [Verified](../verification/evidence/intent.toggle-weather-window.json) |
+| Toggle Now Playing Window | Opens or closes the Now Playing window. | shortcuts | intent | [Verified](../verification/evidence/intent.toggle-now-playing-window.json) |
 | Toggle Hot Corners | Disables hot corners or restores them. | shortcuts | intent | [Verified](../verification/evidence/intent.toggle-hot-corners.json) |
 | Show Poof Animation | Plays the poof cloud animation on screen. | shortcuts | intent | [Verified](../verification/evidence/intent.show-poof-animation.json) |
 | Get Media Keys App Control Target | Returns which app media keys are sent to. | shortcuts | intent | [Verified](../verification/evidence/intent.get-media-keys-target.json) |

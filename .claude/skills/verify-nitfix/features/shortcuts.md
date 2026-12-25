@@ -14,5 +14,6 @@
 - Returned files carry their data. The sandbox does not let the extension pass on access to a file it can read, and Shortcuts drops such a file without an error.
 - `~/v/media-drive` controls sound devices. Loading `media/lib.sh` again removes the virtual microphones.
 - `verification/scripts/system/front-app.sh` checks that Nitfix knows the front app after each of twelve switches.
-- Weather and Now Playing: the question, or the click on Allow, closes their open window before the action runs. A second run then opens it again instead of closing it. The Passwords window stays open and closes as it should.
+- Weather and Now Playing: the question, or the click on Allow, closes their open window before the action runs. Nitfix remembers that for a minute, so the next run leaves the window closed. It only knows windows it opened itself: one opened by hand opens again.
 - A lease that ends early leaves the virtual microphones installed, and the lane then hangs in anything with sound. Loading `media/lib.sh` once removes them.
+- `runningApplications` misses an app for up to about 0.3 seconds after its start and is right after that, unlike the front app. An app that quit is gone at once.

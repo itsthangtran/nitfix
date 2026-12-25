@@ -1,12 +1,12 @@
 {
-  "commit": "3dd2f6b",
+  "commit": "8941649",
   "macos": "27.3",
   "env": "vm",
   "steps": [
     "preference on",
     "earlier value back"
   ],
-  "observed": "preference on [1]; earlier value back [unset]. The screenshot shows .hidden dimmed in the window",
+  "observed": "preference on [1]; earlier value back [unset]",
   "artifacts": [
     "verification/scripts/finder/actions.sh"
   ]

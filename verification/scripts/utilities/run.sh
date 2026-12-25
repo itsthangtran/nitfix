@@ -105,7 +105,14 @@ PLIST
   finish
 fi
 
-if wants run-shortcuts-menu; then
-  shortcuts list | tee "$OUT/shortcuts.txt" | head -5
+# Part of two rows, so it prints a result but writes no evidence.
+if wants failure-alerts; then
+  alert_says() { "$UI" tree com.apple.UserNotificationCenter 4 | grep -q "$1"; }
+  nitfixctl enable run-shortcuts-menu
+  nitfixctl run run-shortcuts-menu --args '{"name":"Nitfix missing shortcut"}'
+  if within 20 alert_says "Run shortcuts from the menu did not work"; then echo "PASS failure-alerts  A missing shortcut showed an alert."; else echo "FAIL failure-alerts"; failed=1; fi
+  "$UI" tree com.apple.UserNotificationCenter 4
+  osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to click button "OK" of window 1' >/dev/null
+  nitfixctl disable run-shortcuts-menu
 fi
 exit $failed

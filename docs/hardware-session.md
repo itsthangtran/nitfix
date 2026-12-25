@@ -53,6 +53,10 @@ Do this part first, while Nitfix has no permission. Do not allow Full Disk Acces
   - Set up: In Shortcuts, make three shortcuts with one Nitfix action each: "Get Links to Selected Notes", "Copy Links to Selected Notes" and "Export App Settings".
   - Do: Run each one while a note is selected.
   - Must happen: Each one stops with a message about Full Disk Access.
+- [ ] **Permission question of Shortcuts**
+  - Set up: In Shortcuts, make a shortcut by hand with the Nitfix action "Get Keep Awake State". Do not import one.
+  - Do: Run it three times. If a question appears, click the button that allows it.
+  - Must happen: Every run finishes. Write down whether macOS asked once or each time.
 - [ ] **Clear recent items, without Full Disk Access**
   - Set up: This line needs a special test copy of Nitfix in which this action does not ask for the permission. Skip it with the normal copy. Open a text file, so that Apple menu > Recent Items lists it.
   - Do: Pick "Clear recent items" from the Nitfix menu and open Apple menu > Recent Items.
@@ -153,14 +157,6 @@ Do this part first, while Nitfix has no permission. Do not allow Full Disk Acces
   - Set up: Keep Voice Memos recording and open a text window.
   - Do: Speak while you type for five seconds, then stop typing and keep speaking.
   - Must happen: The recording is flat while you type and moves again shortly after.
-- [ ] **Get Microphone Mute State** (Shortcuts action)
-  - Set up: Make a shortcut that shows the result of this action.
-  - Do: Run it with the microphone muted and again with it on.
-  - Must happen: The two results match the microphone.
-- [ ] **Set Microphone Mute State** (Shortcuts action)
-  - Set up: Make a shortcut with this action. Keep Voice Memos recording.
-  - Do: Run it with mute, unmute and toggle, and speak after each.
-  - Must happen: The recording is flat, then moves, then is flat again. Unmute the microphone at the end.
 
 ## 6. AirDrop (5 minutes)
 

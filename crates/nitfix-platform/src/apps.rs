@@ -45,6 +45,7 @@ pub(crate) fn describe(app: &NSRunningApplication) -> App {
     }
 }
 
+/// Can miss an app for a moment after its start.
 pub fn running() -> Vec<App> {
     autoreleasepool(|_| NSWorkspace::sharedWorkspace().runningApplications().iter().map(|app| describe(&app)).collect())
 }
@@ -64,16 +65,18 @@ pub fn frontmost() -> Option<App> {
     })
 }
 
+/// Whether Shortcuts asks if a shortcut may run, or runs the action that was just allowed.
+pub fn shortcuts_question_in_front() -> bool {
+    autoreleasepool(|_| {
+        let front = spaces::front_pid().and_then(by_pid);
+        front.is_ok_and(|app| app.bundleIdentifier().is_some_and(|id| id.to_string() == SHORTCUTS_QUESTION))
+    })
+}
+
 /// Waits until the question is gone, at most `limit`. Its end is an app switch, which closes an open menu bar window.
 pub fn wait_for_shortcuts_question(limit: Duration) {
     let end = Instant::now() + limit;
-    let asking = || {
-        autoreleasepool(|_| {
-            let front = spaces::front_pid().and_then(by_pid);
-            front.is_ok_and(|app| app.bundleIdentifier().is_some_and(|id| id.to_string() == SHORTCUTS_QUESTION))
-        })
-    };
-    while asking() && Instant::now() < end {
+    while shortcuts_question_in_front() && Instant::now() < end {
         std::thread::sleep(Duration::from_millis(50));
     }
 }

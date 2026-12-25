@@ -1,5 +1,5 @@
 {
-  "commit": "3dd2f6b",
+  "commit": "8941649",
   "macos": "27.3",
   "env": "vm",
   "steps": [
@@ -12,7 +12,7 @@
     "originals left the folder",
     "originals are in the Trash"
   ],
-  "observed": "nothing replaced [old]; arrived with a number [a]; package whole [yes]; original [no]; Shift+Command+M and the picker [b.txt,deep]; move arrives on the other volume [new ../x]; originals left the folder [no no]; originals are in the Trash [new yes]. The other volume was a disk image",
+  "observed": "nothing replaced [old]; arrived with a number [a]; package whole [yes]; original [no]; Shift+Command+M and the picker [b.txt,deep]; move arrives on the other volume [new ../x]; originals left the folder [no no]; originals are in the Trash [new yes]",
   "artifacts": [
     "verification/scripts/finder/transfer.sh",
     "verification/scripts/finder/volume.sh"

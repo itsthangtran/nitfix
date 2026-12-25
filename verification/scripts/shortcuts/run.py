@@ -578,25 +578,16 @@ for slug, (prepare, owner) in WINDOWS.items():
             time.sleep(4)
             opened = lambda: [row for row in windows() if row[0].startswith(owner) and row[2] in (25, 101) and row[6] >= 100]
             case.check("before: closed", not opened(), opened())
-            finishes(case, slug)
-            case.check("the window opened", bool(until(opened, 6)), opened())
-            time.sleep(1)
-            case.shot()
-            case.check("and stays open", bool(opened()), opened())
-            # The open window of the first two covers the question, so Tab and Space answer it.
-            case.step(f"shortcuts run nf-{slug} again")
-            before_answer = []
-            def watch():
-                asked = until(lambda: any(row[1] == "Privacy" for row in windows("Shortcuts")), 8)
-                before_answer.append((bool(asked), bool(opened())))
-            watcher = threading.Thread(target=watch)
-            watcher.start()
-            run = Run(slug, by_keys=owner != "MenuBarAgent")
-            watcher.join()
-            print("   the question showed, the window was still open:", before_answer)
-            said = run.end()
-            case.check("finishes", said == "", said)
-            case.check("a second run closes it", until(lambda: not opened(), 6), opened())
+            for turn, shows in enumerate((True, False, True)):
+                case.step(f"shortcuts run nf-{slug}, run {turn + 1}")
+                # The Passwords window covers the question, so Tab and Space answer it.
+                said = Run(slug, by_keys=owner == "Passwords" and not shows).end()
+                case.check(f"run {turn + 1} finishes", said == "", said)
+                what = f"run {turn + 1} {'opens' if shows else 'closes'} it"
+                case.check(what, until(lambda: bool(opened()) == shows, 6), opened())
+                time.sleep(2)
+                case.check(f"{what}, and it stays so", bool(opened()) == shows, opened())
+                case.shot(str(turn + 1))
         for name in ("QuickTime Player", "WeatherMenu", "PasswordsMenuBarExtra"): sh("killall", name)
 
 if wanted("cycle-audio-output"):
