@@ -5,7 +5,7 @@ use nitfix_app::{
 };
 use nitfix_core::{FeatureId, Invocation, Output, ipc::FeatureState, ipc::SOCKET};
 use nitfix_engine::{Engine, EngineHandle, StartError};
-use nitfix_platform::hid;
+use nitfix_platform::{hid, main_thread};
 use rune::{
     App, AppHandle, AppSpec, Chrome, LoginItemStatus, QuitKeyEvent, QuitKeyResponse, Tray, TrayEvent, TrayIcon,
     TraySpec, login_item, task,
@@ -81,6 +81,7 @@ impl Shell {
         }
         drop(answered);
         let deadline = Instant::now() + MENU_BUDGET;
+        main_thread::finish_deactivating(Duration::from_millis(100));
         while answers.recv_timeout(deadline.saturating_duration_since(Instant::now())).is_ok() {}
         drop(answers);
         self.update_menu(&features);
