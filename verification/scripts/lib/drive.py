@@ -266,6 +266,33 @@ def enable(slug, options=None):
         raise Failed(f"{slug} is on but reports: {problem}")
 
 
+def finder_health():
+    """Finder must show our rows before a batch starts. Says what is wrong and which remedy worked."""
+    slug, extension = "finder-menu.copy-path", "io.github.itsthangtran.nitfix.finder"
+    file = write(fresh("health") / "a.txt")
+    enable(slug)
+    remedies = [
+        ("waiting", lambda: time.sleep(3)),
+        ("ending the extension", lambda: subprocess.run(["pkill", "-x", "NitfixFinder"])),
+        ("electing again", lambda: [sh("pluginkit", "-e", how, "-i", extension) for how in ("ignore", "use")]),
+        ("restarting Finder", lambda: subprocess.run(["killall", "Finder"])),
+        ("restarting Nitfix", lambda: [subprocess.run(["pkill", "-x", "nitfix"]), time.sleep(1), start_app()]),
+    ]
+    tried = "nothing"
+    for name, remedy in [(None, None), *remedies]:
+        if remedy:
+            remedy()
+            time.sleep(3)
+            tried = name
+        if "Copy Path" in titles(finder_menu([file])):
+            print(f"health: rows show after {tried}", flush=True)
+            break
+        print(f"health: no rows after {tried}; engine offers {ctl('finder-menu', file, check=False)[:120]!r}", flush=True)
+        print(sh("bash", "-c", "ps -axo pid,lstart,command | grep -E 'NitfixFinder|MacOS/nitfix|Finder.app' | grep -v grep | cut -c1-120; pluginkit -m -A -D -v -i " + extension, check=False), flush=True)
+        print(sh("bash", "-c", "log show --last 6s --style compact --predicate '(process == \"NitfixFinder\" OR process == \"Finder\") AND (messageType == error OR messageType == fault)' | cut -c1-260 | tail -8", check=False), flush=True)
+    ctl("disable", slug)
+
+
 def run_cases(cases, artifact):
     """`cases` maps a slug to a function that raises or returns what it observed."""
     only = set(sys.argv[1:])
@@ -274,6 +301,8 @@ def run_cases(cases, artifact):
     failed = 0
     prepare()
     start_app()
+    if any(slug.startswith("finder-menu.") for slug in cases):
+        finder_health()
     for slug, case in cases.items():
         if only and slug not in only:
             continue
