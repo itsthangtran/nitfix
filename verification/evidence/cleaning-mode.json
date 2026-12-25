@@ -1,0 +1,14 @@
+{
+  "commit": "3d7d3f4d84c4ebc08dafc5153cb790ffd142199e",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "tools/vm.sh lease b verification/scripts/utilities/run.sh cleaning-mode"
+  ],
+  "observed": "It refused to start during Secure Keyboard Entry and named the app. Nothing was locked. Typing worked before. The lock started. No key or click reached an app. The document was unchanged. The screen was black apart from the hint (27 bright values of 24000). Five presses, a pause and one more did not end it. Another key in between restarted the count. Six quick presses of Command ended it. Typing worked again. Turning it off also ended the lock. The pointer was visible. The lock hid it. Ending the lock showed it. No black window was left.",
+  "artifacts": [
+    "verification/scripts/utilities/run.sh",
+    "verification/scripts/input/lib.sh",
+    "verification/scripts/input/ui.m"
+  ]
+}
