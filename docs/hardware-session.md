@@ -1,6 +1,6 @@
 # Hardware session
 
-Some features cannot be tried in the test Mac we use every day, because it has no trackpad, no battery, no iPhone and no Apple Account. This list is for one person at a real Mac. It is planned for one sitting of about 44 minutes.
+Some features cannot be tried in the test Mac we use every day, because it has no trackpad, no battery, no iPhone and no Apple Account. This list is for one person at a real Mac. It is planned for one sitting of about 49 minutes.
 
 ## Before you start
 
@@ -241,6 +241,17 @@ Do this part first, while Nitfix has no permission. Do not allow Full Disk Acces
   - Set up: Turn the action on and open Battery in System Settings.
   - Do: Pick the action from the Nitfix menu and enter the admin password. Pick it again.
   - Must happen: Low Power Mode turns on for battery and power adapter, then off. The check mark follows.
+
+## 10. Camera and microphone (5 minutes)
+
+- [ ] **Quit or hide inactive apps, while the camera is on**
+  - Set up: Add a rule that quits Calculator after 1 minute. Open Calculator and turn on the camera in Photo Booth.
+  - Do: Keep Photo Booth in front for 90 seconds. Then quit Photo Booth and wait another 90 seconds.
+  - Must happen: Calculator stays open while the camera is on. It quits after the camera is off.
+- [ ] **Quit or hide inactive apps, while an app uses the microphone**
+  - Set up: Change the rule to Voice Memos and add a second rule that quits Calculator after 1 minute. Start a recording in Voice Memos and open Calculator.
+  - Do: Go to Finder for 90 seconds. Then stop the recording, go back to Finder and wait another 90 seconds.
+  - Must happen: Calculator quits after about a minute, but Voice Memos stays open while it records. It quits after the recording has ended.
 
 ## After the session
 

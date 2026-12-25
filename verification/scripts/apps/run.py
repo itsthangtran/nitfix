@@ -1,5 +1,4 @@
 """Apps group: guest.sh apps/run.py [slug...]"""
-import plistlib
 from desk import *
 
 NITFIX = "io.github.itsthangtran.nitfix"
@@ -92,7 +91,7 @@ def auto(slug):
     expect("TextEdit still runs", runs(TEXT)); film.unlink(missing_ok=True)
     calculator(); activate(FINDER); off(slug); step("open Calculator again, leave it and turn the feature off")
     stays("once off, it keeps running", lambda: runs(CALC), 70)
-    return f"TextEdit hid {hid:.0f} s after leaving it. Calculator waited for the screen recording, which ended after {ended:.0f} s, and quit after {quit_after:.0f} s. Once off it kept running for 70 s"
+    return f"TextEdit hid {hid:.0f} s after leaving it. Calculator waited for the screen recording, which ended after {ended:.0f} s, and quit after {quit_after:.0f} s. Once off it kept running for 70 s. The pauses for the camera and the microphone need hardware and are on docs/hardware-session.md"
 
 
 def export(slug):
@@ -137,12 +136,6 @@ def image(name, make):
     return dmg
 
 
-def sample(folder, version):
-    contents = folder / "Sample.app/Contents"; (contents / "MacOS").mkdir(parents=True)
-    write(contents / "Info.plist", plistlib.dumps({"CFBundleIdentifier": "test.sample", "CFBundleExecutable": "Sample", "CFBundleName": "Sample", "CFBundlePackageType": "APPL", "CFBundleShortVersionString": version}))
-    shutil.copy(DESK, contents / "MacOS/Sample")
-
-
 def unmount(name):
     sh("hdiutil", "detach", "-force", f"/Volumes/{name}", check=False)
 
@@ -163,7 +156,17 @@ def dmg(slug):
     off(slug); three = image("Sample", lambda folder: sample(folder, "3")); sh("open", three)
     until("mounted", pathlib.Path("/Volumes/Sample").exists, 25); time.sleep(2); expect("once off, no question", "Install Sample?" not in texts()); unmount("Sample")
     shutil.rmtree(app_path)
-    return "Install copied Sample.app to Applications and ejected the image; version 2 replaced it, with the old one and the image in the Trash; no question once off"
+    ctl("set", slug, "{}"); ctl("enable", slug); step("default options: install again")
+    four = image("Sample", lambda folder: sample(folder, "4")); sh("open", four); dialog("Install Sample?", 25); press("Install")
+    until("the app opens", lambda: runs("test.sample") and opened("test.sample"), 25); same("it runs from Applications", sh("bash", "-c", "ps -o comm= -p $(pgrep -x Sample)"), str(app_path / "Contents/MacOS/Sample"))
+    stop("test.sample"); shutil.rmtree(app_path)
+    def package(folder):
+        sh("pkgbuild", "--root", sample(HOME / "v/package", "1").parent, "--install-location", "/tmp/never", "--identifier", "test.package", folder / "Setup.pkg")
+    shutil.rmtree(HOME / "v/package", ignore_errors=True)
+    five = image("Package", package); sh("open", five); step("open a disk image with Setup.pkg"); dialog("Open Setup?", 25); shot(slug + "-package"); press("Open")
+    until("Installer shows the package", lambda: runs("com.apple.installer") and "Setup" in ui("texts", "com.apple.installer"), 20)
+    expect("nothing is copied or ejected", not app_path.exists() and pathlib.Path("/Volumes/Package").exists()); stop("com.apple.installer"); unmount("Package")
+    return "With the default options the installed app opened, and Setup.pkg only opened in Installer. Install copied Sample.app to Applications and ejected the image; version 2 replaced it, with the old one and the image in the Trash; no question once off"
 
 
 def license(slug):
