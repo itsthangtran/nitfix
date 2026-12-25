@@ -1,5 +1,5 @@
 """Drives the toggles, apple-apps and system groups with real hotkeys. Arguments limit it to those slugs."""
-import os, re, sys, time
+import ctypes, os, re, sys, time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../system"))
 from guest import *
@@ -48,39 +48,70 @@ def flag(domain, name): return default(domain, name) in ("1", "true", "YES")
 MANAGER = "com.apple.WindowManager"
 flips("dark-mode-toggle", lambda: osa('tell application "System Events" to get dark mode of appearance preferences') == "true", True, 2)
 flips("menu-bar-autohide-toggle", lambda: osa('tell application "System Events" to get autohide menu bar of dock preferences') == "true", True, 3)
-flips("function-keys-toggle", lambda: flag("-g", "com.apple.keyboard.fnState"))
-flips("grayscale-toggle", lambda: flag("com.apple.universalaccess", "grayscale"))
+# The keyboard driver's own value, and whether the window server draws without color.
+flips("function-keys-toggle", lambda: '"HIDFKeyMode" = 1' in sh("bash", "-c", "ioreg -l -w0 | grep -m1 -o '\"HIDFKeyMode\" = [0-9]' || ioreg -l -w0 | grep -m1 -o '\"HIDFKeyMode\"=[0-9]' | sed 's/=/ = /'"))
+CG.CGDisplayUsesForceToGray.restype = ctypes.c_bool
+flips("grayscale-toggle", lambda: bool(CG.CGDisplayUsesForceToGray()))
 flips("desktop-icons-toggle", lambda: not flag(MANAGER, "StandardHideDesktopIcons"), True, 2)
 flips("desktop-widgets-toggle", lambda: not flag(MANAGER, "StandardHideWidgets"), True, 2)
 flips("desktop-icons-widgets-toggle",
       lambda: not (flag(MANAGER, "StandardHideDesktopIcons") and flag(MANAGER, "StandardHideWidgets")), True, 2)
 
 if wanted("hot-corners-toggle"):
-    sh("defaults", "write", "com.apple.dock", "wvous-br-corner", "-int", "14")
+    sh("defaults", "write", "com.apple.dock", "wvous-br-corner", "-int", "2")
     sh("killall", "Dock")
     time.sleep(3)
-    flips("hot-corners-toggle", lambda: default("com.apple.dock", "wvous-br-corner") == "14", pause=3)
+
+    def works():
+        """Pushes the pointer into the corner and looks for Mission Control."""
+        for x in (900, 1000, 1022, 1023): mouse(5, x, 767 if x > 1000 else 700)
+        time.sleep(1.5)
+        up = any(row[0] == "Dock" and row[2] in (18, 20) and row[5] > 900 and row[6] > 700 for row in windows("Dock"))
+        if up:
+            key("escape")
+            time.sleep(1)
+        mouse(5, 500, 400)
+        return up
+
+    flips("hot-corners-toggle", works, pause=4)
     sh("defaults", "delete", "com.apple.dock", "wvous-br-corner")
     sh("killall", "Dock")
     time.sleep(2)
 
 
-def behavior(slug, domain, name, changed):
-    """A switch that writes a setting and puts the earlier one back."""
-    if not wanted(slug): return
-    with Case(slug) as case:
-        before = default(domain, name)
-        case.step(f"turn {slug} on")
-        case.check("turns on", "rror" not in ctl("enable", slug), ctl("list"))
-        case.check(f"{name} changed", until(lambda: changed(default(domain, name)), 5), default(domain, name))
-        time.sleep(1.5)
+if wanted("block-text-drag"):
+    with Case("block-text-drag") as case:
+        def dragged():
+            """Selects the first word, holds it and drags it to the end of the line. Returns whether it moved."""
+            sh("killall", "TextEdit")
+            time.sleep(1)
+            with open("/tmp/nitfix/drag.txt", "w") as file: file.write("alphabet soup is served here")
+            sh("open", "-F", "-e", "/tmp/nitfix/drag.txt")
+            time.sleep(3)
+            osa('tell application "TextEdit"\nactivate\nset bounds of window 1 to {100, 100, 800, 400}\nend tell')
+            top = next((row for row in windows("TextEdit") if row[5] > 300), None)
+            if top is None: return "no window"
+            x, y = top[3] + 30, top[4] + 45
+            click(x, y)
+            sh("osascript", "-e", 'tell application "System Events" to key code 126 using command down')
+            sh("osascript", "-e", 'tell application "System Events" to key code 124 using {option down, shift down}')
+            time.sleep(0.5)
+            drag(x, y, x + 260, y, hold=0.9)
+            time.sleep(1)
+            return osa('tell application "TextEdit" to get text of document 1')
+
+        plain = "alphabet soup is served here"
+        before = dragged()
+        case.check("before: dragging a selected word moves it", before != plain and "soup" in before, before)
+        case.step("turn block-text-drag on, start TextEdit again and drag a selected word")
+        ctl("enable", "block-text-drag")
+        time.sleep(0.5)
+        case.equal("the text after the same drag", dragged(), plain)
         case.shot()
-        case.step(f"turn {slug} off")
-        ctl("disable", slug)
-        case.check("turning it off brings the earlier setting back", until(lambda: default(domain, name) == before, 5), default(domain, name))
-
-
-behavior("block-text-drag", "-g", "NSDragAndDropTextDelay", lambda value: value == "100000")
+        ctl("disable", "block-text-drag")
+        after = dragged()
+        case.check("turned off again: the word moves", after != plain and "soup" in after, after)
+        sh("killall", "TextEdit")
 
 if wanted("textedit-blank-document"):
     with Case("textedit-blank-document") as case:

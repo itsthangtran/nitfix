@@ -115,6 +115,7 @@ class Case:
     results = {}
 
     def __init__(self, slug):
+        self.start = time.time()
         self.slug, self.steps, self.seen, self.bad, self.files = slug, [], [], [], []
 
     def __enter__(self):
@@ -137,6 +138,7 @@ class Case:
         print(("FAIL " if self.bad else "PASS ") + self.slug + "  " + "; ".join(self.bad or self.seen), flush=True)
         Case.results[self.slug] = {
             "passed": not self.bad, "steps": self.steps, "observed": self.seen, "failed": self.bad, "shots": self.files}
+        print(f"   {time.time() - self.start:.0f} s", flush=True)
         return kind is not KeyboardInterrupt
 
 
