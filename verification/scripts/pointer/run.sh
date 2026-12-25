@@ -53,4 +53,24 @@ if wants hide-idle-pointer; then
   check "Once off, it stayed visible" same "$("$UI" pointer)" "420,400 visible"
   finish
 fi
+
+if wants center-pointer-on-wake; then
+  begin center-pointer-on-wake
+  is_locked() { ioreg -n Root -d1 -a | grep -A1 CGSSessionScreenIsLocked | grep -q true; }
+  # Locks with Control+Command+Q and unlocks by typing the password of the guest.
+  lock_and_unlock() {
+    "$UI" move 200 300; "$UI" key 12 ctrl+cmd
+    within 6 is_locked || return 1
+    sleep 3; "$UI" key 49; sleep 1.5; "$UI" type admin; "$UI" key 36
+    # A guest that stays locked would block everyone else.
+    within 12 not is_locked || { screencapture -x "$OUT/locked.png"; sudo shutdown -r now; exit 1; }
+    sleep 2
+  }
+  check "Without the feature, unlocking worked" lock_and_unlock
+  check "and left the pointer away from the middle ($(place))" not same "$(place)" "$middle"
+  nitfixctl enable center-pointer-on-wake
+  check "With it, the screen was locked and unlocked" lock_and_unlock
+  check "and the pointer was at $middle, the middle of the display" same "$(place)" "$middle"
+  finish
+fi
 exit $failed
