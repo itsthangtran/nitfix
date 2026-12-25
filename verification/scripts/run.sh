@@ -16,6 +16,7 @@ if [ "${1:-}" = bundle ]; then
   exit
 fi
 
+[ ! -e "$RUNS/hold" ] || { echo "held: remove verification/runs/hold to start leases"; exit 1; }
 lane=${1:?lane} script=${2:?script}
 shift 2
 commit=$(cat "$RUNS/bundled-commit")

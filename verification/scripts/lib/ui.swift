@@ -291,9 +291,6 @@ case "service": // service <menu title> file <path...> | text <text>
     board.clearContents()
     if word(2) == "file" { board.writeObjects(words[3...].map { URL(filePath: $0) as NSURL }) } else { board.setString(word(3), forType: .string) }
     if !NSPerformService(word(1), board) { fail("\(word(1)) was refused") }
-case "copyfiles":
-    NSPasteboard.general.clearContents()
-    NSPasteboard.general.writeObjects(words[1...].map { URL(filePath: $0) as NSURL })
 case "front":
     print(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "")
 case "image": // image <path> <width> <height> [gps]: a photo with camera data, and a place when asked
