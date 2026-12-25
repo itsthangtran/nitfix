@@ -135,7 +135,7 @@ Do this part first, while Nitfix has no permission. Do not allow Full Disk Acces
   - Do: Pick it from the Nitfix menu twice.
   - Must happen: The True Tone switch in System Settings changes and changes back.
 
-## 5. Audio (8 minutes)
+## 5. Audio (7 minutes)
 
 - [ ] **Stop Music from opening**
   - Set up: Quit Music and every other player. Turn the feature on.
@@ -181,7 +181,7 @@ Do this part first, while Nitfix has no permission. Do not allow Full Disk Acces
   - Do: Send a file from the iPhone to the Mac.
   - Must happen: The file is in Downloads, no Finder window opens and you can keep typing.
 
-## 7. Apple Account and iPhone (4 minutes)
+## 7. Apple Account and iPhone (5 minutes)
 
 - [ ] **Open Hide My Email settings**
   - Set up: Quit System Settings.
@@ -203,6 +203,10 @@ Do this part first, while Nitfix has no permission. Do not allow Full Disk Acces
   - Set up: Make a shortcut with this action.
   - Do: Run it with off and then with on, and look at the same switch after each.
   - Must happen: The switch matches each time.
+- [ ] **Set Folder Color** (Shortcuts action)
+  - Set up: Make a folder in iCloud Drive and wait until it is uploaded. Make a shortcut that passes this folder to the action, with the color #FF8800.
+  - Do: Run it and look at the folder in Finder. Wait a minute and look again.
+  - Must happen: The folder is orange both times, and iCloud Drive shows no error for it.
 - [ ] **Turn off Universal Clipboard**
   - Set up: Check that text copied on the Mac can be pasted on the iPhone.
   - Do: Turn the feature on, copy new text on the Mac and paste on the iPhone. Then turn it off and try once more.

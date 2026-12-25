@@ -485,7 +485,7 @@ title = "Quit or hide inactive apps"
 detail = "Per-app rules quit or hide after 1 min to 24 h (default 3) out of focus. Pauses while the camera is on, the screen is captured, or the app uses the mic unless the rule ignores this. Skips the active and menu bar apps."
 kind = "behavior"
 needs = ["accessibility"]
-lane = "vm"
+lane = "hardware"
 
 [[feature]]
 id = "guard-command-q"
@@ -2470,7 +2470,7 @@ group = "shortcuts"
 title = "Set Folder Color"
 detail = "Applies a hex color to input folders, including iCloud folders."
 kind = "intent"
-lane = "vm"
+lane = "hardware"
 
 [[feature]]
 id = "intent.set-function-keys"

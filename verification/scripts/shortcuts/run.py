@@ -61,6 +61,7 @@ def spec():
     for slug in ("export-app-settings", "get-latest-screenshots"):
         encode = {"action": "is.workflow.actions.base64encode", "args": {"WFInput": "previous", "WFEncodeMode": "Encode", "WFBase64LineBreakMode": "None"}}
         made[f"nf-{slug}"].append(encode)
+    made["nf-set-default-browser-safari"] = [{"action": "SetDefaultBrowser", "args": {"browser": pick("Safari")}, "returns": False}]
     # Text a person or another action may give.
     made["nf-typed-id"] = [{"action": "SetAutoQuit", "args": {"change": " ON "}}]
     made["nf-typed-wrong"] = [{"action": "SetAutoQuit", "args": {"change": "Banana"}}]
@@ -306,6 +307,14 @@ if wanted("toggle-hidden-files"):
         finishes(case, "toggle-hidden-files")
         case.check("a second run hides it again", until(lambda: not listed(), 6))
 
+def icon_color(path):
+    """Hue in degrees and saturation in percent of the front of a folder icon."""
+    return tuple(map(int, jxa("""ObjC.import('AppKit'); const image = $.NSWorkspace.sharedWorkspace.iconForFile('PATH');
+image.setSize({width: 128, height: 128}); const rep = $.NSBitmapImageRep.imageRepWithData(image.TIFFRepresentation);
+const c = rep.colorAtXY(Math.floor(rep.pixelsWide * 0.5), Math.floor(rep.pixelsHigh * 0.65)).colorUsingColorSpace($.NSColorSpace.sRGBColorSpace);
+Math.round(c.hueComponent * 360) + ' ' + Math.round(c.saturationComponent * 100)""".replace("PATH", path)).split()))
+
+
 if wanted("set-folder-color"):
     with Case("intent.set-folder-color") as case:
         folder = f"{WORK}/colored"
@@ -313,6 +322,10 @@ if wanted("set-folder-color"):
         os.makedirs(folder)
         finishes(case, "set-folder-color", folder)
         case.check("the folder has an icon file", until(lambda: os.path.exists(f"{folder}/Icon\r"), 5), os.listdir(folder))
+        hue, strength = icon_color(folder)
+        plain = icon_color("/tmp/nitfix")
+        case.check(f"the icon is orange (hue {hue}, saturation {strength}); a plain folder has {plain}",
+                   abs(hue - 32) <= 12 and strength > 50 and abs(plain[0] - hue) > 60)
         osa(f'tell application "Finder"\nactivate\nset w to make new Finder window to (POSIX file "{WORK}" as alias)\n'
             "set current view of w to icon view\nend tell")
         time.sleep(2)
@@ -363,19 +376,16 @@ if wanted("set-default-browser"):
         sh("sudo", "ditto", made, home)
         sh(REGISTER, "-f", home)
         time.sleep(2)
-        now = lambda: ctl("run", "default-browser")
+        # Asks macOS, so that this also works with a release, which has no nitfixctl.
+        now = lambda: jxa("ObjC.import('AppKit'); ObjC.unwrap($.NSBundle.bundleWithURL($.NSWorkspace.sharedWorkspace"
+                          ".URLForApplicationToOpenURL($.NSURL.URLWithString('https://example.com'))).bundleIdentifier)")
         case.check("before: Safari", "safari" in now().lower(), now())
-        case.step("shortcuts run nf-set-default-browser, then answer the question of Nitfix with Return")
-        run = Run("set-default-browser")
-        time.sleep(2)
-        case.shot()
-        key("return")
-        said = run.end()
+        said = go(case, "set-default-browser")
         case.check("set-default-browser finishes", said == "", said)
         case.check("the default browser is test.browser", until(lambda: now() == "test.browser", 12), now())
         case.shot()
-        ctl("run", "default-browser", "--args", '{"bundle":"com.apple.Safari"}')
-        until(lambda: "safari" in now().lower(), 12)
+        finishes(case, "set-default-browser-safari")
+        case.check("the default browser is Safari again", until(lambda: "safari" in now().lower(), 12), now())
         sh("sudo", "rm", "-rf", home)
 
 if wanted("show-poof-animation"):

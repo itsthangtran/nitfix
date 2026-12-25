@@ -10,6 +10,7 @@
 - `linkd` logs "Failed to generate bundleIdentity" for ad-hoc builds. The actions are still listed.
 - The extension process survives a reinstall and then answers with old code. The script ends it first.
 - The process of that question stays in front until the action ends. `apps::frontmost` looks behind it, and menu bar windows open after it.
+- Builds with `nitfixctl` skip the questions that Nitfix itself asks (`gate.rs`). Prove that an action asks nothing, or something, with `tools/vm.sh release`.
 - Choices are text (`Choice.swift`), because macOS drops `AppEnum` and `AppEntity` values in our extension and uses the default without an error. `pick.sh` picks a choice in the editor by hand.
 - Returned files carry their data. The sandbox does not let the extension pass on access to a file it can read, and Shortcuts drops such a file without an error.
 - `~/v/media-drive` controls sound devices. Loading `media/lib.sh` again removes the virtual microphones.
