@@ -1,0 +1,22 @@
+{
+  "commit": "80757f156aa21c40489dadec20e6044a3c97e657",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "click the tile of the active TextEdit",
+    "click it again",
+    "action minimize: click it",
+    "unminimize-all: click it while another app is active",
+    "action cycle: click it twice",
+    "hold the button: the Dock's own menu opens",
+    "drag the tile to the left",
+    "turn dock-click-active-app off"
+  ],
+  "observed": "Clicks hid, minimized, restored or cycled TextEdit as set; a long press and a drag stayed with the Dock; before and once off a click did nothing",
+  "artifacts": [
+    "verification/scripts/dock/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

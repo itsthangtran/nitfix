@@ -125,6 +125,7 @@ func typeText(_ text: String) {
             let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down)!
             var one = unit
             event.keyboardSetUnicodeString(stringLength: 1, unicodeString: &one)
+            event.flags = [] // or it inherits Command from the key before
             event.post(tap: .cghidEventTap)
             usleep(12_000)
         }

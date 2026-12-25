@@ -1,0 +1,19 @@
+{
+  "commit": "9a2ab132e7ea2c83bfa6512ad533e6b95c34a594",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.copy-to",
+    "select a.txt in Finder and click Finder > Services > Copy To…",
+    "open the panel again and cancel it",
+    "select a.txt in Finder and click Finder > Services > Copy To…",
+    "go to to in the panel and click Copy",
+    "turn service.copy-to off: the service no longer does anything"
+  ],
+  "observed": "the panel asked for a folder; Cancel changed nothing; choosing one copied the file there",
+  "artifacts": [
+    "verification/scripts/services/finder-services.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

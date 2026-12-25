@@ -1,0 +1,18 @@
+{
+  "commit": "9a2ab132e7ea2c83bfa6512ad533e6b95c34a594",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.toggle-hidden-files",
+    "right click empty area of finder-menu.toggle-hidden-files in Finder and click Toggle Hidden Files",
+    "right click plain.txt in Finder and click Toggle Hidden Files",
+    "right click empty area of finder-menu.toggle-hidden-files: no Toggle Hidden Files row",
+    "turned finder-menu.toggle-hidden-files off first, so Finder's menu is back to normal"
+  ],
+  "observed": "the row showed .secret in the open window, and the second click hid it again",
+  "artifacts": [
+    "verification/scripts/finder-menu/change-files.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

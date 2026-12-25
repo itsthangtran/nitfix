@@ -1,0 +1,21 @@
+{
+  "commit": "9a2ab132e7ea2c83bfa6512ad533e6b95c34a594",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.move-here",
+    "right click to in Finder and click Move Here…",
+    "go to a.txt in the panel and click Move Here",
+    "right click empty area of to in Finder and click Move Here…",
+    "go to b.txt in the panel and click Move Here",
+    "right click a.txt: no Move Here… row",
+    "right click to: no Move Here… row",
+    "turned finder-menu.move-here off first, so Finder's menu is back to normal"
+  ],
+  "observed": "on a folder and on its empty area, the picked file was moved into it; no row on a file",
+  "artifacts": [
+    "verification/scripts/finder-menu/move-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

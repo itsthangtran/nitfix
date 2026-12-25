@@ -3,7 +3,7 @@
 
 Shortcuts files need an Apple signature, so this writes the library's database directly.
 usage: make.py <spec.json>   spec: {"name": [{"action": "GetKeepAwake", "args": {...}}, ...]}
-"input" as an argument value stands for the shortcut's input.
+"input" as an argument value stands for the shortcut's input. Prints the identifier of each shortcut as JSON.
 """
 import json, os, plistlib, sqlite3, sys, time, uuid
 
@@ -50,12 +50,14 @@ def main():
         db.execute(f"INSERT INTO {table} ({names}) VALUES ({', '.join('?' * len(values))})", list(values.values()))
 
     now = time.time() - 978307200
+    made = {}
     with db:
         db.execute("DELETE FROM ZSHORTCUT WHERE ZNAME LIKE 'nf-%'")
         for name, entries in json.load(open(sys.argv[1])).items():
             steps = [step(entry) for entry in entries]
             if entries[-1].get("returns", True):
                 steps = finish(steps)
+            made[name] = str(uuid.uuid4()).upper()
             shortcut, actions, icon = key("Shortcut"), key("ShortcutActions"), key("ShortcutIcon")
             insert("ZSHORTCUTICON", {"Z_PK": icon, "Z_ENT": entity["ShortcutIcon"], "Z_OPT": 1, "ZWORKFLOW": shortcut,
                                      "ZBACKGROUNDCOLORVALUE": 463140863, "ZGLYPHNUMBER": 61440})
@@ -63,7 +65,7 @@ def main():
                                         "ZSHORTCUT": shortcut, "ZDATA": plistlib.dumps(steps, fmt=plistlib.FMT_BINARY)})
             values = {
                 "Z_PK": shortcut, "Z_ENT": entity["Shortcut"], "Z_OPT": 1, "ZNAME": name, "ZACTIONS": actions,
-                "ZICON": icon, "ZACTIONCOUNT": len(steps), "ZWORKFLOWID": str(uuid.uuid4()).upper(),
+                "ZICON": icon, "ZACTIONCOUNT": len(steps), "ZWORKFLOWID": made[name],
                 "ZCREATIONDATE": now, "ZMODIFICATIONDATE": now, "ZHASOUTPUTACTION": 1,
                 "ZHASSHORTCUTINPUTVARIABLES": int(any("input" in e.get("args", {}).values() for e in entries)),
                 "ZTOMBSTONED": 0, "ZHIDDENFROMLIBRARYANDSYNC": 0, "ZHIDDENFROMWIDGET": 0,
@@ -78,7 +80,7 @@ def main():
                 "ZIMPORTQUESTIONSDATA": plistlib.dumps([], fmt=plistlib.FMT_BINARY),
             }
             insert("ZSHORTCUT", {name: value for name, value in values.items() if name in columns})
-    print("made", len(json.load(open(sys.argv[1]))), "shortcuts")
+    print(json.dumps(made))
 
 
 main()

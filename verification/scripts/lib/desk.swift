@@ -179,7 +179,8 @@ case "keys": // keys <step...>: cmd down/up is `cmd+` and `cmd-`, 12 a press, 12
     var held: CGEventFlags = []
     func press(_ code: CGKeyCode, _ down: Bool) {
         let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
-        event?.flags = held
+        // The system's own shortcuts compare the flags that arrow keys carry on a real keyboard.
+        event?.flags = (123...126).contains(code) ? held.union([.maskSecondaryFn, .maskNumericPad]) : held
         post(event)
     }
     for step in words.dropFirst() {

@@ -65,24 +65,24 @@ def install():
     for name in ("Shortcuts", "siriactionsd", "BackgroundShortcutRunner"): sh("killall", "-9", name)
     time.sleep(1)
     with open("/tmp/nitfix/spec.json", "w") as file: json.dump(spec(), file)
-    print(sh("python3", f"{HERE}/make.py", "/tmp/nitfix/spec.json"))
+    made = sh("python3", f"{HERE}/make.py", "/tmp/nitfix/spec.json")
     sh("killall", "siriactionsd")
     time.sleep(1)
-    rows = sh("sqlite3", "-readonly", os.path.expanduser("~/Library/Shortcuts/Shortcuts.sqlite"),
-              "SELECT ZNAME, ZWORKFLOWID FROM ZSHORTCUT WHERE ZNAME LIKE 'nf-%'")
-    return dict(row.split("|") for row in rows.splitlines())
+    try:
+        return json.loads(made)
+    except ValueError:
+        sys.exit(f"The shortcuts were not made: {made}")
 
 
 def allow():
     """Answers "Allow this shortcut to run actions from Nitfix?", which Shortcuts asks once per shortcut."""
-    for owner in ("ShortcutsViewService", "Shortcuts"):
-        if not any(row[5] > 200 for row in windows(owner)): continue
-        row = next((line for line in tree(owner, 6).splitlines() if re.match(r"\s*AXButton\|(Allow|Always Allow)\|", line)), None)
-        if row:
-            x, y, w, h = (float(number) for number in re.findall(r"-?[\d.]+", "|".join(row.split("|")[-2:])))
-            click(x + w / 2, y + h / 2)
-            return True
-    return False
+    box = next((row for row in windows("Shortcuts") if row[1] == "Privacy"), None)
+    if box is None: return False
+    # The buttons have no accessibility names. Allow is the right one.
+    x, y, w, h = box[3:]
+    time.sleep(0.3)
+    click(x + w * 0.75, y + h * 0.7)
+    return True
 
 
 class Run:
@@ -153,7 +153,6 @@ ALLOWED = set()
 os.makedirs(WORK, exist_ok=True)
 IDS = install()
 print(len(IDS), "shortcuts")
-print("warm-up:", Run("get-keep-awake").end(60))
 
 two_state("keep-awake", lambda: "nitfix" in sh("pmset", "-g", "assertions").lower() and state("keep-awake") == "on")
 two_state("auto-quit", nitfix_on("auto-quit-apps"))

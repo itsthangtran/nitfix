@@ -18,6 +18,9 @@ pub const FINDER: &str = "com.apple.finder";
 pub const COMMAND: Mods = Mods { command: true, shift: false, option: false, control: false, function: false };
 /// Finder is still starting, so its observer could not be set up yet.
 const RETRY: Duration = Duration::from_millis(500);
+const SETTLE: Duration = Duration::from_millis(100);
+/// Then the focus stays unknown until Finder reports another change.
+const SETTLE_READS: u32 = 15;
 
 pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
@@ -119,6 +122,7 @@ impl Ctx {
     fn follow(self: &Arc<Self>, messages: &Receiver<Message>, own: Sender<Message>, generation: u64) {
         let mut watched: Option<(i32, Observer)> = None;
         let mut next = Message::Attach;
+        let mut settle = SETTLE_READS;
         loop {
             {
                 let tracker = lock(&self.tracker);
@@ -140,7 +144,16 @@ impl Ctx {
             }
             let focus = view::focus();
             lock(&self.cache).focus = focus;
-            next = if watched.is_some() {
+            // A window that is still opening has no readable focus yet, and Finder sends nothing when it does.
+            settle = if focus == Focus::Unknown { settle.saturating_sub(1) } else { SETTLE_READS };
+            next = if watched.is_some() && settle > 0 && focus == Focus::Unknown {
+                match messages.recv_timeout(SETTLE) {
+                    Ok(message) => message,
+                    Err(RecvTimeoutError::Timeout) => Message::Refresh,
+                    Err(RecvTimeoutError::Disconnected) => return,
+                }
+            } else if watched.is_some() {
+                settle = SETTLE_READS;
                 match messages.recv() {
                     Ok(message) => message,
                     Err(_) => return,
