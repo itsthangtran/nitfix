@@ -60,6 +60,23 @@ case "${1:-}" in
       for _ in $(seq 40); do /Applications/Nitfix.app/Contents/MacOS/nitfixctl ping && exit 0; sleep 0.25; done
       echo "nitfix did not answer" >&2; exit 1'
     ;;
+  lease) # lease <lane> <script> [args]: hold the lane, install this worktree's app with clean settings, run a script in the guest.
+    lane=${2:?lane}; script=${3:?script}
+    exec lockf -k "${TMPDIR:-/tmp}/nitfix-lane-$lane.lock" "$0" _session "$lane" "$script" "${@:4}"
+    ;;
+  _session)
+    lane=nitfix-$2; script=$3; shift 3
+    tart exec "$lane" true 2>/dev/null || "$0" up "${lane#nitfix-}"
+    tart exec "$lane" bash -c 'pkill -x nitfix; sudo rm -rf /Applications/Nitfix.app /tmp/nitfix; mkdir -p /tmp/nitfix/out; rm -rf "$HOME/Library/Application Support/Nitfix"; true'
+    tar -C "$ROOT/build" -cf - Nitfix.app | tart exec -i "$lane" sudo tar -C /Applications -xf -
+    tar -C "$ROOT/verification" -cf - scripts | tart exec -i "$lane" tar -C /tmp/nitfix -xf -
+    tart exec "$lane" bash -c 'open /Applications/Nitfix.app; for _ in $(seq 40); do /Applications/Nitfix.app/Contents/MacOS/nitfixctl ping >/dev/null 2>&1 && exit 0; sleep 0.25; done; exit 1'
+    code=0
+    tart exec "$lane" env PATH="/Applications/Nitfix.app/Contents/MacOS:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" OUT=/tmp/nitfix/out bash "/tmp/nitfix/${script#verification/}" "$@" || code=$?
+    mkdir -p "$RUNS"
+    tart exec "$lane" tar -C /tmp/nitfix/out -cf - . | tar -C "$RUNS" -xf -
+    exit "$code"
+    ;;
   exec) lane=nitfix-${2:?lane}; shift 2; exec tart exec "$lane" "$@" ;;
   ctl) lane=nitfix-${2:?lane}; shift 2; exec tart exec "$lane" /Applications/Nitfix.app/Contents/MacOS/nitfixctl "$@" ;;
   shot) # shot <lane> <name>: PNG in verification/runs.
@@ -71,5 +88,5 @@ case "${1:-}" in
     tart list
     tart exec "nitfix-${2:?lane}" bash -c 'sw_vers; csrutil status; /Applications/Nitfix.app/Contents/MacOS/nitfixctl ping; /Applications/Nitfix.app/Contents/MacOS/nitfixctl permissions'
     ;;
-  *) die "usage: vm.sh golden | up|install|down|doctor <lane> | exec|ctl <lane> <args> | shot <lane> <name>" ;;
+  *) die "usage: vm.sh golden | up|install|down|doctor <lane> | lease <lane> <script> [args] | exec|ctl <lane> <args> | shot <lane> <name>" ;;
 esac
