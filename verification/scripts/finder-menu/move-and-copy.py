@@ -164,6 +164,7 @@ def paste(slug):
         gone = [t for t in d.titles(rows([to])) if t == "Paste"]
         d.same("Paste rows once the cut is used", gone, [])
         pick(["Cut"], [to / "b.txt"])
+        d.time.sleep(1.5)
         d.set_clipboard("something else")
         d.same("Paste rows after copying something else", [t for t in d.titles(rows([to])) if t == "Paste"], [])
         d.step("copy other text: the cut is cancelled and the row goes away")

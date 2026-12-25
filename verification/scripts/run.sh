@@ -11,7 +11,7 @@ mkdir -p "$RUNS" verification/evidence
 
 if [ "${1:-}" = bundle ]; then
   [ -z "$(git status --porcelain -- "${APP[@]}")" ] || { echo "commit the app changes first" >&2; exit 1; }
-  ak host gate -- cargo xtask bundle --sign - >"$RUNS/bundle.log" 2>&1 || { tail -30 "$RUNS/bundle.log"; exit 1; }
+  tools/build.sh cargo xtask bundle --sign - >"$RUNS/bundle.log" 2>&1 || { tail -30 "$RUNS/bundle.log"; exit 1; }
   git log -1 --format=%H -- "${APP[@]}" >"$RUNS/bundled-commit"
   exit
 fi

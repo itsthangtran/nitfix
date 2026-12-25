@@ -302,7 +302,11 @@ def symlink_original(slug):
     pick(["Show Original"], [link])
     d.until("the target selected", lambda: d.selection() == [str(target)])
     absent("Show Original", [plain])
-    off(slug, "Show Original", [link])
+    count = lambda: d.titles(rows([link])).count("Show Original")
+    shown = count()
+    d.ctl("disable", slug)
+    d.same("rows after turning it off", count(), shown - 1)
+    d.step(f"turned {slug} off: only Finder's own rows stay")
     return "Finder showed deep/target.txt selected; the row is absent for an ordinary file"
 
 

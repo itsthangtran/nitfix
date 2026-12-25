@@ -141,14 +141,15 @@ func openMenu(_ root: AXUIElement) -> AXUIElement? {
     }
     return look(root, 12)
 }
-func rows(_ menu: AXUIElement, _ depth: Int = 0) -> [[String: Any]] {
-    children(menu).compactMap { item in
+/// Rows a person sees. The variants that replace a row while Option is held name that row.
+func visible(_ menu: AXUIElement) -> [AXUIElement] { children(menu).filter { attribute($0, "AXMenuItemPrimaryUIElement") == nil } }
+func rows(_ menu: AXUIElement) -> [[String: Any]] {
+    visible(menu).compactMap { item in
         let title = label(item)
-        // Rows with no size are the Option key variants.
-        guard !title.isEmpty, (frame(item)?.height ?? 0) > 0 || depth > 0 else { return nil }
+        guard !title.isEmpty else { return nil }
         var row: [String: Any] = ["title": title]
         if text(item, "AXEnabled") == "0" { row["disabled"] = true }
-        if let sub = children(item).first { row["children"] = rows(sub, depth + 1) }
+        if let sub = children(item).first { row["children"] = rows(sub) }
         return row
     }
 }
@@ -161,8 +162,8 @@ func choose(_ root: AXUIElement, _ start: AXUIElement, _ path: [String], _ mods:
     var menu = start
     for (index, wanted) in path.enumerated() {
         let item = wait(2.5) { () -> AXUIElement? in
-            let all = children(menu)
-            return all.first { wanted.hasSuffix("*") ? label($0).hasPrefix(wanted.dropLast()) : label($0) == wanted }
+            // Extension rows come after Finder's own, and a few share a title with one of those.
+            visible(menu).last { wanted.hasSuffix("*") ? label($0).hasPrefix(wanted.dropLast()) : label($0) == wanted }
         }
         guard let item else {
             show(rows(menu))
