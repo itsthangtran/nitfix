@@ -30,3 +30,9 @@ verification/scripts/system/evidence.py toggles verification/scripts/toggles/run
 - iPhone notifications: the switch is there, but without a paired iPhone macOS drops the change when System Settings closes, also when a person clicks it.
 - Hide My Email, Private Relay: need a signed-in Apple Account. Without one, Settings opens the sign-in page.
 - TextEdit blank document: needs a Mac signed in to iCloud. In the VM TextEdit starts blank even when its open panel is asked for with `NSShowAppCentricOpenPanelInsteadOfUntitledFile`.
+
+## Restore after a crash, and app state
+
+- `system/crash-restore.sh` kills Nitfix with SIGKILL while `block-text-drag` holds a macOS setting, starts it again without Accessibility and checks that the setting is back.
+- `system/hidden-app.sh` times the system call behind `App::hidden`. The slowest of 12 changes took 0.034 s.
+- A tap port that macOS closes is covered by unit tests only.
