@@ -4,7 +4,7 @@
 
 use crate::{app_prefs::Saved, state};
 use anyhow::Result;
-use nitfix_core::{Feature, FeatureId, FilterSlot, Host, Input, InputFilter, MouseButton, Synth, Verdict};
+use nitfix_core::{Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Mods, MouseButton, Synth, Verdict};
 use nitfix_platform::{defaults::Domain, synth, text_selection};
 use serde_json::json;
 use std::{
@@ -59,7 +59,15 @@ impl Turn {
 struct Press {
     number: u64,
     at: Point,
+    mods: Mods,
     since: Instant,
+}
+
+impl Press {
+    /// Keeps the modifiers of the press, so a slow Command-click stays a Command-click.
+    fn release(&self) -> Synth {
+        Synth::Release { button: MouseButton::Left, at: self.at, mods: self.mods }
+    }
 }
 
 struct Guard {
@@ -82,11 +90,12 @@ impl InputFilter for Guard {
             Input::MouseDown { button: MouseButton::Left, at, mods, clicks } => {
                 self.press = None;
                 self.turn.open(NONE);
-                // More clicks and Shift change the selection, so those never move text.
-                if *clicks <= 1 && !mods.shift {
+                // More clicks and Shift change the selection, and Control opens the menu, which can
+                // be used by dragging. None of them moves text.
+                if *clicks <= 1 && !mods.shift && !mods.control {
                     self.presses += 1;
                     self.turn.open(self.presses);
-                    let press = Press { number: self.presses, at: *at, since: Instant::now() };
+                    let press = Press { number: self.presses, at: *at, mods: *mods, since: Instant::now() };
                     self.press = self.ask.send(press).is_ok().then_some((self.presses, *at));
                 }
             }
@@ -121,7 +130,7 @@ fn watch(press: &Press, turn: &Turn) {
     }
     thread::sleep(HOLD.saturating_sub(press.since.elapsed()));
     if turn.end(press.number) {
-        synth::post(&[Synth::Release { button: MouseButton::Left, at: press.at }]);
+        synth::post(&[press.release()]);
     }
 }
 
@@ -161,7 +170,6 @@ impl Feature for BlockTextDrag {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nitfix_core::Mods;
 
     struct Bench {
         guard: Guard,
@@ -242,5 +250,26 @@ mod tests {
         bench.press(1, Mods { shift: true, ..Mods::default() });
         assert_eq!(bench.drag(40.0), Verdict::Pass);
         assert!(bench.asked.try_recv().is_err());
+    }
+
+    #[test]
+    fn a_menu_opened_with_control_can_be_used_by_dragging() {
+        let mut bench = Bench::new();
+        assert_eq!(bench.press(1, Mods { control: true, ..Mods::default() }), Verdict::Pass);
+        assert!(bench.asked.try_recv().is_err());
+        assert_eq!(bench.drag(40.0), Verdict::Pass);
+        assert_eq!(bench.release(), Verdict::Pass);
+    }
+
+    #[test]
+    fn a_press_ends_with_the_modifiers_it_began_with() {
+        for mods in [Mods { command: true, ..Mods::default() }, Mods { option: true, ..Mods::default() }] {
+            let mut bench = Bench::new();
+            bench.press(1, mods);
+            let press = bench.asked.try_recv().expect("a question");
+            assert!(bench.guard.turn.end(press.number));
+            assert_eq!(press.release(), Synth::Release { button: MouseButton::Left, at: (10.0, 10.0), mods });
+            assert_eq!(bench.release(), Verdict::Consume);
+        }
     }
 }

@@ -59,7 +59,7 @@ title = "Paste clipboard content as a file"
 detail = "Command+V in Finder or on the desktop saves a copied image (PNG or JPEG) or plain text (text or Markdown) as a file, optionally named by Apple Intelligence. Copied files paste normally."
 kind = "behavior"
 needs = ["accessibility", "automation"]
-lane = "vm"
+lane = "hardware"
 
 [[feature]]
 id = "escape-to-parent"
