@@ -174,15 +174,9 @@ def restore_name(slug):
     return "a file with the mark an AI rename leaves went back to Screenshot 1.png and lost the mark; no row on other files"
 
 
-def in_trash(name, since):
-    return [p for p in d.sh("bash", "-c", "find ~/.Trash -maxdepth 1 -newer " + str(since)).splitlines() if name in p]
-
-
 def strip(title, everything):
     def case(slug):
         f = d.fresh(slug)
-        since = d.write(f.parent / f"{slug}.since")
-        d.sh("sudo", "true")
         names = [f"p{os.getpid()}.{kind}" for kind in ("jpg", "heic", "png", "tiff")]
         photos = [f / name for name in names]
         for photo in photos:
@@ -207,7 +201,7 @@ def strip(title, everything):
         absent(title, [text])
         if not everything:
             absent(title, [plain])
-        elif True:
+        else:
             d.expect("row on a plain image", title in d.titles(rows([plain])))
         d.ui("image", photos[0], 60, 40, "gps")
         off(slug, title, [photos[0]])
@@ -280,6 +274,7 @@ def print_file(slug):
     d.sh("bash", "-c", "sudo cupsctl FileDevice=yes; sleep 1; sudo lpadmin -x nitfix 2>/dev/null; sudo lpadmin -p nitfix -E -v file:///dev/null -m drv:///sample.drv/generic.ppd && lpoptions -d nitfix && sudo lpadmin -d nitfix")
     jobs = lambda: d.sh("lpstat", "-W", "all", "-o", "nitfix", check=False).splitlines()
     before = len(jobs())
+    open_before = len(json.loads(d.ui("windows", "Nitfix")))
     d.step("add a printer queue that discards its output")
     on(slug)
     for item in (text, image, pdf):
@@ -287,7 +282,7 @@ def print_file(slug):
         pick(["Print"], [item])
         d.until(f"a print job for {item.name}", lambda: len(jobs()) > known, 25)
         d.no_alert()
-        d.expect("a dialog opened", not json.loads(d.ui("windows", "Nitfix")))
+        d.same("windows of Nitfix", len(json.loads(d.ui("windows", "Nitfix"))), open_before)
     d.step("each file made one job in the queue and no window opened")
     for other in (archive, sound):
         absent("Print", [other])
