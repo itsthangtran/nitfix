@@ -5,7 +5,7 @@ use crate::{Rect, main_thread, main_thread::AssertSend, private};
 use nitfix_core::Permission;
 use objc2_application_services::{AXError, AXObserver, AXUIElement, AXValue, AXValueType};
 use objc2_core_foundation::{
-    CFArray, CFBoolean, CFRetained, CFRunLoop, CFString, CFType, CGPoint, CGSize, kCFRunLoopCommonModes,
+    CFArray, CFBoolean, CFNumber, CFRetained, CFRunLoop, CFString, CFType, CGPoint, CGSize, kCFRunLoopCommonModes,
 };
 use std::{ffi::c_void, fmt, mem::MaybeUninit, ptr, ptr::NonNull, sync::OnceLock, time::Duration};
 
@@ -140,6 +140,10 @@ impl Element {
 
     pub fn flag(&self, name: &str) -> Result<bool> {
         self.get(name)?.downcast_ref::<CFBoolean>().map(CFBoolean::as_bool).ok_or(Error::WrongType)
+    }
+
+    pub fn number(&self, name: &str) -> Result<f64> {
+        self.get(name)?.downcast_ref::<CFNumber>().and_then(CFNumber::as_f64).ok_or(Error::WrongType)
     }
 
     pub fn point(&self, name: &str) -> Result<(f64, f64)> {
