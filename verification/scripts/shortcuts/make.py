@@ -17,10 +17,11 @@ def step(entry):
     args = {key: INPUT if value == "input" else value for key, value in entry.get("args", {}).items()}
     if name.startswith("is.workflow"):
         return {"WFWorkflowActionIdentifier": name, "WFWorkflowActionParameters": args}
+    bundle, app = entry.get("bundle", APP), entry.get("app", "Nitfix")
     args["AppIntentDescriptor"] = {
-        "AppIntentIdentifier": name, "BundleIdentifier": APP, "Name": "Nitfix", "TeamIdentifier": "0000000000"}
+        "AppIntentIdentifier": name, "BundleIdentifier": bundle, "Name": app, "TeamIdentifier": "0000000000"}
     args["UUID"] = str(uuid.uuid4()).upper()
-    return {"WFWorkflowActionIdentifier": f"{APP}.{name}", "WFWorkflowActionParameters": args}
+    return {"WFWorkflowActionIdentifier": f"{bundle}.{name}", "WFWorkflowActionParameters": args}
 
 
 def finish(steps):

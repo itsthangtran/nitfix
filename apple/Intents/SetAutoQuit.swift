@@ -5,14 +5,14 @@ struct SetAutoQuit: AppIntent {
     static let title: LocalizedStringResource = "Set Auto-Quit State"
     static let description = IntentDescription("Turns quitting and hiding apps automatically on or off.")
 
-    @Parameter(title: "Change", default: .toggle)
-    var change: StateChange
+    @Parameter(title: "State", default: "Toggle", optionsProvider: StateOptions())
+    var change: String
 
     static var parameterSummary: some ParameterSummary {
-        Summary("\(\.$change) auto-quit")
+        Summary("Set auto-quit to \(\.$change)")
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
-        .result(value: try await Nitfix.change("auto-quit-apps", change))
+        .result(value: try await Nitfix.change("auto-quit-apps", StateChange.read(change)))
     }
 }

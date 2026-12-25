@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means someone watched the feature work in the running app and recorded evidence.
 
-200 of 296 verified.
+210 of 296 verified.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -83,7 +83,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Open Spotlight clipboard history | A custom shortcut opens Spotlight directly on the system clipboard history. | keyboard | action | [Verified](../verification/evidence/spotlight-clipboard.json) |
 | Raise keyboard brightness | A shortcut raises the built-in MacBook keyboard backlight 10%, or one native step when the on-screen indicator option is on. | keyboard | action | Not verified |
 | Lower keyboard brightness | A shortcut lowers the built-in MacBook keyboard backlight 10%, or one native step when the on-screen indicator option is on. | keyboard | action | Not verified |
-| Inspect who owns a shortcut | Press Detect, then a combination: lists enabled system shortcuts and apps likely registered for or tapping it, with stated limits and possible false positives. Right-click an app to reveal it or copy its path or bundle id. | keyboard | action | Not verified |
+| Inspect who owns a shortcut | Press Detect, then a combination: lists enabled system shortcuts and apps likely registered for or tapping it, with stated limits and possible false positives. Right-click an app to reveal it or copy its path or bundle id. | keyboard | action | [Verified](../verification/evidence/shortcut-inspector.json) |
 | Copy text from the screen | Drag a screen region and its recognized text is copied, from the menu or a shortcut. | screen capture | action | [Verified](../verification/evidence/capture-text.json) |
 | Translate text on the screen | Drag a region; recognized text is shown translated in a popover under the menu bar icon, with a button to copy the translation. | screen capture | action | Not verified |
 | Scan codes on the screen | Drag a region and copy the contents of every QR code or barcode found in it. | screen capture | action | [Verified](../verification/evidence/scan-code-screen.json) |
@@ -112,9 +112,9 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Clear the clipboard | Empties the clipboard from a shortcut or the menu. | clipboard | action | [Verified](../verification/evidence/clear-clipboard.json) |
 | Cleaning mode | Blacks out screens and blocks keyboard, trackpad, and mouse until Command is pressed six times, under 2 s apart. Refuses to start during Secure Keyboard Entry and names the app. Cannot block the power button. | utilities | action | [Verified](../verification/evidence/cleaning-mode.json) |
 | Cat mode | Blocks keyboard and mouse without blacking the screen until Command is pressed six times. Refuses to start during Secure Keyboard Entry. | utilities | action | [Verified](../verification/evidence/cat-mode.json) |
-| Run shortcuts from the menu | Favorite Shortcuts appear in the menu or a submenu, optionally only while certain apps are frontmost. | utilities | action | Not verified |
-| Keep the Mac awake | Toggle from the menu to block sleep, optionally keeping the display on; hold Option to use the opposite display choice once. Menu shows the mode; optional active icon. Lid close still sleeps. | utilities | action | Not verified |
-| Change the default browser | Sets the default browser from the menu without the system prompt; with browsers listed, Option+click opens one instead. Posts a distributed notification on change. | utilities | action | Not verified |
+| Run shortcuts from the menu | Favorite Shortcuts appear in the menu or a submenu, optionally only while certain apps are frontmost. | utilities | action | [Verified](../verification/evidence/run-shortcuts-menu.json) |
+| Keep the Mac awake | Toggle from the menu to block sleep, optionally keeping the display on; hold Option to use the opposite display choice once. Menu shows the mode; optional active icon. Lid close still sleeps. | utilities | action | [Verified](../verification/evidence/keep-awake.json) |
+| Change the default browser | Sets the default browser from the menu without the system prompt; with browsers listed, Option+click opens one instead. Posts a distributed notification on change. | utilities | action | [Verified](../verification/evidence/default-browser.json) |
 | Trackpad gesture for middle click | A 3, 4, or 5 finger tap or physical click (option) sends a middle click; all fingers must lift before the next one. | pointer | behavior | Not verified |
 | Change volume with trackpad gestures | Slide on a trackpad side or swipe with 3 to 5 fingers to change volume, with adjustable sensitivity; side slides can require Shift. | pointer | behavior | Not verified |
 | Change brightness with trackpad gestures | Slide on a trackpad side or swipe with 3 to 5 fingers to change display brightness, with adjustable sensitivity; side slides can require Shift. | pointer | behavior | Not verified |
@@ -152,11 +152,11 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Toggle function key behavior | Switches F keys between standard and media functions on the built-in MacBook keyboard and Magic Keyboard. | toggles | action | [Verified](../verification/evidence/function-keys-toggle.json) |
 | Toggle iPhone notifications | Menu item with checkmark turns mirrored iPhone notifications off or on; needs a Mac that supports them. | toggles | action | Not verified |
 | Copy a link to a Mail message | With Mail frontmost, a shortcut or menu item copies message:// links, titled by subject, for the selected messages. Messages without a message ID cannot be linked. | apple apps | action | Not verified |
-| Copy a link to a note | With Notes frontmost, a shortcut or menu item copies applenotes:note links, titled by note name, for the selected notes. | apple apps | action | Not verified |
+| Copy a link to a note | With Notes frontmost, a shortcut or menu item copies applenotes:note links, titled by note name, for the selected notes. | apple apps | action | [Verified](../verification/evidence/notes-copy-link.json) |
 | Navigate Safari with Delete | Delete goes back and Shift+Delete goes forward in Safari via its hidden setting; offers to restart Safari. | apple apps | behavior | Not verified |
 | TextEdit opens a blank document | TextEdit launches to a new document instead of the file picker; offers to restart it. | apple apps | behavior | Not verified |
 | Override the Maps language | Sets the Maps app language separately from the system, or System Default; offers to restart Maps. | apple apps | behavior | Not verified |
-| Sleep the displays | Menu action and shortcut that turns off all displays. | system | action | Not verified |
+| Sleep the displays | Menu action and shortcut that turns off all displays. | system | action | [Verified](../verification/evidence/sleep-displays.json) |
 | Start the screen saver | Shortcut or optional menu item that starts the configured screen saver. | system | action | [Verified](../verification/evidence/start-screen-saver.json) |
 | Open Hide My Email settings | Jumps straight to the Hide My Email pane in System Settings. | system | action | Not verified |
 | Open Private Relay settings | Jumps straight to the iCloud Private Relay pane in System Settings. | system | action | Not verified |
@@ -196,8 +196,8 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Open in App | An Open in Name item per configured app, shown only for types it opens; code editors also appear for folders, text files, and empty areas. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.open-in-app.json) |
 | Open in Terminal | On folders or empty area only; opens a running or installed Terminal, iTerm, Ghostty, kitty, WezTerm, Alacritty, Warp, Prompt, Kaku, Rex, or cmux there, named in the label. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.open-in-terminal.json) |
 | AirDrop | Shares the selection via AirDrop; says so if AirDrop is excluded from the Share menu. | finder menu | finder item | Not verified |
-| Email | New message in the default mail app with the selection attached; Mail, Outlook, Spark, Mimestream, Airmail, Canary, eM Client, not Thunderbird. | finder menu | finder item | Not verified |
-| Run Shortcut | Submenu that passes the selected files to a chosen shortcut. | finder menu | finder item | Not verified |
+| Email | New message in the default mail app with the selection attached; Mail, Outlook, Spark, Mimestream, Airmail, Canary, eM Client, not Thunderbird. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.email.json) |
+| Run Shortcut | Submenu that passes the selected files to a chosen shortcut. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.run-shortcut.json) |
 | Update Modified Date | Sets the modification date of selected items to now. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.update-modified-date.json) |
 | Folder Color | Color submenu, including None, shown when all selected items are folders. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.folder-color.json) |
 | Toggle Hidden Files | Shows or hides hidden files until Finder restarts. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.toggle-hidden-files.json) |
@@ -234,11 +234,11 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Copy File Contents | Copies the contents of selected text files. | services | service | [Verified](../verification/evidence/service.copy-file-contents.json) |
 | Copy Checksum | Copies a file's SHA-1, SHA-256, SHA-384, SHA-512, MD5, or CRC32. | services | service | [Verified](../verification/evidence/service.copy-checksum.json) |
 | AirDrop | Shares the selected files via AirDrop. | services | service | Not verified |
-| Run Shortcut | Passes the selected files to a chosen shortcut. | services | service | Not verified |
+| Run Shortcut | Passes the selected files to a chosen shortcut. | services | service | [Verified](../verification/evidence/service.run-shortcut.json) |
 | Scan QR Code | Decodes QR codes in selected images and copies the contents. | services | service | [Verified](../verification/evidence/service.scan-qr-code.json) |
 | Rename with AI | Renames images and PDFs from an on-device AI description; works in iCloud folders. | services | service | Not verified |
 | Restore Original Name | Restores the earlier name of AI-renamed files. | services | service | [Verified](../verification/evidence/service.restore-original-name.json) |
-| Email | Attaches the selected files to a new message in the default mail app; not Thunderbird. | services | service | Not verified |
+| Email | Attaches the selected files to a new message in the default mail app; not Thunderbird. | services | service | [Verified](../verification/evidence/service.email.json) |
 | Open URLs | Opens the URLs given or detected in the selected text. | services | service | [Verified](../verification/evidence/service.open-urls.json) |
 | Copy URLs | Copies the URLs given or detected in the selected text. | services | service | [Verified](../verification/evidence/service.copy-urls.json) |
 | Move To… | Finder only; asks for a destination and moves the selection. | services | service | [Verified](../verification/evidence/service.move-to.json) |

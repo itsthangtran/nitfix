@@ -43,3 +43,22 @@ def install():
     d.shot("shortcut-made")
     d.until("the shortcut", lambda: NAME in names(), 20)
     subprocess.run(["killall", "Shortcuts"], capture_output=True)
+
+
+def allow():
+    """macOS asks once whether the shortcut may pass on the files."""
+    end = time.time() + 12
+    while time.time() < end:
+        if '"Always Allow"' in d.ui("texts", "Shortcuts", check=False):
+            time.sleep(0.6)
+            d.shot("shortcut-allow")
+            d.ui("press", "Shortcuts", "Always Allow", "AXButton")
+            d.step("click Always Allow in the question macOS shows the first time")
+            return
+        time.sleep(0.5)
+
+
+def copied():
+    """The text of every item on the clipboard."""
+    script = 'ObjC.import("AppKit"); $.NSPasteboard.generalPasteboard.pasteboardItems.js.map(i => ObjC.unwrap(i.stringForType("public.utf8-plain-text")) || "").join("|")'
+    return d.sh("osascript", "-l", "JavaScript", "-e", script, check=False)

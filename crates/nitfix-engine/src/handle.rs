@@ -15,7 +15,7 @@ use nitfix_core::{
     ipc::{FeatureState, Request, Response},
     settings::Hotkey,
 };
-use nitfix_platform::{apps, log, main_thread, paths, permissions, services};
+use nitfix_platform::{apps, log, main_thread, panels, paths, permissions, services};
 use serde_json::Value;
 use std::{
     fmt,
@@ -200,7 +200,15 @@ impl EngineHandle {
             .filter(|id| id.descriptor().kind == Kind::Service)
             .ok_or_else(|| anyhow!("Unknown service {}", request.slug))?;
         if !self.snapshot().iter().any(|state| state.id == id && state.enabled) {
-            bail!("Turn on {} in Nitfix first", id.descriptor().title);
+            // macOS lists every service, also the ones that are off, and shows no error of ours.
+            let title = id.descriptor().title;
+            let message = format!("Turn on {title} in Nitfix first");
+            panels::offer(title, &message, "Open Settings", move || {
+                if let Err(error) = apps::open_url(&format!("nitfix://feature/{}", id.slug())) {
+                    log::error(format_args!("the page of {} did not open: {error:#}", id.slug()));
+                }
+            });
+            bail!(message);
         }
         let (tx, rx) = mpsc::channel();
         let invocation = Invocation { paths: request.paths, text: request.text, ..Invocation::default() };

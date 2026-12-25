@@ -1,12 +1,12 @@
 {
-  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
   "macos": "27.3",
   "env": "vm",
   "steps": [
     "turn on service.are-identical",
     "select a.txt, b.txt in Finder and click Finder > Services > Are Files Identical?",
     "select a.txt, c.txt in Finder and click Finder > Services > Are Files Identical?",
-    "turn service.are-identical off"
+    "turn service.are-identical off and click it again: no comparison"
   ],
   "observed": "an alert said Identical for equal contents and Not identical for others",
   "artifacts": [

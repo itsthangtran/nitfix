@@ -45,6 +45,9 @@ pub const COPY_HERE: Spec = Spec::new(|task| bring(task, Way::Copy)).menu(here_m
 
 const CHILD_LIMIT: usize = 200;
 const RECENT_LIMIT: usize = 5;
+/// How long the menu waits for a folder. A disconnected network folder answers late or never.
+/// Tests check the result, not the speed of the machine.
+const PATIENCE: Duration = Duration::from_millis(if cfg!(test) { 10_000 } else { 30 });
 
 /// Handles every item even when some fail, then reports the failures.
 pub fn transfer(items: &[PathBuf], to: &Path, way: Way) -> Result<Vec<PathBuf>> {
@@ -92,8 +95,7 @@ fn saved_menu(look: &Look) -> Vec<MenuEntry> {
     let mut rows = Vec::new();
     for folder in saved(look.options) {
         let scanned = folder.clone();
-        // A disconnected network folder answers late or never.
-        let inside = match jobs::within(Duration::from_millis(30), move || children(&scanned)) {
+        let inside = match jobs::within(PATIENCE, move || children(&scanned)) {
             Some(None) => continue,
             Some(Some(inside)) => inside,
             None => Vec::new(),

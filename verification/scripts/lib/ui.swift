@@ -32,7 +32,9 @@ func frame(_ element: AXUIElement) -> CGRect? {
 }
 func app(_ name: String) -> AXUIElement {
     if let pid = Int32(name) { return AXUIElementCreateApplication(pid) }
-    guard let found = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == name || $0.localizedName == name }) else {
+    // An app extension can carry the name of its app.
+    let apps = NSWorkspace.shared.runningApplications.filter { $0.bundleURL?.pathExtension != "appex" }
+    guard let found = apps.first(where: { $0.bundleIdentifier == name || $0.localizedName == name }) else {
         fail("\(name) is not running")
     }
     return AXUIElementCreateApplication(found.processIdentifier)
@@ -142,6 +144,14 @@ func key(_ code: CGKeyCode, _ mods: CGEventFlags) {
 }
 
 /// The open context menu. Finder hangs it on the clicked view, other apps on the application.
+/// The menu under a point, for the times the app's own tree does not list its open menu.
+func menuAt(_ point: CGPoint) -> AXUIElement? {
+    var hit: AXUIElement?
+    AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &hit)
+    while let element = hit, text(element, "AXRole") != "AXMenu" { hit = attribute(element, "AXParent").map { $0 as! AXUIElement } }
+    return hit
+}
+
 func openMenu(_ root: AXUIElement) -> AXUIElement? {
     // Menu bar menus are always in the tree, so skip that branch.
     func look(_ element: AXUIElement, _ depth: Int) -> AXUIElement? {
@@ -265,7 +275,7 @@ case "type":
 case "context": // context <app> <x> <y> <mods> [title...]: right click there, then list the menu or click through it
     let root = app(word(1))
     click(CGPoint(x: number(2), y: number(3)), right: true)
-    guard let menu = wait(6, { openMenu(root) }) else { fail("no context menu opened") }
+    guard let menu = wait(6, { openMenu(root) ?? menuAt(CGPoint(x: number(2) + 12, y: number(3) + 12)) }) else { fail("no context menu opened") }
     usleep(500_000)
     if words.count > 5 {
         choose(root, menu, Array(words[5...]), flags(word(4)))
@@ -292,6 +302,10 @@ case "service": // service <menu title> file <path...> | text <text>
     board.clearContents()
     if word(2) == "file" { board.writeObjects(words[3...].map { URL(filePath: $0) as NSURL }) } else { board.setString(word(3), forType: .string) }
     if !NSPerformService(word(1), board) { fail("\(word(1)) was refused") }
+case "scroll": // scroll <x> <y> <points>: positive shows what is further down
+    move(CGPoint(x: number(1), y: number(2)))
+    usleep(100_000)
+    CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(-number(3)), wheel2: 0, wheel3: 0)!.post(tap: .cghidEventTap)
 case "front":
     print(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "")
 case "image": // image <path> <width> <height> [gps]: a photo with camera data, and a place when asked

@@ -129,22 +129,44 @@ fn failure_text(error: &anyhow::Error) -> Option<String> {
         return None;
     }
     let message = format!("{error:#}");
-    let shown = OPEN.lock().unwrap_or_else(PoisonError::into_inner).contains(&message);
-    (!shown).then_some(message)
+    (!is_open(&message)).then_some(message)
+}
+
+fn is_open(message: &str) -> bool {
+    OPEN.lock().unwrap_or_else(PoisonError::into_inner).iter().any(|open| open == message)
 }
 
 /// Shows a message and returns at once.
 pub fn alert(title: &str, message: &str) {
-    let open = Open::new(message);
-    let level = kCFUserNotificationPlainAlertLevel;
-    match (Dialog { title, message, button: "OK", cancel: None, choices: &[], level }).show() {
+    notify(
+        Dialog { title, message, button: "OK", cancel: None, choices: &[], level: kCFUserNotificationPlainAlertLevel },
+        || {},
+    );
+}
+
+/// Shows a message with a button that does something about it, and returns at once. `act` runs on
+/// its own thread. Shows nothing while an alert with the same message is open.
+pub fn offer(title: &str, message: &str, button: &str, act: impl FnOnce() + Send + 'static) {
+    if !is_open(message) {
+        let level = kCFUserNotificationPlainAlertLevel;
+        notify(Dialog { title, message, button, cancel: Some("Cancel"), choices: &[], level }, act);
+    }
+}
+
+fn notify(dialog: Dialog, act: impl FnOnce() + Send + 'static) {
+    let open = Open::new(dialog.message);
+    match dialog.show() {
         // The dialog closes when its object goes away, so a thread keeps it until the answer.
         Ok(dialog) => {
             let dialog = unsafe { main_thread::AssertSend::new(dialog) };
             let waiting = std::thread::Builder::new().name("nitfix-alert".into()).spawn(move || {
-                let _open = open;
                 let mut response = 0;
-                unsafe { dialog.get().receive_response(0.0, &mut response) };
+                let status = unsafe { dialog.get().receive_response(0.0, &mut response) };
+                drop(open);
+                // The low bits name the button. Zero is the default one.
+                if status == 0 && response & 0b11 == 0 {
+                    act();
+                }
             });
             if let Err(error) = waiting {
                 log::error(format_args!("alert: {error}"));

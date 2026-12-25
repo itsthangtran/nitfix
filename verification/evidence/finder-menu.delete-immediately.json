@@ -1,12 +1,12 @@
 {
-  "commit": "9a2ab132e7ea2c83bfa6512ad533e6b95c34a594",
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
   "macos": "27.3",
   "env": "vm",
   "steps": [
     "turn on finder-menu.delete-immediately",
-    "right click gone-18898.txt, gone-18898 in Finder and click Delete Immediately…",
+    "right click gone-12555.txt, gone-12555 in Finder and click Delete Immediately…",
     "Cancel keeps the items",
-    "right click gone-18898.txt, gone-18898 in Finder and click Delete Immediately…",
+    "right click gone-12555.txt, gone-12555 in Finder and click Delete Immediately…",
     "click Delete in the question",
     "right click keep.txt: no Delete Immediately row",
     "turned finder-menu.delete-immediately off first, so Finder's menu is back to normal"

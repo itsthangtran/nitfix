@@ -3,7 +3,7 @@
 
 use crate::{app_prefs::Saved, state};
 use anyhow::Result;
-use nitfix_core::{Feature, FeatureId, FilterSlot, Host, Input, InputFilter, MouseButton, Verdict};
+use nitfix_core::{Feature, FeatureId, FilterSlot, Host, Input, InputFilter, MouseButton, Synth, Verdict};
 use nitfix_platform::{defaults::Domain, text_selection};
 use serde_json::json;
 use std::{
@@ -39,6 +39,8 @@ struct Press {
     at: Point,
     since: Instant,
     drag: Drag,
+    /// The app has not seen the pointer move.
+    held_back: bool,
 }
 
 /// The last press an answer came for, with the answer in the lowest bit.
@@ -76,7 +78,13 @@ impl Guard {
                 if *clicks <= 1 && !mods.shift {
                     self.presses += 1;
                     let asked = self.ask.send((self.presses, *at)).is_ok();
-                    self.press = asked.then_some(Press { number: self.presses, at: *at, since: now, drag: Drag::Open });
+                    self.press = asked.then_some(Press {
+                        number: self.presses,
+                        at: *at,
+                        since: now,
+                        drag: Drag::Open,
+                        held_back: false,
+                    });
                 }
             }
             Input::MouseDragged { button: MouseButton::Left, at } => {
@@ -89,17 +97,27 @@ impl Guard {
                         } else {
                             match self.answer.of(press.number) {
                                 Some(true) => Drag::Blocked,
-                                None if held < PATIENCE => return Verdict::Consume,
+                                None if held < PATIENCE => {
+                                    press.held_back = true;
+                                    return Verdict::Consume;
+                                }
                                 _ => Drag::Allowed,
                             }
                         };
                     }
                     if press.drag == Drag::Blocked {
+                        press.held_back = true;
                         return Verdict::Consume;
                     }
                 }
             }
-            Input::MouseUp { button: MouseButton::Left, .. } => self.press = None,
+            // A release far from the press starts the drag after all, and the app then waits for another
+            // one. Released where it was pressed, it is a click.
+            Input::MouseUp { button: MouseButton::Left, .. } => {
+                if let Some(press) = self.press.take().filter(|press| press.held_back && press.drag != Drag::Allowed) {
+                    return Verdict::Replace(vec![Synth::Release { button: MouseButton::Left, at: press.at }]);
+                }
+            }
             _ => {}
         }
         Verdict::Pass
@@ -186,6 +204,11 @@ mod tests {
         }
     }
 
+    /// The release the app gets instead, where the button went down.
+    fn click() -> Verdict {
+        Verdict::Replace(vec![Synth::Release { button: MouseButton::Left, at: (10.0, 10.0) }])
+    }
+
     #[test]
     fn a_held_selection_does_not_move_but_still_gets_its_click() {
         let mut bench = Bench::new();
@@ -194,7 +217,7 @@ mod tests {
         assert_eq!(bench.drag(50, 11.0), Verdict::Pass);
         assert_eq!(bench.drag(150, 12.0), Verdict::Consume);
         assert_eq!(bench.drag(900, 80.0), Verdict::Consume);
-        assert_eq!(bench.release(), Verdict::Pass);
+        assert_eq!(bench.release(), click());
     }
 
     #[test]
@@ -228,5 +251,11 @@ mod tests {
         bench.press(1, Mods::default());
         assert_eq!(bench.drag(200, 40.0), Verdict::Consume);
         assert_eq!(bench.drag(250, 60.0), Verdict::Pass);
+        assert_eq!(bench.release(), Verdict::Pass);
+
+        // Let go before the app answered: it saw no movement, so it gets no far release either.
+        bench.press(1, Mods::default());
+        assert_eq!(bench.drag(200, 40.0), Verdict::Consume);
+        assert_eq!(bench.release(), click());
     }
 }

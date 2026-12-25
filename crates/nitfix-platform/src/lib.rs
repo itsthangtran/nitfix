@@ -5,6 +5,7 @@
 
 pub mod accessibility_display;
 pub mod ai;
+pub mod app_lookup;
 pub mod appearance;
 pub mod apps;
 pub mod audio;
@@ -42,6 +43,7 @@ pub mod permissions;
 pub mod power;
 mod private;
 pub mod process;
+pub mod recent_items;
 pub mod result_panel;
 pub mod screens;
 pub mod screenshot_panel;
