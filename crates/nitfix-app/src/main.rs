@@ -5,7 +5,7 @@ use nitfix_app::{
 };
 use nitfix_core::{FeatureId, Invocation, Output, ipc::FeatureState, ipc::SOCKET};
 use nitfix_engine::{Engine, EngineHandle, StartError};
-use nitfix_platform::{hid, main_thread};
+use nitfix_platform::hid;
 use rune::{
     App, AppHandle, AppSpec, Chrome, LoginItemStatus, QuitKeyEvent, QuitKeyResponse, Tray, TrayEvent, TrayIcon,
     TraySpec, login_item, task,
@@ -361,11 +361,7 @@ fn run() -> anyhow::Result<()> {
     shell.features_changed(engine.snapshot());
     shell.background(|shell| shell.login_changed(login_item::status()));
     match first_launch() {
-        // A window opened before the app has launched ends the app when it closes.
-        Ok(true) => {
-            let app = shell.app.clone();
-            main_thread::run(move || app.open());
-        }
+        Ok(true) => shell.app.open(),
         Ok(false) => {}
         Err(error) => eprintln!("nitfix: could not record the first launch: {error:#}"),
     }
