@@ -187,10 +187,17 @@ struct Cut {
 
 static CUT_FILES: Mutex<Option<Cut>> = Mutex::new(None);
 
-/// The files a paste would move.
-fn pending() -> Option<Vec<PathBuf>> {
+/// The files a paste would move, and the clipboard state of their cut.
+fn pending() -> Option<(Vec<PathBuf>, i64)> {
     let cut = CUT_FILES.lock().unwrap_or_else(PoisonError::into_inner);
-    cut.as_ref().filter(|cut| cut.change == pasteboard::change_count()).map(|cut| cut.paths.clone())
+    cut.as_ref().filter(|cut| cut.change == pasteboard::change_count()).map(|cut| (cut.paths.clone(), cut.change))
+}
+
+/// Forgets the cut that was pasted. A move can take minutes, so what was cut or copied meanwhile
+/// stays. Returns whether the clipboard still holds the moved files.
+fn finish(cut: &mut Option<Cut>, pasted: i64, now: i64) -> bool {
+    cut.take_if(|cut| cut.change == pasted);
+    now == pasted
 }
 
 fn cut_run(task: &Task) -> Result<Output> {
@@ -202,11 +209,13 @@ fn cut_run(task: &Task) -> Result<Output> {
 }
 
 fn paste(to: &Path, only_cut: bool) -> Result<Output> {
-    if let Some(paths) = pending() {
+    if let Some((paths, change)) = pending() {
         let moved = destinations::transfer(&paths, to, destinations::Way::Move)?;
-        CUT_FILES.lock().unwrap_or_else(PoisonError::into_inner).take();
-        // The clipboard still points at places that no longer exist.
-        pasteboard::clear();
+        let mut cut = CUT_FILES.lock().unwrap_or_else(PoisonError::into_inner);
+        if finish(&mut cut, change, pasteboard::change_count()) {
+            // The clipboard still points at places that no longer exist.
+            pasteboard::clear();
+        }
         return Ok(made(moved));
     }
     let paths = pasteboard::paths();
@@ -229,6 +238,18 @@ mod tests {
         assert_eq!(checksum(&file, Checksum::Digest(Digest::Md5))?, "25f9e794323b453885f5181f1b624d0b");
         assert_eq!(checksum(&scratch.file("empty", ""), Checksum::Crc32)?, "00000000");
         Ok(())
+    }
+
+    #[test]
+    fn a_paste_keeps_what_was_copied_while_it_ran() {
+        let cut = |change| Some(Cut { paths: Vec::new(), change });
+        let mut same = cut(5);
+        assert!(finish(&mut same, 5, 5) && same.is_none());
+        let mut copied = cut(5);
+        assert!(!finish(&mut copied, 5, 6) && copied.is_none());
+        let mut newer = cut(6);
+        assert!(!finish(&mut newer, 5, 6));
+        assert_eq!(newer.map(|cut| cut.change), Some(6));
     }
 
     #[test]
