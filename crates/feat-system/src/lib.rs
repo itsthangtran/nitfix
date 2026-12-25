@@ -13,6 +13,7 @@ mod recents;
 mod state;
 mod support;
 mod system;
+mod text_drag;
 mod toggles;
 
 use nitfix_core::Feature;
