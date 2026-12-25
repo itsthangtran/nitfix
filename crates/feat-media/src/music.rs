@@ -6,7 +6,14 @@ use nitfix_core::{
     Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Invocation, Output, Signal, Verdict,
     settings::{Control, OptionSpec},
 };
-use nitfix_platform::{apps, audio::{self, Direction}, ax::Element, log, media_remote::{self, Command}, process, result_panel};
+use nitfix_platform::{
+    apps,
+    audio::{self, Direction},
+    ax::Element,
+    log,
+    media_remote::{self, Command},
+    process, result_panel,
+};
 use serde_json::{Value, json};
 use std::{
     sync::{
@@ -189,7 +196,8 @@ fn installed() -> Vec<(&'static str, &'static str, &'static str)> {
 fn target(saved: &Value) -> Result<(&'static str, &'static str)> {
     let wanted = options::text(saved, "target", "music");
     let players = installed();
-    let player = players.iter().find(|(id, ..)| *id == wanted).ok_or_else(|| anyhow!("The chosen player is not installed"))?;
+    let player =
+        players.iter().find(|(id, ..)| *id == wanted).ok_or_else(|| anyhow!("The chosen player is not installed"))?;
     Ok((player.0, player.2))
 }
 
@@ -365,9 +373,8 @@ mod tests {
         let sent = Arc::new(Mutex::new(Vec::new()));
         let log = sent.clone();
         let mut keys = Keys(Box::new(move |_, code| log.lock().expect("lock").push(code)));
-        let mut press = |code, down, repeat| {
-            keys.on_input(&Input::MediaKey { code, down, repeat, mods: Default::default() }, None)
-        };
+        let mut press =
+            |code, down, repeat| keys.on_input(&Input::MediaKey { code, down, repeat, mods: Default::default() }, None);
         for (down, repeat) in [(true, false), (true, true), (false, false)] {
             assert_eq!(press(16, down, repeat), Verdict::Consume);
         }

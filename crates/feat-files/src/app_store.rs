@@ -30,15 +30,27 @@ fn store_id(app: &Path) -> Result<i64> {
     }
     let bundle = info::app_id(app)?;
     let query = format!("bundleId={bundle}");
-    let args = ["--silent", "--fail", "--max-time", "15", "--get", "--data-urlencode", &query, "https://itunes.apple.com/lookup"];
-    let answer = process::run("/usr/bin/curl", &args, Duration::from_secs(20)).context("The App Store could not be reached")?;
+    let args = [
+        "--silent",
+        "--fail",
+        "--max-time",
+        "15",
+        "--get",
+        "--data-urlencode",
+        &query,
+        "https://itunes.apple.com/lookup",
+    ];
+    let answer =
+        process::run("/usr/bin/curl", &args, Duration::from_secs(20)).context("The App Store could not be reached")?;
     parse(&answer, &bundle)?.with_context(|| format!("{} is not on the App Store", name(app)))
 }
 
 fn parse(answer: &str, bundle: &str) -> Result<Option<i64>> {
     let answer: Value = serde_json::from_str(answer).context("The App Store gave an unreadable answer")?;
     let results = answer.get("results").and_then(Value::as_array);
-    let same = |result: &&Value| result.get("bundleId").and_then(Value::as_str).is_some_and(|id| id.eq_ignore_ascii_case(bundle));
+    let same = |result: &&Value| {
+        result.get("bundleId").and_then(Value::as_str).is_some_and(|id| id.eq_ignore_ascii_case(bundle))
+    };
     Ok(results.into_iter().flatten().find(same).and_then(|result| result.get("trackId")?.as_i64()))
 }
 

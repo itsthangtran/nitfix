@@ -106,7 +106,11 @@ fn text_still_being_typed_is_saved_when_the_page_changes() {
     window.write("!");
     assert!(window.sent.borrow().is_empty(), "typing alone must not restart the feature");
     window.rt.update(|state, _| state.show(Page::General));
-    let saved = window.sent.borrow().iter().any(|command| matches!(command, Command::SetOptions(_, options) if options["label"] == "Dark mode!"));
+    let saved = window
+        .sent
+        .borrow()
+        .iter()
+        .any(|command| matches!(command, Command::SetOptions(_, options) if options["label"] == "Dark mode!"));
     assert!(saved, "{:?}", window.sent.borrow());
 }
 
@@ -118,7 +122,10 @@ fn a_chosen_app_joins_the_list_once() {
         let slot = slot.clone();
         window.rt.update(move |state, _| state.add_app(&slot, "com.apple.mail".into(), "Mail".into()));
     }
-    assert_eq!(window.last_options()["apps"], serde_json::json!(["com.apple.Preview", "com.apple.iWork.Keynote", "com.apple.mail"]));
+    assert_eq!(
+        window.last_options()["apps"],
+        serde_json::json!(["com.apple.Preview", "com.apple.iWork.Keynote", "com.apple.mail"])
+    );
 }
 
 #[test]
@@ -150,7 +157,11 @@ fn every_control_has_a_name() {
         let tree = window.rt.accessibility_tree();
         for (_, node) in &tree.nodes {
             if node.supports_action(rune::a11y::Action::Click) {
-                assert!(node.label().is_some_and(|label| !label.trim().is_empty()), "{page:?}: {:?} has no name", node.author_id());
+                assert!(
+                    node.label().is_some_and(|label| !label.trim().is_empty()),
+                    "{page:?}: {:?} has no name",
+                    node.author_id()
+                );
             }
         }
     }
@@ -170,7 +181,11 @@ fn a_choice_saves_the_value_behind_its_label() {
     let mut window = Window::new(|state| state.reveal(sample::OPTIONS));
     window.click("option-dark-mode-toggle-mode-trigger");
     let tree = window.rt.accessibility_tree();
-    let never = tree.nodes.iter().find(|(_, node)| node.label() == Some("Never")).and_then(|(_, node)| node.author_id().map(str::to_owned));
+    let never = tree
+        .nodes
+        .iter()
+        .find(|(_, node)| node.label() == Some("Never"))
+        .and_then(|(_, node)| node.author_id().map(str::to_owned));
     window.click(&never.expect("the menu lists its choices"));
     assert_eq!(window.last_options()["mode"], "never");
 }

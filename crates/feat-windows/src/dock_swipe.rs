@@ -48,7 +48,8 @@ struct PressFilter {
 impl InputFilter for PressFilter {
     fn on_input(&mut self, input: &Input, _front: Option<&str>) -> Verdict {
         self.map.observe(input);
-        if matches!(input, Input::KeyDown(_) | Input::MouseDown { .. } | Input::MouseUp { .. } | Input::MediaKey { .. }) {
+        if matches!(input, Input::KeyDown(_) | Input::MouseDown { .. } | Input::MouseUp { .. } | Input::MediaKey { .. })
+        {
             now(&self.pressed);
         }
         Verdict::Pass
@@ -120,12 +121,17 @@ mod tests {
 
     #[test]
     fn only_another_running_app_replaces_the_shown_one() {
-        let expose = |bundle: &str| Overview::AppExpose { windows: vec![Window { id: 1, bundle: bundle.into(), frame: Rect::default() }] };
+        let expose = |bundle: &str| Overview::AppExpose {
+            windows: vec![Window { id: 1, bundle: bundle.into(), frame: Rect::default() }],
+        };
         let tile = |running| Tile::App { bundle: "notes".into(), running };
         assert_eq!(wanted(&expose("mail"), Some("mail"), &tile(true)).as_deref(), Some("notes"));
         assert_eq!(wanted(&expose("notes"), Some("mail"), &tile(true)), None);
         assert_eq!(wanted(&expose("mail"), None, &tile(false)), None);
         assert_eq!(wanted(&Overview::AppExpose { windows: Vec::new() }, Some("notes"), &tile(true)), None);
-        assert_eq!(wanted(&Overview::MissionControl { windows: Vec::new(), spaces: Vec::new() }, None, &tile(true)), None);
+        assert_eq!(
+            wanted(&Overview::MissionControl { windows: Vec::new(), spaces: Vec::new() }, None, &tile(true)),
+            None
+        );
     }
 }

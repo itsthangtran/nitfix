@@ -9,7 +9,11 @@ use std::{
     io::{Read, Write},
     path::{Path, PathBuf},
     process::{Command, Stdio},
-    sync::{Mutex, MutexGuard, PoisonError, atomic::{AtomicU32, Ordering}, mpsc},
+    sync::{
+        Mutex, MutexGuard, PoisonError,
+        atomic::{AtomicU32, Ordering},
+        mpsc,
+    },
     time::Duration,
 };
 
@@ -82,9 +86,9 @@ pub fn request(body: &Value, timeout: Duration) -> Result<Value> {
         let mut text = String::new();
         let _ = tx.send(output.read_to_string(&mut text).map(|_| text));
     });
-    let answer = reader.map_err(anyhow::Error::from).and_then(|_| {
-        rx.recv_timeout(timeout).map_err(|_| anyhow!("Apple Intelligence took too long"))
-    });
+    let answer = reader
+        .map_err(anyhow::Error::from)
+        .and_then(|_| rx.recv_timeout(timeout).map_err(|_| anyhow!("Apple Intelligence took too long")));
     // After an answer the helper is done; without one it hangs. Either way it must not linger.
     let _ = child.kill();
     child.wait()?;
@@ -145,7 +149,16 @@ impl Page {
         static COUNT: AtomicU32 = AtomicU32::new(0);
         let name = format!("nitfix-page-{}-{}.png", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed));
         let page = Self(std::env::temp_dir().join(name));
-        let args = ["-s".as_ref(), "format".as_ref(), "png".as_ref(), "-Z".as_ref(), "1536".as_ref(), pdf.as_os_str(), "--out".as_ref(), page.0.as_os_str()];
+        let args = [
+            "-s".as_ref(),
+            "format".as_ref(),
+            "png".as_ref(),
+            "-Z".as_ref(),
+            "1536".as_ref(),
+            pdf.as_os_str(),
+            "--out".as_ref(),
+            page.0.as_os_str(),
+        ];
         process::run("/usr/bin/sips", &args, Duration::from_secs(30)).context("The PDF could not be read")?;
         Ok(page)
     }

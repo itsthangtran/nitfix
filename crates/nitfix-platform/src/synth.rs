@@ -43,7 +43,8 @@ pub fn scroll(dx: i32, dy: i32) {
 }
 
 pub fn move_pointer((x, y): (f64, f64)) {
-    if let Some(event) = CGEvent::new_mouse_event(None, CGEventType::MouseMoved, CGPoint { x, y }, CGMouseButton::Left) {
+    if let Some(event) = CGEvent::new_mouse_event(None, CGEventType::MouseMoved, CGPoint { x, y }, CGMouseButton::Left)
+    {
         send(&mark(event));
     }
 }
@@ -65,7 +66,9 @@ fn mark(event: CFRetained<CGEvent>) -> CFRetained<CGEvent> {
 
 pub(crate) fn build(event: &Synth) -> Vec<CFRetained<CGEvent>> {
     match event {
-        Synth::KeyTap { key, mods } => key_event(*key, *mods, true).into_iter().chain(key_event(*key, *mods, false)).collect(),
+        Synth::KeyTap { key, mods } => {
+            key_event(*key, *mods, true).into_iter().chain(key_event(*key, *mods, false)).collect()
+        }
         Synth::KeyDown { key, mods } => key_event(*key, *mods, true).into_iter().collect(),
         Synth::KeyUp { key, mods } => key_event(*key, *mods, false).into_iter().collect(),
         Synth::Click { button, at, mods } => {
@@ -107,7 +110,8 @@ fn mouse_event(button: MouseButton, (x, y): (f64, f64), mods: Mods, down: bool) 
         MouseButton::Middle => (2, CGEventType::OtherMouseDown, CGEventType::OtherMouseUp),
         MouseButton::Other(number) => (u32::from(number), CGEventType::OtherMouseDown, CGEventType::OtherMouseUp),
     };
-    let event = CGEvent::new_mouse_event(None, if down { press } else { release }, CGPoint { x, y }, CGMouseButton(number))?;
+    let event =
+        CGEvent::new_mouse_event(None, if down { press } else { release }, CGPoint { x, y }, CGMouseButton(number))?;
     CGEvent::set_integer_value_field(Some(&event), CGEventField::MouseEventButtonNumber, i64::from(number));
     CGEvent::set_integer_value_field(Some(&event), CGEventField::MouseEventClickState, 1);
     CGEvent::set_flags(Some(&event), encode_mods(mods));

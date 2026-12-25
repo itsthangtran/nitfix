@@ -7,8 +7,8 @@ use objc2::{MainThreadMarker, MainThreadOnly, rc::Retained};
 use objc2_app_kit::{
     NSAlert, NSAlertFirstButtonReturn, NSApplication, NSBackingStoreType, NSColor, NSFloatingWindowLevel, NSFont,
     NSModalResponseOK, NSOpenPanel, NSPanel, NSPopUpMenuWindowLevel, NSScreen, NSTextAlignment, NSTextField, NSView,
-    NSVisualEffectBlendingMode, NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView, NSWindowCollectionBehavior,
-    NSWindowStyleMask, NSWorkspace,
+    NSVisualEffectBlendingMode, NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView,
+    NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
 };
 use objc2_core_foundation::{CFRunLoop, CGPoint, CGRect, CGSize, kCFRunLoopCommonModes};
 use objc2_foundation::{NSArray, NSNumber, NSString, NSURL, NSValue};
@@ -32,8 +32,13 @@ fn rect(x: f64, y: f64, width: f64, height: f64) -> CGRect {
 /// A click-through panel above everything on every Space.
 fn panel(main: MainThreadMarker, frame: CGRect) -> Retained<NSPanel> {
     let style = NSWindowStyleMask::Borderless | NSWindowStyleMask::NonactivatingPanel;
-    let panel =
-        NSPanel::initWithContentRect_styleMask_backing_defer(NSPanel::alloc(main), frame, style, NSBackingStoreType::Buffered, false);
+    let panel = NSPanel::initWithContentRect_styleMask_backing_defer(
+        NSPanel::alloc(main),
+        frame,
+        style,
+        NSBackingStoreType::Buffered,
+        false,
+    );
     unsafe { panel.setReleasedWhenClosed(false) };
     panel.setLevel(NSPopUpMenuWindowLevel);
     panel.setOpaque(false);
@@ -149,7 +154,9 @@ pub fn poof((x, y): (f64, f64)) {
             let puff = CALayer::layer();
             puff.setFrame(rect(SIDE / 2.0 + dx - radius, SIDE / 2.0 + dy - radius, radius * 2.0, radius * 2.0));
             puff.setCornerRadius(radius);
-            puff.setBackgroundColor(Some(&NSColor::colorWithSRGBRed_green_blue_alpha(gray, gray, gray, 0.95).CGColor()));
+            puff.setBackgroundColor(Some(
+                &NSColor::colorWithSRGBRed_green_blue_alpha(gray, gray, gray, 0.95).CGColor(),
+            ));
             puff.setBorderWidth(0.75);
             puff.setBorderColor(Some(&NSColor::colorWithSRGBRed_green_blue_alpha(0.6, 0.6, 0.62, 0.7).CGColor()));
             canvas.addSublayer(&puff);
@@ -254,7 +261,6 @@ fn bring_forward(main: MainThreadMarker) {
     #[expect(deprecated, reason = "the cooperative replacement does not bring a menu bar app forward")]
     NSApplication::sharedApplication(main).activateIgnoringOtherApps(true);
 }
-
 
 /// Shows a message and waits until it is closed. Call it from a worker thread.
 pub fn tell(title: &str, text: &str) -> Result<()> {

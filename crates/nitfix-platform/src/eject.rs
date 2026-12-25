@@ -5,11 +5,15 @@ use anyhow::{Result, anyhow, bail};
 use block2::RcBlock;
 use objc2::{rc::Retained, rc::autoreleasepool};
 use objc2_foundation::{
-    NSArray, NSError, NSFileManager, NSFileManagerUnmountOptions, NSNumber, NSURL, NSURLResourceKey, NSURLVolumeIsBrowsableKey,
-    NSURLVolumeIsEjectableKey, NSURLVolumeIsInternalKey, NSURLVolumeIsLocalKey, NSURLVolumeIsRemovableKey,
-    NSURLVolumeIsRootFileSystemKey, NSVolumeEnumerationOptions,
+    NSArray, NSError, NSFileManager, NSFileManagerUnmountOptions, NSNumber, NSURL, NSURLResourceKey,
+    NSURLVolumeIsBrowsableKey, NSURLVolumeIsEjectableKey, NSURLVolumeIsInternalKey, NSURLVolumeIsLocalKey,
+    NSURLVolumeIsRemovableKey, NSURLVolumeIsRootFileSystemKey, NSVolumeEnumerationOptions,
 };
-use std::{path::{Path, PathBuf}, sync::mpsc, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    sync::mpsc,
+    time::Duration,
+};
 
 const UNMOUNT_TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -54,7 +58,8 @@ fn removable(url: &NSURL) -> bool {
 /// Unmounts a volume. `whole_disk` also unmounts its other partitions and ejects the disk.
 /// Blocks for up to a minute and never shows a dialog.
 pub fn unmount(volume: &Path, whole_disk: bool) -> Result<()> {
-    let url: Retained<NSURL> = NSURL::from_file_path(volume).ok_or_else(|| anyhow!("{} is not a valid path", volume.display()))?;
+    let url: Retained<NSURL> =
+        NSURL::from_file_path(volume).ok_or_else(|| anyhow!("{} is not a valid path", volume.display()))?;
     let mut options = NSFileManagerUnmountOptions::WithoutUI;
     if whole_disk {
         options |= NSFileManagerUnmountOptions::AllPartitionsAndEjectDisk;

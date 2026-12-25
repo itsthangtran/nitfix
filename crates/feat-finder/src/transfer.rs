@@ -66,7 +66,9 @@ pub fn transfer(disk: &dyn Disk, items: &[PathBuf], folder: &Path, mode: Mode) -
 fn split_name(name: &str, folder: bool) -> (&str, &str) {
     match name.rsplit_once('.') {
         Some((stem, extension))
-            if !stem.is_empty() && !extension.is_empty() && !(folder && extension.contains(|letter: char| !letter.is_ascii_alphabetic())) =>
+            if !stem.is_empty()
+                && !extension.is_empty()
+                && !(folder && extension.contains(|letter: char| !letter.is_ascii_alphabetic())) =>
         {
             (stem, extension)
         }
@@ -191,7 +193,8 @@ mod tests {
     }
 
     fn names(folder: &Path) -> Vec<String> {
-        let mut names: Vec<_> = fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().file_name().into_string().unwrap()).collect();
+        let mut names: Vec<_> =
+            fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().file_name().into_string().unwrap()).collect();
         names.sort();
         names
     }

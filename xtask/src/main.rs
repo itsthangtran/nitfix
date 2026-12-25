@@ -42,14 +42,7 @@ fn main() -> Result<()> {
 
 fn check(workspace: &Workspace) -> Result<()> {
     run(cargo(workspace).args(["fmt", "--all", "--check"]))?;
-    run(cargo(workspace).args([
-        "clippy",
-        "--workspace",
-        "--all-targets",
-        "--",
-        "-D",
-        "warnings",
-    ]))?;
+    run(cargo(workspace).args(["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]))?;
     run(cargo(workspace).args(["test", "--workspace"]))?;
     boundaries::check(workspace)
 }

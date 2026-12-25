@@ -3,7 +3,11 @@
 use crate::{process, spaces};
 use anyhow::Result;
 use objc2_core_foundation::{CFRetained, CFString};
-use std::{ffi::{CStr, c_void}, ptr::{self, NonNull}, time::Duration};
+use std::{
+    ffi::{CStr, c_void},
+    ptr::{self, NonNull},
+    time::Duration,
+};
 
 /// Forgets every privacy decision about the app, so it has to ask again. Local Network access is
 /// kept by another system service and stays.
@@ -53,7 +57,8 @@ pub fn camera_in_use() -> Result<bool> {
     let get: GetVideo = unsafe { spaces::function(Some(CORE_MEDIA_IO), c"CMIOObjectGetPropertyData")? };
     let list = Address::new(b"dev#", b"glob", 0);
     let running = Address::new(b"gone", b"****", ANY_ELEMENT);
-    let cameras = objects(size, &list, |room, used, out| unsafe { get(SYSTEM, &list, 0, ptr::null(), room, used, out) });
+    let cameras =
+        objects(size, &list, |room, used, out| unsafe { get(SYSTEM, &list, 0, ptr::null(), room, used, out) });
     Ok(cameras.into_iter().any(|camera| {
         let (mut on, mut used) = (0u32, 0);
         unsafe { get(camera, &running, 0, ptr::null(), 4, &mut used, (&raw mut on).cast()) == 0 && on != 0 }
@@ -88,7 +93,8 @@ pub fn microphone_users() -> Result<Vec<String>> {
 /// Whether any app records or shares the screen.
 pub fn screen_captured() -> Result<bool> {
     const SKYLIGHT: &CStr = c"/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight";
-    let present: unsafe extern "C" fn() -> u8 = unsafe { spaces::function(Some(SKYLIGHT), c"SLSIsScreenWatcherPresent")? };
+    let present: unsafe extern "C" fn() -> u8 =
+        unsafe { spaces::function(Some(SKYLIGHT), c"SLSIsScreenWatcherPresent")? };
     Ok(unsafe { present() } != 0)
 }
 

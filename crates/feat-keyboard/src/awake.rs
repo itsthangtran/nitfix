@@ -38,6 +38,13 @@ impl Feature for KeepAwake {
         FeatureId::KeepAwake
     }
 
+    fn disable(&mut self, host: &dyn Host) -> Result<()> {
+        if self.session.take().is_some() {
+            self.publish(host);
+        }
+        Ok(())
+    }
+
     /// `{"state": "mode"}` answers `off`, `display` or `system`.
     fn run(&mut self, invocation: &Invocation, host: &dyn Host) -> Result<Output> {
         let mode = self.session.as_ref().map(|(_, display)| *display);

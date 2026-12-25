@@ -1,9 +1,13 @@
 //! Accent colors that macOS reserves for the iMac and the MacBook Neo.
 
+use crate::support::{flag, text};
 use anyhow::{Context, Result, bail};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, Signal};
-use crate::support::{flag, text};
-use nitfix_platform::{appearance, color_panel::{self, Section, Swatch}, defaults::{self, Domain}};
+use nitfix_platform::{
+    appearance,
+    color_panel::{self, Section, Swatch},
+    defaults::{self, Domain},
+};
 use serde_json::{Map, Value, json};
 
 const SIMULATE: &str = "NSColorSimulateHardwareAccent";
@@ -217,7 +221,8 @@ mod tests {
 
     #[test]
     fn every_swatch_has_a_case_number() {
-        let swatches: Vec<_> = SECTIONS.iter().flat_map(|(_, swatches)| swatches.iter().map(|swatch| swatch.id)).collect();
+        let swatches: Vec<_> =
+            SECTIONS.iter().flat_map(|(_, swatches)| swatches.iter().map(|swatch| swatch.id)).collect();
         assert_eq!(swatches, CASES.map(|(id, _)| id));
     }
 }

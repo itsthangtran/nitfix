@@ -36,8 +36,9 @@ pub fn check(permission: Permission) -> bool {
         }
         Permission::Automation => automation("com.apple.finder", false).unwrap_or(false),
         Permission::Microphone => unsafe {
-            AVMediaTypeAudio
-                .is_some_and(|audio| AVCaptureDevice::authorizationStatusForMediaType(audio) == AVAuthorizationStatus::Authorized)
+            AVMediaTypeAudio.is_some_and(|audio| {
+                AVCaptureDevice::authorizationStatusForMediaType(audio) == AVAuthorizationStatus::Authorized
+            })
         },
         Permission::Notifications => notifications_allowed(),
     }
@@ -88,7 +89,9 @@ pub fn open_settings(permission: Permission) -> Result<()> {
         Permission::Automation => "Privacy_Automation",
         Permission::Microphone => "Privacy_Microphone",
         Permission::Notifications => {
-            return apps::open_url("x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=io.github.itsthangtran.nitfix");
+            return apps::open_url(
+                "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=io.github.itsthangtran.nitfix",
+            );
         }
     };
     apps::open_url(&format!("x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?{anchor}"))

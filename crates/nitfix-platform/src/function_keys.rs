@@ -6,7 +6,10 @@ use objc2::{rc::Retained, runtime::AnyObject};
 use objc2_core_foundation::CFString;
 use objc2_foundation::{NSDictionary, NSDistributedNotificationCenter, NSNumber, NSString};
 use serde_json::json;
-use std::{ffi::{c_char, c_void}, ptr};
+use std::{
+    ffi::{c_char, c_void},
+    ptr,
+};
 
 const STATE_KEY: &str = "com.apple.keyboard.fnState";
 const PARAM_CONNECT: u32 = 1;

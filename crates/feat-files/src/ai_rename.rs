@@ -17,9 +17,15 @@ use std::{
     time::SystemTime,
 };
 
-pub const RENAME: Spec = Spec::new(rename_run).menu(|look| look.entry_if(look.all(|fact| fact.form == Form::File && can_describe(&fact.extension)), "sparkles"));
+pub const RENAME: Spec = Spec::new(rename_run)
+    .menu(|look| look.entry_if(look.all(|fact| fact.form == Form::File && can_describe(&fact.extension)), "sparkles"));
 pub const RESTORE: Spec = Spec::new(|task: &Task| -> Result<Output> { files::each(task.items()?, restore).map(made) })
-    .menu(|look| look.entry_if(look.facts.iter().any(|fact| ai::original_name(&fact.path).is_some()), "arrow.uturn.backward.circle"));
+    .menu(|look| {
+        look.entry_if(
+            look.facts.iter().any(|fact| ai::original_name(&fact.path).is_some()),
+            "arrow.uturn.backward.circle",
+        )
+    });
 
 /// APFS allows 255 UTF-8 bytes in a name.
 const NAME_LIMIT: usize = 255;
@@ -116,7 +122,10 @@ mod tests {
     fn names_follow_style_and_date_and_fit_the_disk() {
         let day = "2026-07-28";
         assert_eq!(compose("Kyoto hotel", day, DatePlace::None, NameStyle::Sentence, "png"), "Kyoto hotel.png");
-        assert_eq!(compose("kyoto-hotel", day, DatePlace::Start, NameStyle::Kebab, "png"), "2026-07-28-kyoto-hotel.png");
+        assert_eq!(
+            compose("kyoto-hotel", day, DatePlace::Start, NameStyle::Kebab, "png"),
+            "2026-07-28-kyoto-hotel.png"
+        );
         assert_eq!(compose("Kyoto Hotel", day, DatePlace::End, NameStyle::Title, ""), "Kyoto Hotel 2026-07-28");
         assert_eq!(compose("../a:b", day, DatePlace::None, NameStyle::Sentence, "png"), "-a-b.png");
         let long = compose(&"旅".repeat(200), day, DatePlace::End, NameStyle::Sentence, "jpeg");

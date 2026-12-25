@@ -32,7 +32,8 @@ mod tests {
 
     #[test]
     fn notification_center_words_are_found_in_many_languages() {
-        let table = Path::new("/System/Library/CoreServices/NotificationCenter.app/Contents/Resources/Localizable.loctable");
+        let table =
+            Path::new("/System/Library/CoreServices/NotificationCenter.app/Contents/Resources/Localizable.loctable");
         let words = read(table, &["Close", "Clear All"]);
         assert!(words.len() > 10);
         assert!(words.iter().any(|word| word["Close"] == "Close" && word["Clear All"] == "Clear All"));

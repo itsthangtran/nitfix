@@ -5,10 +5,7 @@ use nitfix_app::{
 };
 use nitfix_core::{Invocation, ipc::FeatureState, ipc::SOCKET};
 use nitfix_engine::{Engine, EngineHandle, StartError};
-use rune::{
-    App, AppHandle, AppSpec, Chrome, LoginItemStatus, Tray, TrayEvent, TrayIcon, TraySpec, login_item,
-    task,
-};
+use rune::{App, AppHandle, AppSpec, Chrome, LoginItemStatus, Tray, TrayEvent, TrayIcon, TraySpec, login_item, task};
 use std::{
     env, fs,
     path::PathBuf,
@@ -71,7 +68,10 @@ impl Shell {
                     let Some(engine) = self.engine.get() else { return };
                     engine.run(id, Invocation::default(), move |result| {
                         if let Err(error) = result {
-                            nitfix_platform::panels::failure(&format!("{} did not work", id.descriptor().title), &error);
+                            nitfix_platform::panels::failure(
+                                &format!("{} did not work", id.descriptor().title),
+                                &error,
+                            );
                         }
                     });
                 }
@@ -112,7 +112,10 @@ impl Shell {
                 Err(error) => shell.notice(error.to_string()),
             }),
             Command::NameApps(bundles) => self.background(move |shell| {
-                let names = bundles.into_iter().filter_map(|bundle| apps::name_of(&bundle).map(|name| (bundle, name))).collect();
+                let names = bundles
+                    .into_iter()
+                    .filter_map(|bundle| apps::name_of(&bundle).map(|name| (bundle, name)))
+                    .collect();
                 shell.app.update(move |state, _| state.name_apps(names));
             }),
         }
@@ -147,7 +150,11 @@ fn tray_icon() -> Result<TrayIcon, rune::TrayError> {
 }
 
 fn run() -> anyhow::Result<()> {
-    let spec = AppSpec::<State> { min_size: Some((720.0, 460.0)), families: ui::FONTS, ..AppSpec::without_init("Nitfix Settings", ui::WINDOW, ui::view) };
+    let spec = AppSpec::<State> {
+        min_size: Some((720.0, 460.0)),
+        families: ui::FONTS,
+        ..AppSpec::without_init("Nitfix Settings", ui::WINDOW, ui::view)
+    };
     let app = App::new(spec)
         .args([])
         .accessory()
@@ -168,7 +175,12 @@ fn run() -> anyhow::Result<()> {
             true
         });
 
-    let shell = Arc::new(Shell { app: app.handle(), engine: OnceLock::new(), tray: OnceLock::new(), login: AtomicBool::new(false) });
+    let shell = Arc::new(Shell {
+        app: app.handle(),
+        engine: OnceLock::new(),
+        tray: OnceLock::new(),
+        login: AtomicBool::new(false),
+    });
     let app = app.init({
         let shell = Arc::clone(&shell);
         move || State::new(move |command| shell.dispatch(command))
@@ -188,7 +200,10 @@ fn run() -> anyhow::Result<()> {
     };
     let first = shell.engine.get_or_init(|| engine.clone()).snapshot();
 
-    let spec = TraySpec::new(APP_ID, "Nitfix", tray_icon()?).tooltip("Nitfix").menu(tray::menu(&first, None, false)).menu_on_primary_click(true);
+    let spec = TraySpec::new(APP_ID, "Nitfix", tray_icon()?)
+        .tooltip("Nitfix")
+        .menu(tray::menu(&first, None, false))
+        .menu_on_primary_click(true);
     let on_event = {
         let shell = Arc::clone(&shell);
         move |event| shell.on_tray(event)
