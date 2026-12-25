@@ -1,0 +1,26 @@
+{
+  "commit": "1e38c86905a3bf451b6555369b5bc467ede575f8",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run audio/quicklook.sh in the VM through tools/vm.sh lease",
+    "nothing plays before",
+    "a movie view opens",
+    "off: the preview is heard",
+    "a movie view opens",
+    "on: the preview is silent",
+    "the pointer is back where it was",
+    "the next movie shows",
+    "the next movie is silent too",
+    "sound can be turned on by hand",
+    "a movie view opens",
+    "silent with the pointer on the movie",
+    "other sound is still heard",
+    "a movie view opens",
+    "off again: the preview is heard"
+  ],
+  "observed": "PASS. A virtual loopback device received no sound from a muted preview and full sound with the feature off. The pointer returned to where it was.",
+  "artifacts": [
+    "verification/scripts/audio/quicklook.sh"
+  ]
+}

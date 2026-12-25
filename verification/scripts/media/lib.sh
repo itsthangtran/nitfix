@@ -64,3 +64,7 @@ loopback_off() { trap - EXIT; [ -z "${GUARD:-}" ] || kill $GUARD 2>/dev/null; su
 device() { drive outputs | awk -v name="$1" 'index($0, name) {print $1; exit}'; }
 # A script that was killed may have left the drivers behind.
 if ls /Library/Audio/Plug-Ins/HAL/BlackHole*.driver >/dev/null 2>&1; then loopback_off; fi
+# lock and unlock the guest. Posted keys only reach the password field after a click.
+locked() { [ "$(drive locked)" = 1 ]; }; unlocked() { ! locked; }
+lock() { drive key 12 cmd ctrl; until_true 10 locked; }
+unlock() { caffeinate -u -t 5 & sleep 2; for try in 1 2 3; do drive click 512 600; sleep 1; for code in 0 2 46 34 45 36; do drive key $code; sleep 0.1; done; until_true 6 unlocked && return; done; return 1; }

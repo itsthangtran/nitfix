@@ -40,6 +40,13 @@ func dump(_ element: AXUIElement, _ depth: Int, _ limit: Int) {
     (value(element, "AXChildren") as? [AXUIElement] ?? []).forEach { dump($0, depth + 1, limit) }
 }
 
+/// Presses the first element whose description, title or identifier starts with the text, also off the screen.
+func press(_ element: AXUIElement, _ text: String) -> Bool {
+    if ["AXDescription", "AXTitle", "AXIdentifier"].contains(where: { (value(element, $0) as? String)?.hasPrefix(text) == true }),
+       AXUIElementPerformAction(element, "AXPress" as CFString) == .success { return true }
+    return (value(element, "AXChildren") as? [AXUIElement] ?? []).contains { press($0, text) }
+}
+
 func audio<T>(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, _ start: T) -> T {
     var address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: 0)
     var size = UInt32(MemoryLayout<T>.size), found = start
@@ -149,6 +156,11 @@ case "media":
         event?.cgEvent?.post(tap: .cghidEventTap)
         usleep(30_000)
     }
+case "press": // press <process name> <text>
+    for app in NSWorkspace.shared.runningApplications where app.executableURL?.lastPathComponent == args[1] {
+        if press(AXUIElementCreateApplication(app.processIdentifier), args[2]) { exit(0) }
+    }
+    exit(1)
 case "tree": // tree <process name> [depth]: role|subrole|description|title|help|id|position|size|actions=value
     let limit = args.count > 2 ? Int(numbers[1]) : 9
     for app in NSWorkspace.shared.runningApplications where app.executableURL?.lastPathComponent == args[1] {
