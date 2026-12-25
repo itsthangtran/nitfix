@@ -35,6 +35,5 @@ while read -r db; do sql | sudo sqlite3 -bail "$db"; done <<<"$files"
 sudo killall tccd 2>/dev/null || true
 defaults write com.apple.finder ShowPathbar -bool true
 sudo pmset -a displaysleep 0 sleep 0
-for app in Finder "System Events"; do
-  osascript -e "with timeout of 10 seconds" -e "tell application \"$app\" to get name" -e "end timeout"
-done
+# The guest agent is hardened without the Apple events entitlement, so tccd would prompt anyway.
+sudo codesign --force --sign - "$(readlink -f /opt/homebrew/bin/tart-guest-agent)"
