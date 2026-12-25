@@ -1,0 +1,25 @@
+{
+  "commit": "9a2ab132e7ea2c83bfa6512ad533e6b95c34a594",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "add a printer queue that discards its output",
+    "turn on finder-menu.print",
+    "right click a.txt in Finder and click Print",
+    "right click b.png in Finder and click Print",
+    "right click e.pdf in Finder and click Print",
+    "each file made one job in the queue and no window opened",
+    "right click c.zip: no Print row",
+    "right click d.mp3: no Print row",
+    "right click folder: no Print row",
+    "right click a.txt in Finder and click Print",
+    "right click a.txt: no Print row",
+    "turned finder-menu.print off first, so Finder's menu is back to normal"
+  ],
+  "observed": "text, PNG and PDF each reached the default queue without a dialog (3 jobs); no row for a folder, ZIP or audio; without a printer an alert says so",
+  "artifacts": [
+    "verification/scripts/finder-menu/change-files.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

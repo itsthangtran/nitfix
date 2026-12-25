@@ -1,0 +1,21 @@
+{
+  "commit": "9a2ab132e7ea2c83bfa6512ad533e6b95c34a594",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.flatten-folder",
+    "right click root in Finder and click Flatten Folder",
+    "Cancel in the question changes nothing",
+    "right click empty area of root in Finder and click Flatten Folder",
+    "click Flatten in the question",
+    "right click root: no Flatten Folder row",
+    "right click root: no Flatten Folder row",
+    "turned finder-menu.flatten-folder off first, so Finder's menu is back to normal"
+  ],
+  "observed": "after the question, nested files (one hidden, one app kept whole) moved to the top, clashes became a 2.txt and a 3.txt, empty subfolders went; no row when nothing is nested",
+  "artifacts": [
+    "verification/scripts/finder-menu/change-files.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}
