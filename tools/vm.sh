@@ -68,14 +68,16 @@ case "${1:-}" in
   _session)
     lane=nitfix-$2; script=$3; shift 3
     tart exec "$lane" true 2>/dev/null || "$0" up "${lane#nitfix-}"
-    swap=$EXCHANGE/$lane
-    rm -rf "$swap"/*
+    # A fresh name per lease: the guest caches listings of a reused path.
+    lease=lease-$$-$(date +%s)
+    rm -rf "$EXCHANGE/$lane"/lease-*
+    swap=$EXCHANGE/$lane/$lease
     ditto "$ROOT/build/Nitfix.app" "$swap/Nitfix.app"
     ditto "$ROOT/verification/scripts" "$swap/scripts"
     mkdir "$swap/out"
-    tart exec "$lane" bash -c '
-      swap="/Volumes/My Shared Files/exchange"
-      pkill -x nitfix; pkill -x NitfixFinder
+    tart exec "$lane" bash -ec '
+      swap="/Volumes/My Shared Files/exchange/$1"
+      pkill -x nitfix || true; pkill -x NitfixFinder || true
       for _ in $(seq 40); do pgrep -x nitfix NitfixFinder >/dev/null || break; sleep 0.1; done
       sudo rm -rf /Applications/Nitfix.app /tmp/nitfix "$HOME/Library/Application Support/Nitfix"
       mkdir -p /tmp/nitfix/out
@@ -83,11 +85,11 @@ case "${1:-}" in
       ditto "$swap/scripts" /tmp/nitfix/scripts
       for _ in $(seq 5); do open /Applications/Nitfix.app 2>/dev/null && break; sleep 1; done
       for _ in $(seq 40); do /Applications/Nitfix.app/Contents/MacOS/nitfixctl ping >/dev/null 2>&1 && exit 0; sleep 0.25; done
-      echo "nitfix did not answer" >&2; exit 1'
+      echo "nitfix did not answer" >&2; exit 1' _ "$lease"
     code=0
     tart exec "$lane" env PATH="/Applications/Nitfix.app/Contents/MacOS:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" OUT=/tmp/nitfix/out bash "/tmp/nitfix/${script#verification/}" "$@" || code=$?
     mkdir -p "$RUNS"
-    tart exec "$lane" ditto /tmp/nitfix/out "/Volumes/My Shared Files/exchange/out"
+    tart exec "$lane" ditto /tmp/nitfix/out "/Volumes/My Shared Files/exchange/$lease/out"
     ditto "$swap/out" "$RUNS"
     exit "$code"
     ;;
