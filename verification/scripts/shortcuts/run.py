@@ -1,5 +1,5 @@
 """Runs every Nitfix action from a real shortcut with `shortcuts run`. Arguments limit it to those slugs."""
-import json, os, plistlib, re, shutil, subprocess, sys, time
+import glob, json, os, plistlib, re, shutil, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "../system"))
@@ -58,6 +58,9 @@ def spec():
     for direction in ("Next", "Previous"):
         made[f"nf-switch-space-{direction.lower()}"] = [
             {"action": "SwitchSpace", "args": {"direction": pick(direction)}, "returns": False}]
+    for slug in ("toggle-passwords-window", "toggle-weather-window", "toggle-now-playing-window"):
+        once = {"action": CASES[slug][0], "args": {}, "returns": False}
+        made[f"nf-{slug}-twice"] = [once, {"action": "is.workflow.actions.delay", "args": {"WFDelayTime": 6}}, once]
     # Text a person or another action may give.
     made["nf-typed-id"] = [{"action": "SetAutoQuit", "args": {"change": " ON "}}]
     made["nf-typed-wrong"] = [{"action": "SetAutoQuit", "args": {"change": "Banana"}}]
@@ -122,7 +125,8 @@ class Run:
         if os.path.isfile(self.path):
             with open(self.path, "rb") as file: data = file.read()
             return data.decode(errors="replace").strip() if len(data) < 4000 else f"{len(data)} bytes"
-        return ",".join(sorted(os.listdir(self.path))) if os.path.isdir(self.path) else said
+        if os.path.isdir(self.path): return ",".join(sorted(os.listdir(self.path)))
+        return said or ",".join(map(os.path.basename, glob.glob(f"{self.path}*")))
 
 
 def go(case, name, given=None, seconds=25):
@@ -166,7 +170,12 @@ def same_file(one, other):
 
 
 os.makedirs(WORK, exist_ok=True)
-sh("killall", "SecurityAgent")  # A password prompt left by an earlier lease takes every key.
+# A password prompt left by an earlier lease takes every key.
+if subprocess.run(["pgrep", "-xq", "SecurityAgent"]).returncode == 0:
+    print("closing a password prompt")
+    sh("sudo", "killall", "-9", "SecurityAgent")
+    sh("sudo", "killall", "authd")
+    time.sleep(1.5)
 IDS = install()
 print(len(IDS), "shortcuts")
 
@@ -416,10 +425,19 @@ if any(map(wanted, ("pick-color", "capture-text", "capture-translate-text", "sca
         if not wanted(slug): return
         with Case(f"intent.{slug}") as case:
             case.step(f"shortcuts run nf-{slug}, then select on the screen")
-            run = Run(slug)
-            time.sleep(3)
-            act()
-            said = run.end(seconds)
+            for _ in range(2):
+                run = Run(slug)
+                time.sleep(3)
+                # The monthly reminder about screen recording covers the first capture.
+                if "AXButton|Allow|" in tree("UserNotificationCenter", 2):
+                    osa('tell application "System Events" to tell process "UserNotificationCenter" to click button "Allow" of window 1')
+                    run.process.kill()
+                    key("escape")
+                    time.sleep(2)
+                    continue
+                act()
+                said = run.end(seconds)
+                break
             case.check(f"returns what was selected: {said[:80]}", test(said), said)
 
     def sample():
@@ -451,24 +469,19 @@ if any(map(wanted, ("get-note-links", "copy-note-links"))):
         case.check(f"the clipboard has the link: {found[0] if found else 'no'}", bool(found))
 
 if any(map(wanted, ("get-mail-links", "copy-mail-links"))):
-    server = subprocess.Popen([sys.executable, os.path.join(HERE, "../mail/pop_server.py")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    mail = lambda script, timeout=30: osa(f'tell application "Mail"\n{script}\nend tell', timeout)
-    sh("open", "-a", "Mail")
-    time.sleep(6)
-    mail("""activate
-        make new pop account with properties {name:"Nitfix probe", user name:"probe", password:"probe", server name:"127.0.0.1", port:11110, uses ssl:false, full name:"Probe", email addresses:{"probe@example.com"}}
-        delay 2
-        check for new mail""", 40)
-    print("mail arrived", bool(until(lambda: "Nitfix other" in mail("subject of every message of inbox"), 40)))
-    mail("if (count message viewers) is 0 then make new message viewer\nset selected mailboxes of message viewer 1 to {inbox}\nactivate")
-    time.sleep(2)
-    print("selected", mail("""set found to {}
-        repeat with one in (messages of inbox)
-            if subject of one is "Nitfix other" then set end of found to contents of one
-        end repeat
-        set selected messages of message viewer 1 to found
-        delay 1
-        count (get selection)"""))
+    import mail_account
+    helper = {"__name__": "helper"}
+    exec(open(f"{HERE}/../mail/copy-link.py").read().split("\n\nd.run_cases(")[0], helper)
+    mail_account.account()
+    if helper["OTHER"] not in helper["mail"]("subject of every message of inbox"): helper["deliver"]()
+    helper["mail"]("check for new mail")
+    until(lambda: helper["OTHER"] in helper["mail"]("subject of every message of inbox"), 60)
+    helper["mail"]("set selected mailboxes of message viewer 1 to {inbox}")
+    time.sleep(1)
+    if '"Turn Off"' in helper["d"].ui("dump", "com.apple.mail", check=False):
+        helper["d"].ui("press", "com.apple.mail", "Turn Off", "AXButton")
+        time.sleep(1)
+    helper["pick"](helper["OTHER"])
     shot("mail")
     link = "message://%3cnitfix-two@example.com%3e"
     if wanted("get-mail-links"):
@@ -479,9 +492,7 @@ if any(map(wanted, ("get-mail-links", "copy-mail-links"))):
             finishes(case, "copy-mail-links")
             # Other text on the clipboard is never printed.
             case.check(f"the clipboard has {link}", sh("pbpaste") == link)
-    mail('delete (every account whose name is "Nitfix probe")')
     sh("killall", "Mail")
-    server.kill()
 
 EXTRAS = "/System/Applications/{}.app/Contents/Library/LoginItems/{}.app"
 
@@ -492,7 +503,7 @@ def play():
     sh("open", "-a", "QuickTime Player", speech)
     until(lambda: front() == "com.apple.QuickTimePlayerX", 15)
     time.sleep(2)
-    key("space")
+    key("play")
     time.sleep(3)
 
 
@@ -509,12 +520,15 @@ for slug, (prepare, owner) in WINDOWS.items():
             time.sleep(4)
             opened = lambda: [row for row in windows() if row[0].startswith(owner) and row[2] in (25, 101) and row[6] >= 100]
             case.check("before: closed", not opened(), opened())
-            finishes(case, slug)
+            # One shortcut that runs the action twice, since the window can cover the question of a second run.
+            case.step(f"shortcuts run nf-{slug}-twice: the action, 6 seconds, the action again")
+            run = Run(f"{slug}-twice")
             case.check("the window opened", bool(until(opened, 6)), opened())
             time.sleep(1)
             case.shot()
-            finishes(case, slug)
-            case.check("a second run closes it", until(lambda: not opened(), 6), opened())
+            said = run.end()
+            case.check("finishes", said == "", said)
+            case.check("the second time closed it", until(lambda: not opened(), 6), opened())
         for name in ("QuickTime Player", "WeatherMenu", "PasswordsMenuBarExtra"): sh("killall", name)
 
 if wanted("cycle-audio-output"):

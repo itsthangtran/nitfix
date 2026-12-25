@@ -1,2 +1,2 @@
 #!/bin/bash
-exec python3 "$(dirname "$0")/run.py" "$@"
+exec "$(dirname "$0")/../lib/guest.sh" shortcuts/run.py "$@"
