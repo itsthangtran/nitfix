@@ -94,10 +94,36 @@ pub fn hide(pid: i32) -> Result<()> {
 /// Brings one window to the front and leaves the other windows of its app where they are.
 pub fn focus(pid: i32, id: u32) -> Result<()> {
     let window = find_window(pid, id)?;
-    window.perform("AXRaise")?;
-    // Not every window can be main.
-    let _ = window.set_flag("AXMain", true);
-    spaces::focus_window(pid, id)
+    let front = || apps::frontmost().map(|app| app.pid);
+    let before = front();
+    let raise = || {
+        window.perform("AXRaise")?;
+        // Not every window can be main.
+        let _ = window.set_flag("AXMain", true);
+        spaces::focus_window(pid, id)
+    };
+    raise()?;
+    settle(
+        || {
+            std::thread::sleep(Duration::from_millis(100));
+            let top = windows::on_screen().into_iter().find(|window| window.layer == 0).map(|window| window.id);
+            // Someone who went on to a third app keeps it.
+            top == Some(id) || ![Some(pid), before].contains(&front())
+        },
+        raise,
+    )
+}
+
+/// An app that is just coming forward can drop the request to raise its window, so it is asked again.
+fn settle(mut done: impl FnMut() -> bool, again: impl Fn() -> Result<()>) -> Result<()> {
+    const RETRIES: u32 = 4;
+    for _ in 0..RETRIES {
+        if done() {
+            return Ok(());
+        }
+        again()?;
+    }
+    Ok(())
 }
 
 /// Asks an app to quit, which may show its save dialogs. Finder never quits; its windows close.
@@ -219,5 +245,20 @@ mod tests {
         assert!(is_open(false, &[7], &[1], false), "on another Space");
         assert!(!is_open(false, &[1], &[1], false), "closed and kept");
         assert!(!is_open(false, &[], &[1], true), "a helper window");
+    }
+
+    #[test]
+    fn a_window_that_stays_behind_is_raised_again_until_it_is_in_front() {
+        let asked = std::cell::Cell::new(0);
+        let again = || {
+            asked.set(asked.get() + 1);
+            Ok(())
+        };
+        settle(|| true, again).expect("settled");
+        assert_eq!(asked.get(), 0, "no second request for a window in front");
+        settle(|| asked.get() == 2, again).expect("settled");
+        assert_eq!(asked.get(), 2);
+        settle(|| false, again).expect("gives up");
+        assert_eq!(asked.get(), 6);
     }
 }
