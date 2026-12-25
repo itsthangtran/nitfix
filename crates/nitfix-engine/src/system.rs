@@ -2,7 +2,7 @@
 
 use anyhow::Result;
 use nitfix_core::{Input, Permission, Signal, Verdict, settings::Hotkey};
-use nitfix_platform::{apps, defaults, hotkeys, permissions, signals, tap};
+use nitfix_platform::{apps, defaults, hotkeys, panels, permissions, signals, tap};
 use std::path::{Path, PathBuf};
 
 /// Stops its source when dropped.
@@ -17,6 +17,8 @@ pub(crate) trait System: Send {
     fn workspace(&self, sink: Box<dyn Fn(Signal) + Send + Sync>) -> Guard;
     fn pasteboard(&self, sink: Box<dyn Fn(Signal) + Send>) -> Result<Guard>;
     fn folder(&self, dir: &Path, sink: Box<dyn Fn(PathBuf) + Send>) -> Result<Guard>;
+    /// Tells the user that something they asked for did not work. Must not block.
+    fn show_failure(&self, title: &str, error: &anyhow::Error);
     /// Runs after every feature is disabled.
     fn finish(&self);
 }
@@ -50,6 +52,10 @@ impl System for Mac {
 
     fn folder(&self, dir: &Path, sink: Box<dyn Fn(PathBuf) + Send>) -> Result<Guard> {
         Ok(Box::new(signals::watch_folder(dir, sink)?))
+    }
+
+    fn show_failure(&self, title: &str, error: &anyhow::Error) {
+        panels::failure(title, error);
     }
 
     fn finish(&self) {

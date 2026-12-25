@@ -3,7 +3,7 @@
 //! Alerts are shown by the system for us, so a worker thread can wait for an answer while the
 //! main thread stays free.
 
-use crate::{log, main_thread, pasteboard};
+use crate::{log, main_thread, pasteboard, process::ScriptError};
 use anyhow::{Context, Result, anyhow, bail};
 use block2::RcBlock;
 use objc2::{
@@ -30,7 +30,7 @@ use objc2_foundation::{
 use std::{
     cell::RefCell,
     path::{Path, PathBuf},
-    sync::mpsc,
+    sync::{Mutex, PoisonError, mpsc},
     time::Duration,
 };
 
@@ -88,14 +88,55 @@ impl Dialog<'_> {
     }
 }
 
+/// Messages of alerts the user has not closed yet.
+static OPEN: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+struct Open(String);
+
+impl Open {
+    fn new(message: &str) -> Self {
+        OPEN.lock().unwrap_or_else(PoisonError::into_inner).push(message.to_owned());
+        Self(message.to_owned())
+    }
+}
+
+impl std::ops::Drop for Open {
+    fn drop(&mut self) {
+        let mut open = OPEN.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(at) = open.iter().position(|message| *message == self.0) {
+            open.swap_remove(at);
+        }
+    }
+}
+
+/// The one way to tell the user that something failed. Returns at once. Shows nothing when the
+/// user cancelled, or while an alert with the same message is open, such as one the feature
+/// already showed or one from a hotkey pressed again.
+pub fn failure(title: &str, error: &anyhow::Error) {
+    if let Some(message) = failure_text(error) {
+        alert(title, &message);
+    }
+}
+
+fn failure_text(error: &anyhow::Error) -> Option<String> {
+    if error.chain().any(|cause| cause.downcast_ref() == Some(&ScriptError::Cancelled)) {
+        return None;
+    }
+    let message = format!("{error:#}");
+    let shown = OPEN.lock().unwrap_or_else(PoisonError::into_inner).contains(&message);
+    (!shown).then_some(message)
+}
+
 /// Shows a message and returns at once.
 pub fn alert(title: &str, message: &str) {
+    let open = Open::new(message);
     let level = kCFUserNotificationPlainAlertLevel;
     match (Dialog { title, message, button: "OK", cancel: None, choices: &[], level }).show() {
         // The dialog closes when its object goes away, so a thread keeps it until the answer.
         Ok(dialog) => {
             let dialog = unsafe { main_thread::AssertSend::new(dialog) };
             let waiting = std::thread::Builder::new().name("nitfix-alert".into()).spawn(move || {
+                let _open = open;
                 let mut response = 0;
                 unsafe { dialog.get().receive_response(0.0, &mut response) };
             });
@@ -411,4 +452,21 @@ fn styled(sections: &[(String, Vec<String>)]) -> Retained<NSMutableAttributedStr
         }
     }
     all
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failures_the_user_already_knows_about_stay_quiet() {
+        let error = anyhow!("disk is full").context("Copying");
+        assert_eq!(failure_text(&error).as_deref(), Some("Copying: disk is full"));
+        let open = (Open::new("Copying: disk is full"), Open::new("Copying: disk is full"));
+        drop(open.0);
+        assert_eq!(failure_text(&error), None);
+        drop(open.1);
+        assert!(failure_text(&error).is_some());
+        assert_eq!(failure_text(&anyhow::Error::from(ScriptError::Cancelled).context("Asking")), None);
+    }
 }

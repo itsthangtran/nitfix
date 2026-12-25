@@ -170,4 +170,9 @@ impl Host for EngineHost {
         let reply = Box::new(move |response| crate::runtime::log_error(id, &response));
         let _ = self.commands.send(Command::Request(Request::Run { id, invocation }, reply));
     }
+
+    fn set_enabled(&self, id: FeatureId, on: bool) {
+        let reply = Box::new(move |response| crate::runtime::log_error(id, &response));
+        let _ = self.commands.send(Command::Request(Request::Enable { id, on }, reply));
+    }
 }
