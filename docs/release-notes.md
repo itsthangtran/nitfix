@@ -10,6 +10,8 @@ We have now watched 000 features work in the running app. The other 00 are marke
 - **App in front:** Nitfix could be wrong about which app is in front, so toggling Finder or Terminal did nothing.
 - **Quit apps when the last window closes** works for apps that keep a closed window in memory.
 - **Restore minimized windows** leaves windows on other Spaces alone.
+- **Focus on scroll** brings the window to the front every time.
+- **Failed actions** that work in the background now show a message.
 - **Mute Quick Look** really mutes.
 - **Stop dragging text** no longer gets in the way of a Control-click, and no longer holds up TextEdit.
 - **Clear recent items** also empties the open menu.
