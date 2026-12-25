@@ -145,6 +145,17 @@ fn path_of(item: &Descriptor) -> Option<PathBuf> {
     item.coerceToDescriptorType(code(b"furl"))?.fileURLValue()?.to_file_path()
 }
 
+/// The folder or file a specifier points at. Finder answers some properties with another specifier
+/// even when an alias was asked for; its `URL` property then has the location.
+fn location(what: &Descriptor) -> Answer<Option<PathBuf>> {
+    let found = get(what, Some(b"alis"))?;
+    if let Some(path) = path_of(&found) {
+        return Ok(Some(path));
+    }
+    let url = get(&*property(b"pURL", what)?, None)?;
+    Ok(url.stringValue().and_then(|url| NSURL::URLWithString(&url)).and_then(|url| url.to_file_path()))
+}
+
 fn alias(path: &Path) -> Answer<Retained<Descriptor>> {
     let url = NSURL::from_file_path(path).ok_or_else(|| failed(format!("{} is not a valid path", path.display())))?;
     let url = Descriptor::descriptorWithFileURL(&url);
@@ -169,8 +180,8 @@ pub fn front_window() -> Answer<Option<Window>> {
     autoreleasepool(|_| {
         let window = window_at(1)?;
         let id = get(&*property(b"ID  ", &window)?, None)?.int32Value();
-        let folder = match get(&*property(b"fvtg", &window)?, Some(b"alis")) {
-            Ok(target) => path_of(&target),
+        let folder = match location(&*property(b"fvtg", &window)?) {
+            Ok(folder) => folder,
             Err(ScriptError::Failed { .. }) => None,
             Err(problem) => return Err(problem),
         };
@@ -239,8 +250,8 @@ pub fn selection() -> Answer<Vec<PathBuf>> {
 /// The folder where a new folder would appear: the front window, or the desktop.
 pub fn insertion_folder() -> Answer<PathBuf> {
     autoreleasepool(|_| {
-        let place = get(&*property(b"pins", &Descriptor::nullDescriptor())?, Some(b"alis"))?;
-        path_of(&place).ok_or_else(|| failed("Finder has no open folder"))
+        location(&*property(b"pins", &Descriptor::nullDescriptor())?)?
+            .ok_or_else(|| failed("Finder has no open folder"))
     })
 }
 
