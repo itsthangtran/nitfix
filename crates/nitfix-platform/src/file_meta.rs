@@ -22,7 +22,10 @@ use objc2_foundation::{
 use std::{
     ffi::{CString, c_int, c_void},
     fs, io,
-    os::{macos::fs::MetadataExt, unix::ffi::OsStrExt},
+    os::{
+        macos::fs::MetadataExt,
+        unix::{ffi::OsStrExt, fs::PermissionsExt},
+    },
     path::{Path, PathBuf},
     ptr,
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -201,6 +204,53 @@ pub fn is_locked(metadata: &fs::Metadata) -> bool {
 /// Hidden by flag, unlike names that start with a dot.
 pub fn is_flagged_hidden(metadata: &fs::Metadata) -> bool {
     metadata.st_flags() & libc::UF_HIDDEN != 0
+}
+
+/// Unlocks an item and everything inside it. Links are not followed.
+pub fn unlock_all(path: &Path) -> Result<()> {
+    set_locked(path, false)?;
+    if fs::symlink_metadata(path)?.is_dir() {
+        for entry in fs::read_dir(path)? {
+            unlock_all(&entry?.path())?;
+        }
+    }
+    Ok(())
+}
+
+/// Deletes a copy this app made, even when it is locked or read-only like its original. Missing is
+/// a success. Never for an item of the user.
+pub fn discard(path: &Path) -> Result<()> {
+    let metadata = match fs::symlink_metadata(path) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        metadata => metadata?,
+    };
+    set_locked(path, false)?;
+    if !metadata.is_dir() {
+        return Ok(fs::remove_file(path)?);
+    }
+    let mode = metadata.permissions().mode();
+    if mode & 0o700 != 0o700 {
+        fs::set_permissions(path, fs::Permissions::from_mode(mode | 0o700))?;
+    }
+    for entry in fs::read_dir(path)? {
+        discard(&entry?.path())?;
+    }
+    Ok(fs::remove_dir(path)?)
+}
+
+/// Gives a finished copy its name with `rename`. A locked item cannot be renamed, so the lock is
+/// taken off for that moment. Locks deeper inside do not matter for a rename.
+pub fn rename_copy(copy: &Path, rename: impl FnOnce() -> Result<PathBuf>) -> Result<PathBuf> {
+    if !is_locked(&fs::symlink_metadata(copy)?) {
+        return rename();
+    }
+    set_locked(copy, false)?;
+    let named = rename()?;
+    if let Err(error) = set_locked(&named, true) {
+        discard(&named)?;
+        return Err(error);
+    }
+    Ok(named)
 }
 
 /// The Locked box of Get Info.
