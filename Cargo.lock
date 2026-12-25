@@ -1596,7 +1596,6 @@ dependencies = [
  "nitfix-core",
  "serde",
  "serde_json",
- "toml",
 ]
 
 [[package]]

@@ -46,7 +46,7 @@ pub struct Archive;
 const ARCHIVE: FeatureId = FeatureId::ArchiveDownloads;
 const FIRST_CHECK: Duration = Duration::from_secs(5);
 const NEXT_CHECK: Duration = Duration::from_secs(3600);
-const IGNORE_TAGS: [&str; 2] = ["Nitfix Ignore", "Supercharge Ignore"];
+const IGNORE_TAG: &str = "Nitfix Ignore";
 
 struct ArchivePlan {
     from: PathBuf,
@@ -84,7 +84,7 @@ impl ArchivePlan {
 }
 
 fn is_ignored(tags: &[String]) -> bool {
-    tags.iter().any(|tag| IGNORE_TAGS.iter().any(|ignore| tag.eq_ignore_ascii_case(ignore)))
+    tags.iter().any(|tag| tag.eq_ignore_ascii_case(IGNORE_TAG))
 }
 
 /// One pass at a time, since a pass can take longer than the time to the next.
@@ -364,7 +364,7 @@ mod tests {
 
     #[test]
     fn tagged_items_stay() {
-        assert!(is_ignored(&["Red".into(), "supercharge ignore".into()]));
+        assert!(is_ignored(&["Red".into(), "nitfix ignore".into()]));
         assert!(!is_ignored(&["Ignore".into()]));
     }
 

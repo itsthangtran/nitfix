@@ -65,14 +65,8 @@ fn folder_inside_run(task: &Task) -> Result<Output> {
     Ok(made(vec![path]))
 }
 
-/// `Documents/Nitfix/Templates`, or the folder Supercharge used when only that one exists.
 fn templates(options: &Value) -> PathBuf {
-    if let Some(folder) = text(options, "folder") {
-        return folder.into();
-    }
-    let documents = paths::home().join("Documents");
-    let (own, other) = (documents.join("Nitfix/Templates"), documents.join("Supercharge/Templates"));
-    if !own.is_dir() && other.is_dir() { other } else { own }
+    text(options, "folder").map_or_else(|| paths::home().join("Documents/Nitfix/Templates"), Into::into)
 }
 
 fn template_menu(look: &Look) -> Vec<MenuEntry> {
