@@ -290,6 +290,7 @@ if wanted("hidden-accent-colors"):
 
 if wanted("notes-copy-link"):
     with Case("notes-copy-link") as case, Hotkey(case) as hotkey:
+        if os.environ.get("WITHOUT_ACCESSIBILITY"): case.step("deny Nitfix Accessibility and start it again")
         said = osa('tell application "Notes"\nactivate\nset n to make new note with properties {body:"<h1>Nitfix probe</h1>text"}\n'
                    "show n\nend tell", 40)
         time.sleep(4)
