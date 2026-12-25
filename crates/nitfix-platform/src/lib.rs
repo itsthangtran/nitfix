@@ -8,6 +8,7 @@ pub mod ax;
 mod cf;
 pub mod defaults;
 pub mod finder;
+pub mod finder_events;
 pub mod hotkeys;
 pub mod log;
 pub mod main_thread;
