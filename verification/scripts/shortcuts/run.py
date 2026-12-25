@@ -1,0 +1,441 @@
+"""Runs every Nitfix action from a real shortcut with `shortcuts run`. Arguments limit it to those slugs."""
+import json, os, plistlib, re, shutil, subprocess, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "../system"))
+from guest import *
+
+WORK = "/tmp/nitfix/work"
+REGISTER = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+
+
+def app(bundle, name): return {"identifier": bundle, "title": {"key": name}, "subtitle": {"key": bundle}}
+
+
+# slug: (intent, arguments, whether it returns something)
+CASES = {
+    "pick-color": ("PickColor", {}, True),
+    "rename-files-with-ai": ("RenameFilesWithAI", {"files": "input"}, True),
+    "scan-code-interactive": ("ScanCodeInteractive", {}, True),
+    "capture-text": ("CaptureText", {}, True),
+    "capture-translate-text": ("CaptureTranslateText", {}, True),
+    "get-mail-links": ("GetMailLinks", {}, True), "copy-mail-links": ("CopyMailLinks", {}, False),
+    "get-note-links": ("GetNoteLinks", {}, True), "copy-note-links": ("CopyNoteLinks", {}, False),
+    "start-cleaning-mode": ("StartCleaningMode", {}, False), "start-cat-mode": ("StartCatMode", {}, False),
+    "export-app-settings": ("ExportAppSettings", {"apps": [app("com.apple.TextEdit", "TextEdit")]}, True),
+    "get-auto-quit": ("GetAutoQuit", {}, True), "get-dock-edge-activation": ("GetDockEdgeActivation", {}, True),
+    "get-keep-awake": ("GetKeepAwake", {}, True), "get-sound-mute": ("GetSoundMute", {}, True),
+    "get-mic-mute": ("GetMicMute", {}, True), "get-media-keys-target": ("GetMediaKeysTarget", {}, True),
+    "toggle-finder": ("ToggleFinder", {}, False), "toggle-terminal": ("ToggleTerminal", {}, False),
+    "toggle-passwords-window": ("TogglePasswordsWindow", {}, False),
+    "toggle-weather-window": ("ToggleWeatherWindow", {}, False),
+    "toggle-now-playing-window": ("ToggleNowPlayingWindow", {}, False),
+    "show-poof-animation": ("ShowPoofAnimation", {}, False), "isolate-window": ("IsolateWindow", {}, False),
+    "get-latest-screenshots": ("GetLatestScreenshots", {"count": 1}, True),
+    "cycle-audio-output": ("CycleAudioOutput", {}, True), "cycle-audio-input": ("CycleAudioInput", {}, True),
+    "set-default-browser": ("SetDefaultBrowser", {"browser": app("test.browser", "Testbrowser")}, False),
+    "set-folder-color": ("SetFolderColor", {"folders": "input", "color": "#FF8800"}, False),
+    "toggle-hidden-files": ("ToggleHiddenFiles", {}, False),
+}
+# Two-state actions: on, off and toggle, each its own shortcut.
+STATES = {"set-auto-quit": "SetAutoQuit", "set-dock-edge-activation": "SetDockEdgeActivation",
+          "set-keep-awake": "SetKeepAwake", "set-sound-mute": "SetSoundMute", "set-mic-mute": "SetMicMute",
+          "toggle-hot-corners": "ToggleHotCorners", "set-grayscale": "SetGrayscale"}
+
+
+def spec():
+    made = {f"nf-{slug}": [{"action": action, "args": args, "returns": returns}]
+            for slug, (action, args, returns) in CASES.items()}
+    for slug, action in STATES.items():
+        for change in ("on", "off", "toggle"):
+            made[f"nf-{slug}-{change}"] = [{"action": action, "args": {"change": change}}]
+    for slug, action in {"set-function-keys": "SetFunctionKeys", "set-ios-notifications": "SetIOSNotifications"}.items():
+        for name, value in (("on", True), ("off", False)):
+            made[f"nf-{slug}-{name}"] = [{"action": action, "args": {"enabled": value}, "returns": False}]
+    for target in ("music", "podcasts", "system"):
+        made[f"nf-set-media-keys-target-{target}"] = [
+            {"action": "SetMediaKeysTarget", "args": {"target": target}, "returns": False}]
+    for direction in ("next", "previous"):
+        made[f"nf-switch-space-{direction}"] = [
+            {"action": "SwitchSpace", "args": {"direction": direction}, "returns": False}]
+    return made
+
+
+def install():
+    for name in ("Shortcuts", "siriactionsd", "BackgroundShortcutRunner"): sh("killall", "-9", name)
+    time.sleep(1)
+    with open("/tmp/nitfix/spec.json", "w") as file: json.dump(spec(), file)
+    print(sh("python3", f"{HERE}/make.py", "/tmp/nitfix/spec.json"))
+    sh("killall", "siriactionsd")
+    time.sleep(1)
+
+
+class Run:
+    """A running shortcut."""
+    def __init__(self, name, given=None):
+        self.name, self.path = name, f"{WORK}/out-{name}"
+        shutil.rmtree(self.path, ignore_errors=True)
+        if os.path.exists(self.path): os.remove(self.path)
+        command = ["shortcuts", "run", f"nf-{name}", "--output-path", self.path]
+        if given: command += ["--input-path", given]
+        self.process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+    def end(self, seconds=25):
+        try:
+            said = self.process.communicate(timeout=seconds)[0].strip()
+        except subprocess.TimeoutExpired:
+            shot(f"hung-{self.name}")
+            self.process.kill()
+            return "HUNG"
+        if self.process.returncode: return f"ERROR {said}"
+        if os.path.isfile(self.path):
+            with open(self.path, "rb") as file: data = file.read()
+            return data.decode(errors="replace").strip() if len(data) < 4000 else f"{len(data)} bytes"
+        return ",".join(sorted(os.listdir(self.path))) if os.path.isdir(self.path) else said
+
+
+def go(case, name, given=None, seconds=25):
+    case.step(f"shortcuts run nf-{name}" + (f" --input-path {given}" if given else ""))
+    return Run(name, given).end(seconds)
+
+
+def finishes(case, name, given=None, seconds=25):
+    said = go(case, name, given, seconds)
+    return case.check(f"{name} finishes", said == "", said)
+
+
+def two_state(slug, read):
+    """The getter and the setter of one state, checked against what Nitfix or macOS says."""
+    get, change = f"get-{slug}", f"set-{slug}"
+    if wanted(change):
+        with Case(f"intent.{change}") as case:
+            before = read()
+            for name, now in (("on", True), ("off", False), ("toggle", True), ("toggle", False)):
+                said = go(case, f"{change}-{name}")
+                case.equal(f"{name} returns", said, "Yes" if now else "No")
+                case.check(f"{name} leaves it {'on' if now else 'off'}", until(lambda: read() == now, 4), read())
+            if before: Run(f"{change}-on").end()
+    if get in CASES and wanted(get):
+        with Case(f"intent.{get}") as case:
+            for name, now in (("on", True), ("off", False)):
+                Run(f"{change}-{name}").end()
+                case.equal(f"returns with the state {name}", go(case, get), "Yes" if now else "No")
+
+
+def nitfix_on(slug): return lambda: state(slug) == "on"
+def same_file(one, other):
+    if not (os.path.isfile(one) and os.path.isfile(other)): return False
+    with open(one, "rb") as a, open(other, "rb") as b: return a.read() == b.read()
+
+
+os.makedirs(WORK, exist_ok=True)
+install()
+print("warm-up:", Run("get-keep-awake").end(60))
+
+two_state("keep-awake", lambda: "nitfix" in sh("pmset", "-g", "assertions").lower() and state("keep-awake") == "on")
+two_state("auto-quit", nitfix_on("auto-quit-apps"))
+two_state("dock-edge-activation", lambda: state("dock-block-edge-reveal") == "off")
+two_state("sound-mute", lambda: osa("output muted of (get volume settings)") == "true")
+two_state("mic-mute", nitfix_on("toggle-mic-mute"))
+two_state("grayscale", lambda: default("com.apple.universalaccess", "grayscale") == "1")
+
+if wanted("toggle-hot-corners"):
+    sh("defaults", "write", "com.apple.dock", "wvous-br-corner", "-int", "14")
+    sh("killall", "Dock")
+    time.sleep(3)
+    corner = lambda: default("com.apple.dock", "wvous-br-corner")
+    with Case("intent.toggle-hot-corners") as case:
+        for name, value, said in (("off", "1", "No"), ("on", "14", "Yes"), ("toggle", "1", "No"), ("toggle", "14", "Yes")):
+            case.equal(f"{name} returns", go(case, f"toggle-hot-corners-{name}"), said)
+            case.check(f"the corner after {name} is {value}", until(lambda: corner() == value, 4), corner())
+            time.sleep(1.5)
+    sh("defaults", "delete", "com.apple.dock", "wvous-br-corner")
+    sh("killall", "Dock")
+    time.sleep(2)
+
+if wanted("set-function-keys"):
+    with Case("intent.set-function-keys") as case:
+        for name, value in (("on", "1"), ("off", "0")):
+            finishes(case, f"set-function-keys-{name}")
+            case.equal(f"the setting after {name}", default("-g", "com.apple.keyboard.fnState"), value)
+
+if wanted("set-media-keys-target") or wanted("get-media-keys-target"):
+    with Case("intent.set-media-keys-target") as case, Case("intent.get-media-keys-target") as read:
+        for target, title in (("music", "Music"), ("podcasts", "Podcasts"), ("system", "System default")):
+            finishes(case, f"set-media-keys-target-{target}")
+            now = state("media-keys-target")
+            case.check(f"Nitfix switched to {target}", now == ("off" if target == "system" else "on"), now)
+            read.equal(f"returns after {target}", go(read, "get-media-keys-target"), title)
+
+for slug, bundle in (("toggle-finder", "com.apple.finder"), ("toggle-terminal", "com.apple.Terminal")):
+    if wanted(slug):
+        with Case(f"intent.{slug}") as case:
+            osa('tell application "TextEdit" to activate')
+            time.sleep(1)
+            finishes(case, slug)
+            case.check(f"{bundle} is in front", until(lambda: front() == bundle, 8), front())
+            time.sleep(1)
+            finishes(case, slug)
+            case.check("a second run hides it", until(lambda: front() != bundle, 6), front())
+
+if wanted("isolate-window"):
+    with Case("intent.isolate-window") as case:
+        osa('tell application "Finder"\nactivate\nmake new Finder window\nend tell')
+        osa('tell application "TextEdit"\nactivate\nclose every document saving no\nmake new document\nmake new document\nend tell')
+        time.sleep(1.5)
+        small = lambda: osa('tell application "TextEdit" to count (windows whose miniaturized is true)')
+        shown = lambda: osa('tell application "System Events" to get visible of process "Finder"')
+        case.check("before: Finder shows and no window is minimized", (small(), shown()) == ("0", "true"), (small(), shown()))
+        finishes(case, "isolate-window")
+        case.check("one of two TextEdit windows is minimized", until(lambda: small() == "1", 5), small())
+        case.equal("Finder is visible", shown(), "false")
+        case.shot()
+        osa('tell application "TextEdit"\nset miniaturized of every window to false\nclose every document saving no\nend tell')
+
+if wanted("switch-space"):
+    with Case("intent.switch-space") as case:
+        sh("open", "-a", "Mission Control")
+        time.sleep(2)
+        mouse(5, 500, 5)
+        time.sleep(1)
+        dock = tree("Dock", 7)
+        row = next((line for line in dock.splitlines() if "AXButton" in line and "add" in line.lower()), "")
+        spot = [float(number) for number in re.findall(r"-?[\d.]+", "|".join(row.split("|")[-2:]))]
+        if case.check("Mission Control offers a new Space", len(spot) == 4, dock[-1500:]):
+            click(spot[0] + spot[2] / 2, spot[1] + spot[3] / 2)
+        time.sleep(1)
+        key("escape")
+        time.sleep(2)
+        first = space()
+        finishes(case, "switch-space-next")
+        case.check("next changes the Space", until(lambda: space() != first, 4), (first, space()))
+        finishes(case, "switch-space-previous")
+        case.check("previous brings the first Space back", until(lambda: space() == first, 4), (first, space()))
+
+if wanted("toggle-hidden-files"):
+    with Case("intent.toggle-hidden-files") as case:
+        folder = f"{WORK}/hidden"
+        os.makedirs(folder, exist_ok=True)
+        for name in (".secret", "plain"): open(f"{folder}/{name}", "w").close()
+        osa(f'tell application "Finder"\nactivate\nopen (POSIX file "{folder}" as alias)\nend tell')
+        time.sleep(1.5)
+        listed = lambda: ".secret" in tree("Finder", 8)
+        case.check("before: the hidden file is not in the window", not listed())
+        finishes(case, "toggle-hidden-files")
+        case.check("the hidden file is in the window", until(listed, 6))
+        case.shot()
+        finishes(case, "toggle-hidden-files")
+        case.check("a second run hides it again", until(lambda: not listed(), 6))
+
+if wanted("set-folder-color"):
+    with Case("intent.set-folder-color") as case:
+        folder = f"{WORK}/colored"
+        shutil.rmtree(folder, ignore_errors=True)
+        os.makedirs(folder)
+        finishes(case, "set-folder-color", folder)
+        case.check("the folder has an icon file", until(lambda: os.path.exists(f"{folder}/Icon\r"), 5), os.listdir(folder))
+        osa(f'tell application "Finder"\nactivate\nset w to make new Finder window to (POSIX file "{WORK}" as alias)\n'
+            "set current view of w to icon view\nend tell")
+        time.sleep(2)
+        case.shot()
+
+if wanted("export-app-settings"):
+    with Case("intent.export-app-settings") as case:
+        sh("defaults", "write", "com.apple.TextEdit", "NitfixProbe", "7")
+        downloads = os.path.expanduser("~/Downloads")
+        before = set(os.listdir(downloads))
+        said = go(case, "export-app-settings")
+        made = [name for name in set(os.listdir(downloads)) - before if name.endswith(".app-settings")]
+        if case.check("one file is in Downloads", len(made) == 1, (said, made)):
+            path = f"{downloads}/{made[0]}"
+            with open(path, "rb") as file: case.check("it holds TextEdit's settings", b"NitfixProbe" in file.read())
+            case.check("the shortcut received that file", same_file(f"{WORK}/out-export-app-settings", path), said)
+            os.remove(path)
+        sh("defaults", "delete", "com.apple.TextEdit", "NitfixProbe")
+
+if wanted("get-latest-screenshots"):
+    with Case("intent.get-latest-screenshots") as case:
+        desktop = os.path.expanduser("~/Desktop")
+        before = set(os.listdir(desktop))
+        key("3", "cmd", "shift")
+        case.step("press Shift-Command-3")
+        fresh = lambda: [n for n in set(os.listdir(desktop)) - before if n.endswith(".png") and not n.startswith(".")]
+        made = until(fresh, 12)
+        if case.check("macOS saved a screenshot", bool(made)):
+            time.sleep(1)
+            said = go(case, "get-latest-screenshots")
+            path = f"{desktop}/{made[0]}"
+            case.check("the shortcut received that picture", same_file(f"{WORK}/out-get-latest-screenshots", path), said)
+            os.remove(path)
+
+if wanted("set-default-browser"):
+    with Case("intent.set-default-browser") as case:
+        home, made = "/Applications/Testbrowser.app", "/tmp/nitfix/Testbrowser.app"
+        sh("sudo", "rm", "-rf", home)
+        print(sh("osacompile", "-o", made, "-e", "on open location x", "-e", "end open location"))
+        with open(f"{made}/Contents/Info.plist", "rb") as file: info = plistlib.load(file)
+        info.update({
+            "CFBundleIdentifier": "test.browser", "CFBundleName": "Testbrowser",
+            "CFBundleURLTypes": [{"CFBundleURLName": "Web", "CFBundleURLSchemes": ["http", "https"]}],
+            "CFBundleDocumentTypes": [{"CFBundleTypeName": "HTML", "CFBundleTypeRole": "Viewer",
+                                       "LSItemContentTypes": ["public.html", "public.xhtml"]}]})
+        with open(f"{made}/Contents/Info.plist", "wb") as file: plistlib.dump(info, file)
+        sh("codesign", "--force", "--sign", "-", made)
+        sh("sudo", "ditto", made, home)
+        sh(REGISTER, "-f", home)
+        time.sleep(2)
+        now = lambda: ctl("run", "default-browser")
+        case.check("before: Safari", "safari" in now().lower(), now())
+        finishes(case, "set-default-browser")
+        case.check("the default browser is test.browser", until(lambda: now() == "test.browser", 12), now())
+        case.shot()
+        ctl("run", "default-browser", "--args", '{"bundle":"com.apple.Safari"}')
+        until(lambda: "safari" in now().lower(), 12)
+        sh("sudo", "rm", "-rf", home)
+
+if wanted("show-poof-animation"):
+    with Case("intent.show-poof-animation") as case:
+        mouse(5, 500, 400)
+        was, seen = state("close-poof"), []
+        case.step("shortcuts run nf-show-poof-animation with the pointer at 500, 400")
+        run = Run("show-poof-animation")
+        end = time.time() + 20
+        while run.process.poll() is None and time.time() < end:
+            found = [row for row in windows() if "nitfix" in row[0].lower()]
+            if found and not seen: case.shot()
+            seen += found
+        said = run.end()
+        case.check("finishes", said == "", said)
+        over = any(row[3] <= 500 <= row[3] + row[5] and row[4] <= 400 <= row[4] + row[6] for row in seen)
+        case.check("a Nitfix window appeared around the pointer", over, seen[:5])
+        case.equal("the feature's own switch afterwards", state("close-poof"), was)
+
+for slug in ("start-cat-mode", "start-cleaning-mode"):
+    if wanted(slug):
+        feature = slug.removeprefix("start-")
+        with Case(f"intent.{slug}") as case:
+            osa('tell application "TextEdit"\nactivate\nclose every document saving no\nmake new document\nend tell')
+            time.sleep(1)
+            text = lambda: osa('tell application "TextEdit" to get text of document 1')
+            key("a")
+            time.sleep(0.5)
+            case.check("before: a key types", text() == "a", text())
+            finishes(case, slug)
+            case.check("the mode is on", until(lambda: state(feature) == "on", 5), state(feature))
+            key("a")
+            time.sleep(0.6)
+            case.check("a key does nothing now", text() == "a", text())
+            case.shot()
+            state(feature, "off")
+            time.sleep(0.6)
+            key("a")
+            time.sleep(0.5)
+            case.check("after the end keys type again", text() == "aa", text())
+            osa('tell application "TextEdit" to close every document saving no')
+
+BOARD = """ObjC.import('Cocoa'); ObjC.import('CoreImage');
+const f = $.CIFilter.filterWithName('CIQRCodeGenerator');
+f.setValueForKey($('https://example.com/nitfix').dataUsingEncoding(4), 'inputMessage');
+f.setValueForKey('M', 'inputCorrectionLevel');
+const image = $.NSImage.alloc.initWithSize({width: 900, height: 700}); image.lockFocus;
+$.NSColor.colorWithSRGBRedGreenBlueAlpha(1, 1, 1, 1).set;
+$.NSRectFill({origin: {x: 0, y: 0}, size: {width: 900, height: 700}});
+$.NSColor.colorWithSRGBRedGreenBlueAlpha(0.2, 0.4, 0.6, 1).set;
+$.NSRectFill({origin: {x: 0, y: 0}, size: {width: 450, height: 350}});
+$('Bonjour tout le monde').drawAtPointWithAttributes({x: 60, y: 560}, $({NSFont: $.NSFont.systemFontOfSize(56)}));
+const rep = $.NSCIImageRep.imageRepWithCIImage(f.outputImage); $.NSGraphicsContext.currentContext.imageInterpolation = 1;
+rep.drawInRect({origin: {x: 520, y: 40}, size: {width: 300, height: 300}}); image.unlockFocus;
+$.NSBitmapImageRep.imageRepWithData(image.TIFFRepresentation).representationUsingTypeProperties(4, $())
+  .writeToFileAtomically('PATH', true)"""
+
+if any(map(wanted, ("pick-color", "capture-text", "capture-translate-text", "scan-code-interactive"))):
+    print("board:", jxa(BOARD.replace("PATH", f"{WORK}/board.png")))
+    sh("open", "-a", "Preview", f"{WORK}/board.png")
+    time.sleep(3)
+    osa('tell application "Preview" to set bounds of window 1 to {40, 60, 980, 800}')
+    time.sleep(1)
+    frame = next((row for row in windows("Preview") if row[5] > 300), None)
+    shot("board")
+    print("Preview window", frame)
+    x, y, w, h = frame[3:] if frame else (40, 60, 940, 740)
+    top, tall = y + 60, h - 60
+
+    def interactive(slug, act, test, seconds=25):
+        if not wanted(slug): return
+        with Case(f"intent.{slug}") as case:
+            case.step(f"shortcuts run nf-{slug}, then select on the screen")
+            run = Run(slug)
+            time.sleep(3)
+            act()
+            said = run.end(seconds)
+            case.check(f"returns what was selected: {said[:80]}", test(said), said)
+
+    def sample():
+        mouse(5, x + w * 0.2, top + tall * 0.7)
+        time.sleep(0.5)
+        click(x + w * 0.2, top + tall * 0.7)
+
+    line = lambda: drag(x + 10, top + 5, x + w - 20, top + tall * 0.45)
+    code = lambda: drag(x + w * 0.53, top + tall * 0.45, x + w - 15, top + tall - 10)
+    interactive("pick-color", sample, lambda said: bool(re.fullmatch(r"#3[0-9A-F]6[0-9A-F]9[0-9A-F]", said)))
+    interactive("capture-text", line, lambda said: "Bonjour tout le monde" in said)
+    interactive("scan-code-interactive", code, lambda said: said == "https://example.com/nitfix")
+    interactive("capture-translate-text", line, lambda said: "hello" in said.lower(), 90)
+    sh("killall", "Preview")
+
+if any(map(wanted, ("get-note-links", "copy-note-links"))):
+    osa('tell application "Notes"\nactivate\nset n to make new note with properties {body:"<h1>Nitfix probe</h1>text"}\n'
+        "show n\nend tell", 40)
+    time.sleep(4)
+    shot("notes")
+    with Case("intent.get-note-links") as case:
+        said = go(case, "get-note-links")
+        case.check(f"returns one link: {said[:90]}", said.startswith(("applenotes:", "notes:")) and "\n" not in said, said)
+    with Case("intent.copy-note-links") as case:
+        sh("pbcopy", stdin="before")
+        finishes(case, "copy-note-links")
+        case.check(f"the clipboard has the link: {sh('pbpaste')[:90]}", sh("pbpaste").startswith(("applenotes:", "notes:")))
+
+if any(map(wanted, ("get-mail-links", "copy-mail-links"))):
+    osa('tell application "Mail" to activate')
+    time.sleep(5)
+    shot("mail")
+    for slug in ("get-mail-links", "copy-mail-links"):
+        with Case(f"intent.{slug}") as case:
+            said = go(case, slug)
+            case.check("returns a message link", said.startswith("message:"), said)
+    sh("killall", "Mail")
+
+for slug in ("toggle-passwords-window", "toggle-weather-window", "toggle-now-playing-window"):
+    if wanted(slug):
+        with Case(f"intent.{slug}") as case:
+            large = lambda: {tuple(row) for row in windows() if row[5] > 150 and row[6] > 100}
+            before = large()
+            finishes(case, slug)
+            time.sleep(2)
+            case.shot()
+            fresh = large() - before
+            case.check("a window opened", bool(fresh), sorted(before, key=str)[:6])
+            finishes(case, slug)
+            time.sleep(2)
+            case.check("a second run closes it", not large() & fresh, fresh)
+
+for slug in ("cycle-audio-output", "cycle-audio-input", "rename-files-with-ai"):
+    if wanted(slug):
+        with Case(f"intent.{slug}") as case:
+            given = None
+            if slug.startswith("rename"):
+                given = f"{WORK}/rename.png"
+                sh("screencapture", "-x", given)
+            said = go(case, slug, given)
+            case.check(f"returns a result: {said[:80]}", bool(said) and not said.startswith(("ERROR", "HUNG")), said)
+
+if wanted("set-ios-notifications"):
+    with Case("intent.set-ios-notifications") as case:
+        finishes(case, "set-ios-notifications-on", seconds=30)
+        time.sleep(6)
+        case.shot()
+        sh("killall", "System Settings")
+
+print("alerts:", tree("UserNotificationCenter", 3)[:500])
+finish("shortcuts")
