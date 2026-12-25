@@ -62,7 +62,4 @@ front() { osascript -e 'tell application "System Events" to get bundle identifie
 focus() { osascript -e 'tell application "System Events" to tell process "Finder" to get value of attribute "AXRole" of (value of attribute "AXFocusedUIElement")' 2>&1; }
 files() { ls "$1" | tr '\n' ',' | sed 's/,$//'; }
 finish() { finder 'close every Finder window' >/dev/null; rm -rf "$W"; exit "$FAILED"; }
-# The guest keeps a stale answer about the replaced app until tccd and the app restart.
-sudo killall tccd 2>/dev/null; pkill -x nitfix; sleep 1; open /Applications/Nitfix.app
-for _ in $(seq 40); do nitfixctl ping >/dev/null 2>&1 && break; sleep 0.25; done
-sleep 1; nitfixctl permissions | head -3
+nitfixctl permissions | head -3
