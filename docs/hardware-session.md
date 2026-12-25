@@ -184,7 +184,7 @@ Do this part first, while Nitfix has no permission. Do not allow Full Disk Acces
 ## 7. Apple Account and iPhone (5 minutes)
 
 - [ ] **Open Hide My Email settings**
-  - Set up: Quit System Settings.
+  - Set up: Allow Accessibility for Nitfix. Quit System Settings.
   - Do: Pick the action from the Nitfix menu.
   - Must happen: System Settings opens at Hide My Email.
 - [ ] **Open Private Relay settings**

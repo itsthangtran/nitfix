@@ -40,3 +40,8 @@ verification/scripts/system/evidence.py toggles verification/scripts/toggles/run
 ## Night Shift
 
 - On a Mac Studio, `nitfixctl run night-shift-toggle` turned Night Shift on and off, read by a separate program, and kept the schedule. The screen was locked, so nobody saw the color change and the menu was not used. The row stays unverified until someone picks it from the menu and sees the display change.
+
+## Hide My Email and Private Relay
+
+- Seen on a Mac signed in to iCloud (macOS 27.3): Apple's link for Hide My Email stops at the iCloud page. Nitfix has to press the button there, which needs Accessibility, so the catalog declares it. The press itself is not proven yet.
+- The link for Private Relay opens a sheet on its own. Its heading was not read, so the row stays unverified.
