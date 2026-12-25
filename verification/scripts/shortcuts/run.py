@@ -527,8 +527,9 @@ for slug, (prepare, owner) in WINDOWS.items():
             case.check("the window opened", bool(until(opened, 6)), opened())
             time.sleep(1)
             case.shot()
-            case.step(f"shortcuts run nf-{slug} again, allowed with Tab and Space")
-            run = Run(slug, by_keys=True)
+            # The open window of the first two covers the question, so Tab and Space answer it.
+            case.step(f"shortcuts run nf-{slug} again")
+            run = Run(slug, by_keys=owner != "MenuBarAgent")
             said = run.end()
             case.check("finishes", said == "", said)
             case.check("a second run closes it", until(lambda: not opened(), 6), opened())

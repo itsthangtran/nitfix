@@ -15,6 +15,11 @@ pub fn post(events: &[Synth]) {
     events.iter().flat_map(build).for_each(|event| send(&event));
 }
 
+/// Posts keys to one app, also while another one has the keyboard.
+pub fn post_to(pid: i32, events: &[Synth]) {
+    events.iter().flat_map(build).for_each(|event| CGEvent::post_to_pid(pid, Some(&event)));
+}
+
 /// Types text through the focused app, whatever the keyboard layout.
 pub fn text(text: &str) {
     let mut units = [0u16; 2];
