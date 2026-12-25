@@ -148,3 +148,8 @@ def wanted(slug): return len(sys.argv) < 2 or slug in sys.argv[1:]
 def finish(group):
     with open(f"{OUT}/results-{group}.json", "w") as file: json.dump(Case.results, file, indent=1)
     sys.exit(any(not result["passed"] for result in Case.results.values()))
+
+
+# The monthly screen recording reminder of this VM covers the middle of the screen.
+if "Allow" in tree("UserNotificationCenter", 2):
+    osa('tell application "System Events" to tell process "UserNotificationCenter" to click button "Allow" of window 1')

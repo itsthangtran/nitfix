@@ -50,8 +50,17 @@ flips("dark-mode-toggle", lambda: osa('tell application "System Events" to get d
 flips("menu-bar-autohide-toggle", lambda: osa('tell application "System Events" to get autohide menu bar of dock preferences') == "true", True, 3)
 # The keyboard driver's own value, and whether the window server draws without color.
 flips("function-keys-toggle", lambda: '"HIDFKeyMode" = 1' in sh("bash", "-c", "ioreg -l -w0 | grep -m1 -o '\"HIDFKeyMode\" = [0-9]' || ioreg -l -w0 | grep -m1 -o '\"HIDFKeyMode\"=[0-9]' | sed 's/=/ = /'"))
-CG.CGDisplayUsesForceToGray.restype = ctypes.c_bool
-flips("grayscale-toggle", lambda: bool(CG.CGDisplayUsesForceToGray()))
+MA = ctypes.CDLL("/System/Library/Frameworks/MediaAccessibility.framework/MediaAccessibility")
+
+
+def filtered():
+    """MediaAccessibility's view of the color filter, or the older grayscale switch of the window server."""
+    print("   gray:", MA.MADisplayFilterPrefGetCategoryEnabled(1), MA.MADisplayFilterPrefGetType(1), CG.CGDisplayUsesForceToGray(),
+          default("com.apple.universalaccess", "grayscale"), sh("defaults", "read", "com.apple.mediaaccessibility"), flush=True)
+    return bool(MA.MADisplayFilterPrefGetCategoryEnabled(1))
+
+
+flips("grayscale-toggle", filtered)
 flips("desktop-icons-toggle", lambda: not flag(MANAGER, "StandardHideDesktopIcons"), True, 2)
 flips("desktop-widgets-toggle", lambda: not flag(MANAGER, "StandardHideWidgets"), True, 2)
 flips("desktop-icons-widgets-toggle",
@@ -64,9 +73,12 @@ if wanted("hot-corners-toggle"):
 
     def works():
         """Pushes the pointer into the corner and looks for Mission Control."""
+        layers = lambda: sorted(row[2] for row in windows("Dock"))
+        still = layers()
         for x in (900, 1000, 1022, 1023): mouse(5, x, 767 if x > 1000 else 700)
         time.sleep(1.5)
-        up = any(row[0] == "Dock" and row[2] in (18, 20) and row[5] > 900 and row[6] > 700 for row in windows("Dock"))
+        up = layers() != still
+        print("   Dock layers", still, layers(), flush=True)
         if up:
             key("escape")
             time.sleep(1)
@@ -91,7 +103,7 @@ if wanted("block-text-drag"):
             osa('tell application "TextEdit"\nactivate\nset bounds of window 1 to {100, 100, 800, 400}\nend tell')
             top = next((row for row in windows("TextEdit") if row[5] > 300), None)
             if top is None: return "no window"
-            x, y = top[3] + 30, top[4] + 45
+            x, y = top[3] + 30, top[4] + 38
             click(x, y)
             sh("osascript", "-e", 'tell application "System Events" to key code 126 using command down')
             sh("osascript", "-e", 'tell application "System Events" to key code 124 using {option down, shift down}')
