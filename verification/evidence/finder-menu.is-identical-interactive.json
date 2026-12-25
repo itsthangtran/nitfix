@@ -1,0 +1,18 @@
+{
+  "commit": "b8be43d16b4bcf6459536bc2fbb34d928dea92bf",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.is-identical-interactive",
+    "right click a.txt, b.txt, c.txt in Finder and click Is Identical…",
+    "drag e.txt from Finder onto the window",
+    "right click a.txt, b.txt: no Is Identical… row",
+    "turned finder-menu.is-identical-interactive off first, so Finder's menu is back to normal"
+  ],
+  "observed": "the window showed 2 identical files and 1 unique; dropping a third copy from Finder made it 3; Clear emptied it",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}
