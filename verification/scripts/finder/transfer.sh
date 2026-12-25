@@ -20,7 +20,7 @@ osascript -e "tell application \"System Events\" to keystroke \"$W/sub\""; sleep
 is $s "Option+Shift+Command+M and the picker" "b.txt,deep yes" "$(files "$W/sub") $([ -e "$W/b.txt" ] && echo yes)"; key 53; off $s
 
 s=finder-sidebar-spacers
-nitfixctl run $s; sleep 1.5; shot spacer; nitfixctl run $s; sleep 1.5; echo "INFO $(folder) selected=[$(picked)]"
+nitfixctl run $s; sleep 1.5; shot spacer; nitfixctl run $s; sleep 1.5; is  "a second spacer is shown and selected" "Sidebar Spacers 1" "$(basename "$(folder)") $(finder "count (selection as alias list)")"; is  "spacers have invisible names" 0 "$(ls "$HOME/Library/Application Support/Nitfix/Sidebar Spacers" | LC_ALL=C grep -c "[!-~]")"
 
 s=fit-columns-now
 fresh; on $s; window "$W" "column view"
