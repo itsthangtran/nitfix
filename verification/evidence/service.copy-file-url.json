@@ -1,0 +1,16 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.copy-file-url",
+    "select a b.txt in Finder and click Finder > Services > Copy File URL",
+    "turn service.copy-file-url off: the service no longer does anything"
+  ],
+  "observed": "the clipboard held 'file:///Users/admin/Documents/verify/service.copy-file-url/a%20b.txt'",
+  "artifacts": [
+    "verification/scripts/services/finder-services.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}
