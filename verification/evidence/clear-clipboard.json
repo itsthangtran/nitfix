@@ -1,0 +1,14 @@
+{
+  "commit": "a26d0a5bc79e2eb706de0da62c469b5844a2a524",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run clipboard/clipboard.sh in the VM through tools/vm.sh lease",
+    "the hotkey clears it",
+    "nothing is left"
+  ],
+  "observed": "PASS. The hotkey left no type on the clipboard.",
+  "artifacts": [
+    "verification/scripts/clipboard/clipboard.sh"
+  ]
+}
