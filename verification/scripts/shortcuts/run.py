@@ -58,9 +58,14 @@ def spec():
     for direction in ("Next", "Previous"):
         made[f"nf-switch-space-{direction.lower()}"] = [
             {"action": "SwitchSpace", "args": {"direction": pick(direction)}, "returns": False}]
-    for slug in ("toggle-passwords-window", "toggle-weather-window", "toggle-now-playing-window"):
+    # The question whether a shortcut may run comes with its first Nitfix action and takes the front, so these ask
+    # something harmless first and give the test time to bring an app forward.
+    wait, ask = {"action": "is.workflow.actions.delay", "args": {"WFDelayTime": 7}}, {"action": "GetKeepAwake", "args": {}}
+    for slug in ("toggle-passwords-window", "toggle-weather-window", "toggle-now-playing-window", "toggle-hidden-files",
+                 "toggle-finder", "toggle-terminal", "isolate-window"):
         once = {"action": CASES[slug][0], "args": {}, "returns": False}
-        made[f"nf-{slug}-twice"] = [once, {"action": "is.workflow.actions.delay", "args": {"WFDelayTime": 6}}, once]
+        made[f"nf-{slug}-twice"] = [ask, wait, once, wait, once]
+        made[f"nf-{slug}-later"] = [ask, wait, once]
     # Text a person or another action may give.
     made["nf-typed-id"] = [{"action": "SetAutoQuit", "args": {"change": " ON "}}]
     made["nf-typed-wrong"] = [{"action": "SetAutoQuit", "args": {"change": "Banana"}}]
@@ -227,25 +232,29 @@ if wanted("set-media-keys-target") or wanted("get-media-keys-target"):
 for slug, bundle in (("toggle-finder", "com.apple.finder"), ("toggle-terminal", "com.apple.Terminal")):
     if wanted(slug):
         with Case(f"intent.{slug}") as case:
+            case.step(f"shortcuts run nf-{slug}-twice: wait 7 seconds, the action, 7 seconds, the action again")
+            run = Run(f"{slug}-twice")
             sh("open", "-a", "TextEdit")
-            case.check("before: TextEdit is in front", until(lambda: front() == "com.apple.TextEdit", 6), front())
-            finishes(case, slug)
-            case.check(f"{bundle} is in front", until(lambda: front() == bundle, 8), front())
-            time.sleep(1)
-            finishes(case, slug)
-            case.check("a second run hides it", until(lambda: front() != bundle, 6), front())
+            case.check("before: TextEdit is in front", until(lambda: front() == "com.apple.TextEdit", 5), front())
+            case.check(f"{bundle} is in front", until(lambda: front() == bundle, 12), front())
+            case.shot()
+            case.check("the second time hides it", until(lambda: front() != bundle, 12), front())
+            said = run.end()
+            case.check("finishes", said == "", said)
 
 if wanted("isolate-window"):
     with Case("intent.isolate-window") as case:
         osa('tell application "Finder"\nactivate\nmake new Finder window\nend tell')
         osa('tell application "TextEdit"\nactivate\nclose every document saving no\nmake new document\nmake new document\nend tell')
-        sh("open", "-a", "TextEdit")
-        case.check("before: TextEdit is in front", until(lambda: front() == "com.apple.TextEdit", 6), front())
-        time.sleep(1)
         small = lambda: osa('tell application "TextEdit" to count (windows whose miniaturized is true)')
         shown = lambda: osa('tell application "System Events" to get visible of process "Finder"')
         case.check("before: Finder shows and no window is minimized", (small(), shown()) == ("0", "true"), (small(), shown()))
-        finishes(case, "isolate-window")
+        case.step("shortcuts run nf-isolate-window-later: wait 7 seconds with TextEdit in front, then the action")
+        run = Run("isolate-window-later")
+        sh("open", "-a", "TextEdit")
+        case.check("before: TextEdit is in front", until(lambda: front() == "com.apple.TextEdit", 5), front())
+        said = run.end()
+        case.check("finishes", said == "", said)
         case.check("one of two TextEdit windows is minimized", until(lambda: small() == "1", 5), small())
         case.equal("Finder is visible", shown(), "false")
         case.shot()
@@ -264,19 +273,23 @@ if wanted("switch-space"):
         case.check("previous brings the first Space back", until(lambda: space() == first, 4), (first, space()))
 
 if wanted("toggle-hidden-files"):
+    import drive as helper
     with Case("intent.toggle-hidden-files") as case:
         folder = f"{WORK}/hidden"
         os.makedirs(folder, exist_ok=True)
         for name in (".secret", "plain"): open(f"{folder}/{name}", "w").close()
         osa(f'tell application "Finder"\nclose windows\nactivate\nopen (POSIX file "{folder}" as alias)\nend tell')
         time.sleep(1.5)
-        listed = lambda: ".secret" in tree("Finder", 8)
+        listed = lambda: ".secret" in helper.ui("dump", "com.apple.finder", check=False)
         case.check("before: the hidden file is not in the window", not listed())
-        finishes(case, "toggle-hidden-files")
-        case.check("the hidden file is in the window", until(listed, 6))
+        case.step("shortcuts run nf-toggle-hidden-files-twice: wait 7 seconds, the action, 7 seconds, the action again")
+        run = Run("toggle-hidden-files-twice")
+        osa('tell application "Finder" to activate')
+        case.check("the hidden file is in the window", until(listed, 14))
         case.shot()
-        finishes(case, "toggle-hidden-files")
-        case.check("a second run hides it again", until(lambda: not listed(), 6))
+        case.check("the second time hides it again", until(lambda: not listed(), 14))
+        said = run.end()
+        case.check("finishes", said == "", said)
 
 if wanted("set-folder-color"):
     with Case("intent.set-folder-color") as case:
@@ -518,14 +531,14 @@ for slug, (prepare, owner) in WINDOWS.items():
             opened = lambda: [row for row in windows() if row[0].startswith(owner) and row[2] in (25, 101) and row[6] >= 100]
             case.check("before: closed", not opened(), opened())
             # One shortcut that runs the action twice, since the window can cover the question of a second run.
-            case.step(f"shortcuts run nf-{slug}-twice: the action, 6 seconds, the action again")
+            case.step(f"shortcuts run nf-{slug}-twice: wait 7 seconds, the action, 7 seconds, the action again")
             run = Run(f"{slug}-twice")
-            case.check("the window opened", bool(until(opened, 6)), opened())
+            case.check("the window opened", bool(until(opened, 14)), opened())
             time.sleep(1)
             case.shot()
             said = run.end()
             case.check("finishes", said == "", said)
-            case.check("the second time closed it", until(lambda: not opened(), 6), opened())
+            case.check("the second time closed it", until(lambda: not opened(), 12), opened())
         for name in ("QuickTime Player", "WeatherMenu", "PasswordsMenuBarExtra"): sh("killall", name)
 
 if wanted("cycle-audio-output"):
