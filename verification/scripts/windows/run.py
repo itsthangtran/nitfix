@@ -12,7 +12,7 @@ def focus_on_scroll(slug):
     stays("a scroll with Option changes nothing", lambda: front() == CALC)
     desk("scroll", x, y); step("turn it on and scroll again")
     in_front(TEXT, 3)
-    same("front window", top(), (TEXT, "doc1"))
+    until("doc1 is the front window", lambda: top() == (TEXT, "doc1"), 2)
     off(slug); activate(CALC)
     desk("scroll", x, y)
     stays("once off, Calculator stays in front", lambda: front() == CALC)
