@@ -180,7 +180,7 @@ def in_mission(title):
 
 
 def hover(title):
-    x, y = center(in_mission(title)["frame"])
+    x, y = center(until(f"{title} in Mission Control", lambda: in_mission(title))["frame"])
     desk("move", x, y)
     time.sleep(0.4)
 
@@ -224,8 +224,7 @@ def run_desk(cases, artifact, cleanup):
     def tidy(slug, case):
         def run(slug):
             stop(TEXT, CALC)
-            for other in (FINDER, "io.github.itsthangtran.nitfix"):
-                desk("close", other)
+            desk("close", FINDER)
             time.sleep(0.5)
             try:
                 return case(slug)
@@ -236,6 +235,10 @@ def run_desk(cases, artifact, cleanup):
                     except Exception as error:
                         print(f"  cleanup: {error}")
         return run
+    # Settings opens on the first launch and would lie among the test windows.
+    sh("pkill", "-x", "nitfix", check=False)
+    until("the app to end", lambda: subprocess.run(["pgrep", "-xq", "nitfix"]).returncode)
+    write(HOME / "Library/Application Support/Nitfix/launched")
     try:
         run_cases({slug: tidy(slug, case) for slug, case in cases.items()}, artifact)
     finally:
