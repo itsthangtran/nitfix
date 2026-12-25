@@ -148,16 +148,16 @@ def inline_share(slug):
 def run_shortcut(slug):
     shortcut.install()
     f = d.fresh(slug)
-    paths = [d.write(f / "a.txt"), d.write(f / "b.txt")]
+    paths = [d.write(f / "a.txt", "first"), d.write(f / "b.txt", "second")]
     on(slug)
     d.until("the shortcut in the menu", lambda: shortcut.NAME in d.titles(next((r for r in rows(paths) if r["title"] == "Run Shortcut"), {}).get("children", [])), 30)
     d.set_clipboard("before")
     pick(["Run Shortcut", shortcut.NAME], paths)
-    d.until("the shortcut to run", lambda: d.clipboard() != "before", 40)
-    d.expect(f"both names in {d.clipboard()!r}", "a" in d.clipboard() and "b" in d.clipboard())
-    d.step(f"{shortcut.NAME} copies the names of the files it gets; read the clipboard")
+    shortcut.allow()
+    d.until("both files", lambda: all(word in shortcut.copied() for word in ("first", "second")), 30)
+    d.step(f"{shortcut.NAME} copies the files it gets; both are on the clipboard")
     off(slug, "Run Shortcut", paths)
-    return "the submenu listed the shortcut of the Shortcuts app; it got both files and copied their names"
+    return "the submenu listed the shortcut of the Shortcuts app; it got both files and copied them"
 
 
 TEXT = "See https://example.com/one and www.example.org/two, or nothing."
