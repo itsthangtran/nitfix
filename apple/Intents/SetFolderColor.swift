@@ -21,7 +21,7 @@ struct SetFolderColor: AppIntent {
             throw NitfixError.failed("Write the color as six hex digits, such as #FF8800.")
         }
         let args: [String: JSONValue] = ["color": .string("#" + digits.uppercased())]
-        _ = try await Nitfix.run("finder-menu.folder-color", files: folders, args: .object(args))
+        _ = try await Nitfix.answer("finder-menu.folder-color", files: folders, args: args)
         return .result()
     }
 }
