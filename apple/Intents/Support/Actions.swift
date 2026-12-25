@@ -74,11 +74,18 @@ extension Output {
     }
 
     /// The files themselves, not their places: the sandbox lets this extension read a file but not pass on access to
-    /// it, and Shortcuts drops a file it cannot open without an error.
-    func files() throws -> [IntentFile] {
+    /// it, and Shortcuts drops a file it cannot open without an error. `done` says what Nitfix did to a file, since that
+    /// has happened even when the file cannot be read.
+    func files(done: (String) -> String) throws -> [IntentFile] {
         try (paths ?? []).map { path in
             let url = URL(filePath: path)
-            let data = try Data(contentsOf: url, options: .mappedIfSafe)
+            let data: Data
+            do {
+                data = try Data(contentsOf: url, options: .mappedIfSafe)
+            } catch {
+                throw NitfixError.failed(
+                    "\(done(url.lastPathComponent)), but it could not be returned: \(error.localizedDescription)")
+            }
             return IntentFile(data: data, filename: url.lastPathComponent, type: UTType(filenameExtension: url.pathExtension))
         }
     }
