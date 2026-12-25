@@ -37,7 +37,6 @@ pub fn app_info(version: &str, catalog: &[Descriptor]) -> Value {
         "LSUIElement": true,
         "NSHighResolutionCapable": true,
         "NSAppleEventsUsageDescription": "Nitfix controls other apps for the fixes you turn on.",
-        "NSAudioCaptureUsageDescription": "Nitfix listens to app audio only for the sound fixes you turn on.",
         "NSBluetoothAlwaysUsageDescription": "Nitfix works with your audio devices for the sound fixes you turn on.",
         "NSDesktopFolderUsageDescription": "Nitfix changes files on your desktop when you run a file action on them.",
         "NSDocumentsFolderUsageDescription": "Nitfix changes files in Documents when you run a file action on them.",

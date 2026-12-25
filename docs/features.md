@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means someone watched the feature work in the running app and recorded evidence.
 
-210 of 296 verified.
+223 of 296 verified.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -85,7 +85,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Lower keyboard brightness | A shortcut lowers the built-in MacBook keyboard backlight 10%, or one native step when the on-screen indicator option is on. | keyboard | action | Not verified |
 | Inspect who owns a shortcut | Press Detect, then a combination: lists enabled system shortcuts and apps likely registered for or tapping it, with stated limits and possible false positives. Right-click an app to reveal it or copy its path or bundle id. | keyboard | action | [Verified](../verification/evidence/shortcut-inspector.json) |
 | Copy text from the screen | Drag a screen region and its recognized text is copied, from the menu or a shortcut. | screen capture | action | [Verified](../verification/evidence/capture-text.json) |
-| Translate text on the screen | Drag a region; recognized text is shown translated in a popover under the menu bar icon, with a button to copy the translation. | screen capture | action | Not verified |
+| Translate text on the screen | Drag a region; recognized text is shown translated in a popover under the menu bar icon, with a button to copy the translation. | screen capture | action | [Verified](../verification/evidence/capture-translate.json) |
 | Scan codes on the screen | Drag a region and copy the contents of every QR code or barcode found in it. | screen capture | action | [Verified](../verification/evidence/scan-code-screen.json) |
 | Scan codes in the clipboard image | Reads all QR codes and barcodes from the image on the clipboard and copies their contents. | screen capture | action | [Verified](../verification/evidence/scan-code-clipboard.json) |
 | Pick a screen color | Menu action and shortcut that samples a pixel and copies it as Hex, RGB, or OKLCH (setting). | screen capture | action | [Verified](../verification/evidence/pick-color.json) |
@@ -98,15 +98,15 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Open the latest screenshot | From a shortcut or the menu, opens the newest screenshot in markup, Quick Look, or a chosen app. | screenshots | action | [Verified](../verification/evidence/open-latest-screenshot.json) |
 | Stop Music from opening | Quits Music as it launches, by default only when a media key caused it; otherwise always, except when Shift is held. Can launch another app instead. | audio | behavior | Not verified |
 | Send media keys to one app | Play/pause and track keys always control Music, Podcasts, or Spotify (only installed ones listed), opening it in the background if needed. | audio | behavior | Not verified |
-| Mute Quick Look videos | Videos previewed with Space in Finder play muted while other Mac audio is unchanged. | audio | behavior | Not verified |
+| Mute Quick Look videos | Videos previewed with Space in Finder play muted while other Mac audio is unchanged. | audio | behavior | [Verified](../verification/evidence/quicklook-mute.json) |
 | Limit volume after wake | On wake and unlock, lowers output volume to a chosen maximum if higher. Never raises or unmutes. | audio | behavior | [Verified](../verification/evidence/volume-limit-wake.json) |
-| Show inputs in the Sound menu | The menu bar Sound menu lists input devices along with outputs. | audio | behavior | Not verified |
+| Show inputs in the Sound menu | The menu bar Sound menu lists input devices along with outputs. | audio | behavior | [Verified](../verification/evidence/sound-menu-inputs.json) |
 | Show the Sound icon by mute state | The menu bar Sound icon appears only while muted, or only while unmuted (option). | audio | behavior | [Verified](../verification/evidence/sound-icon-by-mute.json) |
 | Mute the mic while typing | While the microphone is in use, typing mutes input and it unmutes shortly after typing stops. | audio | behavior | Not verified |
 | Toggle sound mute | Mutes or unmutes output from a shortcut or the menu. | audio | action | [Verified](../verification/evidence/toggle-sound-mute.json) |
 | Toggle microphone mute | Mutes or unmutes the default input from a shortcut or menu; a new request replaces a pending one. Options: menu bar state icon, sound effects, on-screen indicator. | audio | action | Not verified |
 | Next audio output | Switches the default output to the next device, wrapping around, from a shortcut. | audio | action | [Verified](../verification/evidence/cycle-audio-output.json) |
-| Next audio input | Switches the default input to the next device, wrapping around, from a shortcut. | audio | action | Not verified |
+| Next audio input | Switches the default input to the next device, wrapping around, from a shortcut. | audio | action | [Verified](../verification/evidence/cycle-audio-input.json) |
 | Clear the clipboard automatically | Clears about one minute after the last copy (each copy restarts the timer) and whenever the Mac sleeps or locks. | clipboard | behavior | [Verified](../verification/evidence/auto-clear-clipboard.json) |
 | Turn off Universal Clipboard | Stops clipboard sync with other Apple devices while keeping Handoff. The system setting persists without the app until turned off. | clipboard | behavior | Not verified |
 | Clear the clipboard | Empties the clipboard from a shortcut or the menu. | clipboard | action | [Verified](../verification/evidence/clear-clipboard.json) |
@@ -118,7 +118,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Trackpad gesture for middle click | A 3, 4, or 5 finger tap or physical click (option) sends a middle click; all fingers must lift before the next one. | pointer | behavior | Not verified |
 | Change volume with trackpad gestures | Slide on a trackpad side or swipe with 3 to 5 fingers to change volume, with adjustable sensitivity; side slides can require Shift. | pointer | behavior | Not verified |
 | Change brightness with trackpad gestures | Slide on a trackpad side or swipe with 3 to 5 fingers to change display brightness, with adjustable sensitivity; side slides can require Shift. | pointer | behavior | Not verified |
-| Center the pointer after wake | On wake and unlock, moves the pointer to the middle of the primary display. | pointer | behavior | Not verified |
+| Center the pointer after wake | On wake and unlock, moves the pointer to the middle of the primary display. | pointer | behavior | [Verified](../verification/evidence/center-pointer-on-wake.json) |
 | Hide the idle pointer | Hides the pointer after 1 to 30 s without movement; moving, dragging, or releasing a button shows it. | pointer | behavior | [Verified](../verification/evidence/hide-idle-pointer.json) |
 | Center the pointer now | A shortcut moves the pointer to the middle of the primary display. | pointer | action | [Verified](../verification/evidence/center-pointer.json) |
 | Hide or show the pointer | A shortcut hides the pointer until the mouse moves or the shortcut is pressed again. | pointer | action | [Verified](../verification/evidence/toggle-pointer.json) |
@@ -145,26 +145,26 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Toggle Low Power Mode | Shortcut or menu item (showing state) toggles low power for battery and adapter after an admin prompt. Only on Macs with a battery. | toggles | action | Not verified |
 | Toggle grayscale | Turns the grayscale color filter on or off from a shortcut or menu. | toggles | action | [Verified](../verification/evidence/grayscale-toggle.json) |
 | Toggle desktop icons | Hides or shows desktop files; checkmark when visible. They reappear in Mission Control and wallpaper reveal unless Hide permanently is on, which restarts Finder. | toggles | action | [Verified](../verification/evidence/desktop-icons-toggle.json) |
-| Toggle desktop widgets | Hides or shows desktop widgets from a shortcut or menu; they still appear in Mission Control and wallpaper reveal. | toggles | action | Not verified |
-| Toggle icons and widgets | Hides or shows desktop icons and widgets together from a shortcut or menu. | toggles | action | Not verified |
+| Toggle desktop widgets | Hides or shows desktop widgets from a shortcut or menu; they still appear in Mission Control and wallpaper reveal. | toggles | action | [Verified](../verification/evidence/desktop-widgets-toggle.json) |
+| Toggle icons and widgets | Hides or shows desktop icons and widgets together from a shortcut or menu. | toggles | action | [Verified](../verification/evidence/desktop-icons-widgets-toggle.json) |
 | Toggle hot corners | Disables all hot corners and later restores each corner's action. Option in the menu opens the system configuration. | toggles | action | [Verified](../verification/evidence/hot-corners-toggle.json) |
 | Toggle menu bar auto-hide | Turns desktop menu bar auto-hide on or off, keeping the fullscreen choice. | toggles | action | [Verified](../verification/evidence/menu-bar-autohide-toggle.json) |
 | Toggle function key behavior | Switches F keys between standard and media functions on the built-in MacBook keyboard and Magic Keyboard. | toggles | action | [Verified](../verification/evidence/function-keys-toggle.json) |
 | Toggle iPhone notifications | Menu item with checkmark turns mirrored iPhone notifications off or on; needs a Mac that supports them. | toggles | action | Not verified |
 | Copy a link to a Mail message | With Mail frontmost, a shortcut or menu item copies message:// links, titled by subject, for the selected messages. Messages without a message ID cannot be linked. | apple apps | action | Not verified |
 | Copy a link to a note | With Notes frontmost, a shortcut or menu item copies applenotes:note links, titled by note name, for the selected notes. | apple apps | action | [Verified](../verification/evidence/notes-copy-link.json) |
-| Navigate Safari with Delete | Delete goes back and Shift+Delete goes forward in Safari via its hidden setting; offers to restart Safari. | apple apps | behavior | Not verified |
+| Navigate Safari with Delete | Delete goes back and Shift+Delete goes forward in Safari via its hidden setting; offers to restart Safari. | apple apps | behavior | [Verified](../verification/evidence/safari-delete-navigation.json) |
 | TextEdit opens a blank document | TextEdit launches to a new document instead of the file picker; offers to restart it. | apple apps | behavior | Not verified |
-| Override the Maps language | Sets the Maps app language separately from the system, or System Default; offers to restart Maps. | apple apps | behavior | Not verified |
+| Override the Maps language | Sets the Maps app language separately from the system, or System Default; offers to restart Maps. | apple apps | behavior | [Verified](../verification/evidence/maps-language.json) |
 | Sleep the displays | Menu action and shortcut that turns off all displays. | system | action | [Verified](../verification/evidence/sleep-displays.json) |
 | Start the screen saver | Shortcut or optional menu item that starts the configured screen saver. | system | action | [Verified](../verification/evidence/start-screen-saver.json) |
 | Open Hide My Email settings | Jumps straight to the Hide My Email pane in System Settings. | system | action | Not verified |
 | Open Private Relay settings | Jumps straight to the iCloud Private Relay pane in System Settings. | system | action | Not verified |
 | Open VPN and Filters settings | Jumps straight to the VPN & Filters pane in System Settings. | system | action | [Verified](../verification/evidence/open-vpn-filters.json) |
-| Use hidden accent colors | Choose an iMac or MacBook Neo accent on any Mac, with preview and reset; apps must reopen. Cannot change an iMac's or Neo's built-in color. | system | action | Not verified |
-| Flush the DNS cache | Clears the macOS DNS cache after an admin password prompt. | system | action | Not verified |
-| Clear recent items | Clears the macOS recent items lists. | system | action | Not verified |
-| Stop text clipping files | Disables dragging of selected text everywhere, so no .textClipping files get created; apps must reopen. | system | behavior | Not verified |
+| Use hidden accent colors | Choose an iMac or MacBook Neo accent on any Mac, with preview and reset; apps must reopen. Cannot change an iMac's or Neo's built-in color. | system | action | [Verified](../verification/evidence/hidden-accent-colors.json) |
+| Flush the DNS cache | Clears the macOS DNS cache after an admin password prompt. | system | action | [Verified](../verification/evidence/flush-dns.json) |
+| Clear recent items | Clears the macOS recent items lists. | system | action | [Verified](../verification/evidence/clear-recent-items.json) |
+| Stop text clipping files | Disables dragging of selected text everywhere, so no .textClipping files get created; apps must reopen. | system | behavior | [Verified](../verification/evidence/block-text-drag.json) |
 | New Text File | Creates a text file from an empty-area click only, using the default extension, and starts renaming it. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.new-text-file.json) |
 | New From Template | Empty-area submenu of files in Documents/Nitfix/Templates; subfolders nest and can be copied whole. Names support date placeholders like {datetime-fixed}; optionally opens the file after naming. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.new-from-template.json) |
 | Open in New Window | Opens selected folders, including sidebar items, each in a new window even when Finder prefers tabs. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.open-in-new-window.json) |
