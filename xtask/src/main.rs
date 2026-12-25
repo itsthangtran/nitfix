@@ -1,1 +1,55 @@
-fn main() {}
+mod boundaries;
+mod bundle;
+mod coverage;
+mod dist;
+mod plist;
+mod process;
+mod sign;
+mod status;
+
+use anyhow::{Result, bail};
+use process::{Workspace, cargo, run};
+
+const USAGE: &str = "cargo xtask <command>
+
+  bundle [--release] [--sign <identity>]  Build build/Nitfix.app
+  dist                                    Zip an ad-hoc signed release into build/dist
+  notarize                                Zip a Developer ID signed, notarized release into build/dist
+  check                                   Format, lint, test and boundary checks
+  boundaries                              Check which crates may touch Apple APIs
+  coverage                                Check that every catalog row has one feature and a current status
+  status                                  Rewrite docs/features.md";
+
+fn main() -> Result<()> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let workspace = Workspace::load()?;
+    match args.as_slice() {
+        ["bundle", options @ ..] => {
+            let app = bundle::bundle(&workspace, &bundle::Options::parse(options)?)?;
+            println!("{}", app.display());
+            Ok(())
+        }
+        ["dist"] => dist::dist(&workspace),
+        ["notarize"] => dist::notarize(&workspace),
+        ["check"] => check(&workspace),
+        ["boundaries"] => boundaries::check(&workspace),
+        ["coverage"] => coverage::check(&workspace),
+        ["status"] => status::write(&workspace),
+        _ => bail!("{USAGE}"),
+    }
+}
+
+fn check(workspace: &Workspace) -> Result<()> {
+    run(cargo(workspace).args(["fmt", "--all", "--check"]))?;
+    run(cargo(workspace).args([
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings",
+    ]))?;
+    run(cargo(workspace).args(["test", "--workspace"]))?;
+    boundaries::check(workspace)
+}
