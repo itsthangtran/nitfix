@@ -39,14 +39,15 @@ extension Nitfix {
 
     /// Runs an action that waits for the user or another app. It keeps the answer under a ticket.
     static func answer(
-        _ id: String, args: [String: JSONValue] = [:], patience: Duration = .seconds(300)
-    ) async throws -> String {
+        _ id: String, files: [IntentFile] = [], args: [String: JSONValue] = [:], patience: Duration = .seconds(300)
+    ) async throws -> Output {
         let ticket = JSONValue.string(UUID().uuidString)
-        _ = try await run(id, args: .object(args.merging(["ticket": ticket]) { $1 }))
+        _ = try await run(id, files: files, args: .object(args.merging(["ticket": ticket]) { $1 }))
         let deadline = ContinuousClock.now + patience
         while ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(250))
-            if let text = try await run(id, args: .object(["poll": ticket])).text { return text }
+            let output = try await run(id, args: .object(["poll": ticket]))
+            if output.text != nil || output.paths?.isEmpty == false { return output }
         }
         throw NitfixError.timedOut
     }
@@ -84,6 +85,10 @@ extension Nitfix {
 }
 
 extension Output {
+    var lines: [String] {
+        (text ?? "").split(separator: "\n").map(String.init)
+    }
+
     var files: [IntentFile] {
         (paths ?? []).map { IntentFile(fileURL: URL(filePath: $0)) }
     }

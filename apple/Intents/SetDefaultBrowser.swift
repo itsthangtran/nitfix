@@ -13,7 +13,7 @@ struct SetDefaultBrowser: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        _ = try await Nitfix.run("default-browser", args: .object(["app": .string(browser.id)]))
+        _ = try await Nitfix.run("default-browser", args: .object(["bundle": .string(browser.id)]))
         return .result()
     }
 }

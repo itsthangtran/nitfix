@@ -6,6 +6,6 @@ struct CaptureTranslateText: AppIntent {
     static let description = IntentDescription("Lets you select a part of the screen and returns its text, translated.")
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
-        .result(value: try await Nitfix.answer("capture-translate"))
+        .result(value: try await Nitfix.answer("capture-translate").text ?? "")
     }
 }

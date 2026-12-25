@@ -6,6 +6,6 @@ struct PickColor: AppIntent {
     static let description = IntentDescription("Lets you pick a color on the screen and returns it as text, in the format chosen in Nitfix.")
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
-        .result(value: try await Nitfix.answer("pick-color"))
+        .result(value: try await Nitfix.answer("pick-color").text ?? "")
     }
 }

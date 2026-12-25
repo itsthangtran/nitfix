@@ -13,6 +13,6 @@ struct RenameFilesWithAI: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<[IntentFile]> {
-        .result(value: try await Nitfix.run("service.rename-with-ai", files: files).files)
+        .result(value: try await Nitfix.answer("service.rename-with-ai", files: files).files)
     }
 }

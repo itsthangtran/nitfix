@@ -13,7 +13,7 @@ struct GetLatestScreenshots: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<[IntentFile]> {
-        let args: [String: JSONValue] = ["mode": .string("get"), "count": .integer(Int64(count))]
+        let args: [String: JSONValue] = ["open": .bool(false), "count": .integer(Int64(count))]
         return .result(value: try await Nitfix.run("open-latest-screenshot", args: .object(args)).files)
     }
 }

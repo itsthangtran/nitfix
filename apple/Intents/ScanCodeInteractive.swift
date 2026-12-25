@@ -6,7 +6,6 @@ struct ScanCodeInteractive: AppIntent {
     static let description = IntentDescription("Lets you select a part of the screen and returns the codes in it.")
 
     func perform() async throws -> some IntentResult & ReturnsValue<[String]> {
-        let codes = try await Nitfix.answer("scan-code-screen")
-        return .result(value: codes.split(separator: "\n").map(String.init))
+        .result(value: try await Nitfix.answer("scan-code-screen").lines)
     }
 }
