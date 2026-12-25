@@ -7,8 +7,9 @@ mod process;
 mod sign;
 mod status;
 
-use anyhow::{Result, bail};
-use process::{Workspace, cargo, run};
+use anyhow::{Result, bail, ensure};
+use process::{Workspace, capture, cargo, run};
+use std::process::Command;
 
 const USAGE: &str = "cargo xtask <command>
 
@@ -55,5 +56,16 @@ fn check(workspace: &Workspace) -> Result<()> {
         "warnings",
     ]))?;
     run(cargo(workspace).args(["test", "--workspace"]))?;
+    no_captures(workspace)?;
     boundaries::check(workspace)
+}
+
+/// Screenshots and logs from the VMs can show anything that was on screen, and this repository is public.
+fn no_captures(workspace: &Workspace) -> Result<()> {
+    let tracked = capture(Command::new("git").arg("-C").arg(&workspace.root).args(["ls-files", "verification/runs"]))?;
+    ensure!(
+        tracked.is_empty(),
+        "raw captures are tracked by Git; run git rm -r --cached verification/runs:\n{tracked}"
+    );
+    Ok(())
 }
