@@ -43,5 +43,7 @@ for turn in range(6):
             print(d.sh("bash", "-c", "log show --last 8s --style compact --predicate 'process == \"nitfix\" OR (eventMessage CONTAINS \"nitfix\" AND (process == \"launchd\" OR process == \"runningboardd\" OR process == \"loginwindow\"))' | grep -iE 'terminat|exit|quit|close|kill|signal' | cut -c1-240 | tail -25", check=False), flush=True)
     except Exception as error:
         failed += 1
-        print("FAIL", turn, how, error, flush=True)
+        print("FAIL", turn, how, error, "pid", pid() or "none", os.listdir(DATA) if os.path.isdir(DATA) else "no data", flush=True)
+        print(open(err).read()[-800:] if os.path.exists(err) else "no output file")
+        d.shot(f"first-{turn}")
 raise SystemExit(failed)
