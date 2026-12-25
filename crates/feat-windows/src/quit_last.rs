@@ -62,7 +62,8 @@ impl CloseFilter {
     fn red_button(&self, at: (f64, f64)) -> Option<Window> {
         let scene = self.map.scene();
         let (button, window) = scene.button_at(at)?;
-        (button == Button::Close && !window.fullscreen && !exempt(&self.excluded, &window.bundle)).then(|| window.clone())
+        (button == Button::Close && !window.fullscreen && !exempt(&self.excluded, &window.bundle))
+            .then(|| window.clone())
     }
 
     /// In right-click mode the right button belongs to this feature.
@@ -120,7 +121,11 @@ impl Feature for QuitOnLastWindow {
             let (map, excluded, post) = (map.clone(), excluded.clone(), post.clone());
             *notice = Some(Arc::new(move |bundle| command_w(&map, &excluded, &post, bundle)));
         }
-        host.add_filter(ID, FilterSlot::Normal, Box::new(CloseFilter { map, excluded, right_click, post, pressed: None }));
+        host.add_filter(
+            ID,
+            FilterSlot::Normal,
+            Box::new(CloseFilter { map, excluded, right_click, post, pressed: None }),
+        );
         keymap::refresh();
         Ok(())
     }
@@ -155,7 +160,12 @@ impl Feature for QuitOnLastWindow {
     fn option_specs(&self) -> Vec<OptionSpec> {
         vec![
             app_list("excluded-apps", "Never quit these apps"),
-            choice("quit-trigger", "Quit trigger", "close", &[("close", "Closing the last window"), ("right-click", "Right-click on the red button")]),
+            choice(
+                "quit-trigger",
+                "Quit trigger",
+                "close",
+                &[("close", "Closing the last window"), ("right-click", "Right-click on the red button")],
+            ),
         ]
     }
 }
@@ -183,9 +193,13 @@ fn last_window_closed(closing: &Closing) -> bool {
     loop {
         std::thread::sleep(Duration::from_millis(250));
         let windows = desktop::real_windows(closing.pid);
-        let asking = desktop::standard_windows(closing.pid)
-            .iter()
-            .any(|window| window.elements("AXChildren").unwrap_or_default().iter().any(|child| child.string("AXRole").is_ok_and(|role| role == "AXSheet")));
+        let asking = desktop::standard_windows(closing.pid).iter().any(|window| {
+            window
+                .elements("AXChildren")
+                .unwrap_or_default()
+                .iter()
+                .any(|child| child.string("AXRole").is_ok_and(|role| role == "AXSheet"))
+        });
         match progress(&windows, closing.window, asking, start.elapsed()) {
             Progress::Quit => return true,
             Progress::Keep => return false,
@@ -205,7 +219,12 @@ mod tests {
     const FRAME: Rect = Rect { x: 0.0, y: 0.0, width: 500.0, height: 400.0 };
     const RED: (f64, f64) = (10.0, 10.0);
 
-    fn click(bundle: &str, fullscreen: bool, right_click: bool, button: MouseButton) -> (Verdict, Option<&'static str>) {
+    fn click(
+        bundle: &str,
+        fullscreen: bool,
+        right_click: bool,
+        button: MouseButton,
+    ) -> (Verdict, Option<&'static str>) {
         let (tx, rx) = mpsc::channel();
         let window = Window { fullscreen, ..sample::window(3, bundle, FRAME) };
         let mut filter = CloseFilter {

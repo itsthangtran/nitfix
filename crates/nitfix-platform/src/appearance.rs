@@ -5,7 +5,11 @@ use anyhow::{Result, bail};
 use objc2::{rc::Retained, rc::autoreleasepool};
 use objc2_foundation::NSString;
 use serde_json::{Value, json};
-use std::{ffi::{CStr, c_void}, mem::transmute, ptr::NonNull};
+use std::{
+    ffi::{CStr, c_void},
+    mem::transmute,
+    ptr::NonNull,
+};
 
 const SKYLIGHT: &CStr = c"/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight";
 const HIDE_KEY: &str = "_HIHideMenuBar";

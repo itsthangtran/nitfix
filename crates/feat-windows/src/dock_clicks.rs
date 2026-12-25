@@ -7,7 +7,8 @@ use crate::{
 };
 use anyhow::{Context, Result, anyhow};
 use nitfix_core::{
-    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Mods, MouseButton, Signal, Synth, Verdict, settings::OptionSpec,
+    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Mods, MouseButton, Signal, Synth, Verdict,
+    settings::OptionSpec,
 };
 use nitfix_platform::{
     apps::{self, App},
@@ -33,7 +34,10 @@ const SLACK: f64 = 4.0;
 enum Act {
     /// The tile of the active app.
     Active(String),
-    Middle { bundle: String, force: bool },
+    Middle {
+        bundle: String,
+        force: bool,
+    },
     NewWindow(String),
     OpenFolder(PathBuf),
     ShowStack(PathBuf),
@@ -79,10 +83,14 @@ fn decide(kind: Kind, tile: &Tile, button: MouseButton, mods: Mods, at: (f64, f6
                 Decision::Pass
             }
         }
-        (Kind::Middle { quits }, Tile::App { bundle, running: true }, MouseButton::Middle) if mods == NONE || mods == OPTION => {
+        (Kind::Middle { quits }, Tile::App { bundle, running: true }, MouseButton::Middle)
+            if mods == NONE || mods == OPTION =>
+        {
             Decision::Take(Act::Middle { bundle: bundle.clone(), force: quits && mods == OPTION })
         }
-        (Kind::Shift, Tile::App { bundle, running: true }, MouseButton::Left) if mods == SHIFT => Decision::Take(Act::NewWindow(bundle.clone())),
+        (Kind::Shift, Tile::App { bundle, running: true }, MouseButton::Left) if mods == SHIFT => {
+            Decision::Take(Act::NewWindow(bundle.clone()))
+        }
         (Kind::Folder, Tile::Folder { path }, _) if !is_smart_folder(path) => match (button, mods) {
             (MouseButton::Left, NONE) => Decision::Take(Act::OpenFolder(path.clone())),
             (MouseButton::Right, NONE) => Decision::Take(Act::ShowStack(path.clone())),
@@ -183,10 +191,18 @@ pub struct DockClick {
 }
 
 pub fn features() -> Vec<Box<dyn Feature>> {
-    [FeatureId::DockClickActiveApp, FeatureId::DockMiddleClick, FeatureId::DockShiftClickWindow, FeatureId::DockFolderOpensFinder]
-        .into_iter()
-        .map(|id| Box::new(DockClick { id, map: None, press: Arc::default(), action: AppAction::Hide, restore_all: false }) as Box<dyn Feature>)
-        .collect()
+    [
+        FeatureId::DockClickActiveApp,
+        FeatureId::DockMiddleClick,
+        FeatureId::DockShiftClickWindow,
+        FeatureId::DockFolderOpensFinder,
+    ]
+    .into_iter()
+    .map(|id| {
+        Box::new(DockClick { id, map: None, press: Arc::default(), action: AppAction::Hide, restore_all: false })
+            as Box<dyn Feature>
+    })
+    .collect()
 }
 
 impl Feature for DockClick {
@@ -210,7 +226,8 @@ impl Feature for DockClick {
             keymap::refresh();
         }
         let map = self.map.get_or_insert_with(DockMap::shared).clone();
-        let filter = ClickFilter { kind, map, press: self.press.clone(), count: 0, swallow: None, post: host.poster(self.id) };
+        let filter =
+            ClickFilter { kind, map, press: self.press.clone(), count: 0, swallow: None, post: host.poster(self.id) };
         host.add_filter(self.id, FilterSlot::Normal, Box::new(filter));
         Ok(())
     }
@@ -226,7 +243,9 @@ impl Feature for DockClick {
             map.signal(signal);
         }
         match signal {
-            Signal::Custom { name: "pressed", data } => host.wake_after(self.id, LONG_PRESS, data.as_u64().unwrap_or_default()),
+            Signal::Custom { name: "pressed", data } => {
+                host.wake_after(self.id, LONG_PRESS, data.as_u64().unwrap_or_default())
+            }
             Signal::Timer { token } => {
                 let held = lock(&self.press).take_if(|press| press.number == *token);
                 if let Some(held) = held {
@@ -245,13 +264,16 @@ impl Feature for DockClick {
     }
 
     fn option_specs(&self) -> Vec<OptionSpec> {
-        let (hide, minimize, cycle) = (("hide", "Hide the app"), ("minimize", "Minimize its windows"), ("cycle", "Cycle through its windows"));
+        let (hide, minimize, cycle) =
+            (("hide", "Hide the app"), ("minimize", "Minimize its windows"), ("cycle", "Cycle through its windows"));
         match self.id {
             FeatureId::DockClickActiveApp => vec![
                 choice("action", "Action", "hide", &[hide, minimize, cycle]),
                 switch("unminimize-all", "Unminimize all windows instead of one when clicking a minimized app", false),
             ],
-            FeatureId::DockMiddleClick => vec![choice("action", "Action", "quit", &[("quit", "Quit the app"), hide, minimize, cycle])],
+            FeatureId::DockMiddleClick => {
+                vec![choice("action", "Action", "quit", &[("quit", "Quit the app"), hide, minimize, cycle])]
+            }
             _ => Vec::new(),
         }
     }
@@ -286,7 +308,8 @@ fn perform(act: Act, at: (f64, f64), action: AppAction, restore_all: bool, map: 
         Act::OpenFolder(path) => apps::open_paths(&[path], Some(FINDER)),
         Act::ShowStack(path) => {
             let tiles = map.context("The Dock is not tracked")?.tiles();
-            let shown = tiles.items.iter().find(|item| matches!(&item.tile, Tile::Folder { path: other } if *other == path));
+            let shown =
+                tiles.items.iter().find(|item| matches!(&item.tile, Tile::Folder { path: other } if *other == path));
             shown.context("The folder left the Dock")?.press()
         }
         Act::Restore(bundle) => {
@@ -340,7 +363,10 @@ mod tests {
         assert_eq!(left(ACTIVE, &app(true), NONE, "notes"), Decision::Take(Act::Active("notes".into())));
         assert_eq!(left(ACTIVE, &app(true), NONE, "mail"), Decision::Pass);
         assert_eq!(left(ACTIVE, &app(true), OPTION, "notes"), Decision::Pass);
-        assert_eq!(left(Kind::Active { restore_all: true }, &app(true), NONE, "mail"), Decision::Follow(Act::Restore("notes".into())));
+        assert_eq!(
+            left(Kind::Active { restore_all: true }, &app(true), NONE, "mail"),
+            Decision::Follow(Act::Restore("notes".into()))
+        );
     }
 
     #[test]
@@ -350,7 +376,10 @@ mod tests {
         assert_eq!(middle(true, NONE), take(false));
         assert_eq!(middle(true, OPTION), take(true));
         assert_eq!(middle(false, OPTION), take(false));
-        assert_eq!(decide(Kind::Middle { quits: true }, &app(false), MouseButton::Middle, NONE, AT, None), Decision::Pass);
+        assert_eq!(
+            decide(Kind::Middle { quits: true }, &app(false), MouseButton::Middle, NONE, AT, None),
+            Decision::Pass
+        );
     }
 
     #[test]
@@ -365,7 +394,10 @@ mod tests {
         let click = |button, mods| decide(Kind::Folder, &folder, button, mods, AT, None);
         assert_eq!(click(MouseButton::Left, NONE), Decision::Take(Act::OpenFolder("/Users/me/Downloads".into())));
         assert_eq!(click(MouseButton::Right, NONE), Decision::Take(Act::ShowStack("/Users/me/Downloads".into())));
-        assert_eq!(click(MouseButton::Right, OPTION), Decision::Replace(Synth::Click { button: MouseButton::Right, at: AT, mods: NONE }));
+        assert_eq!(
+            click(MouseButton::Right, OPTION),
+            Decision::Replace(Synth::Click { button: MouseButton::Right, at: AT, mods: NONE })
+        );
         assert_eq!(click(MouseButton::Left, Mods { command: true, ..NONE }), Decision::Pass);
         let smart = Tile::Folder { path: "/Users/me/Recent.savedSearch".into() };
         assert_eq!(left(Kind::Folder, &smart, NONE, "mail"), Decision::Pass);

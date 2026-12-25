@@ -4,8 +4,9 @@
 use crate::Rect;
 use objc2_core_foundation::{CFBoolean, CFDictionary, CFNumber, CFRetained, CFString, CFType, CGRect};
 use objc2_core_graphics::{
-    CGRectMakeWithDictionaryRepresentation, CGWindowListCopyWindowInfo, CGWindowListOption, kCGWindowAlpha, kCGWindowBounds,
-    kCGWindowIsOnscreen, kCGWindowLayer, kCGWindowName, kCGWindowNumber, kCGWindowOwnerName, kCGWindowOwnerPID,
+    CGRectMakeWithDictionaryRepresentation, CGWindowListCopyWindowInfo, CGWindowListOption, kCGWindowAlpha,
+    kCGWindowBounds, kCGWindowIsOnscreen, kCGWindowLayer, kCGWindowName, kCGWindowNumber, kCGWindowOwnerName,
+    kCGWindowOwnerPID,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -52,7 +53,12 @@ fn parse(entry: &CFDictionary<CFString, CFType>) -> Option<Window> {
             pid: number(kCGWindowOwnerPID)? as i32,
             owner: string(kCGWindowOwnerName).unwrap_or_default(),
             title: string(kCGWindowName).filter(|title| !title.is_empty()),
-            bounds: Rect { x: bounds.origin.x, y: bounds.origin.y, width: bounds.size.width, height: bounds.size.height },
+            bounds: Rect {
+                x: bounds.origin.x,
+                y: bounds.origin.y,
+                width: bounds.size.width,
+                height: bounds.size.height,
+            },
             layer: number(kCGWindowLayer).unwrap_or_default() as i32,
             alpha: number(kCGWindowAlpha).unwrap_or(1.0),
             on_screen: entry

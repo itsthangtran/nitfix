@@ -1,9 +1,15 @@
 //! Turns all hot corners off and back on. "On" means at least one corner has an action.
 
-use crate::{panes, support::{background, failure, flag, toggle}};
+use crate::{
+    panes,
+    support::{background, failure, flag, toggle},
+};
 use anyhow::{Result, bail};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, Signal};
-use nitfix_platform::{defaults::{self, Domain}, system_panes};
+use nitfix_platform::{
+    defaults::{self, Domain},
+    system_panes,
+};
 use serde_json::{Map, Value, json};
 
 const CORNERS: [&str; 4] = ["wvous-tl-corner", "wvous-tr-corner", "wvous-bl-corner", "wvous-br-corner"];
@@ -53,7 +59,9 @@ impl Feature for HotCorners {
     }
 
     fn run(&mut self, invocation: &Invocation, host: &dyn Host) -> Result<Output> {
-        if flag(invocation.args.get("configure"), false) || (invocation.args.is_null() && system_panes::option_clicked()) {
+        if flag(invocation.args.get("configure"), false)
+            || (invocation.args.is_null() && system_panes::option_clicked())
+        {
             background(host, self.id(), panes::open_hot_corners)?;
             return Ok(Output::default());
         }

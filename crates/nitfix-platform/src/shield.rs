@@ -4,7 +4,8 @@ use crate::{log, main_thread, main_thread::AssertSend, screens};
 use anyhow::{Result, anyhow};
 use objc2::{MainThreadMarker, MainThreadOnly, rc::Retained};
 use objc2_app_kit::{
-    NSBackingStoreType, NSColor, NSFont, NSPanel, NSScreen, NSTextAlignment, NSTextField, NSWindowCollectionBehavior, NSWindowStyleMask,
+    NSBackingStoreType, NSColor, NSFont, NSPanel, NSScreen, NSTextAlignment, NSTextField, NSWindowCollectionBehavior,
+    NSWindowStyleMask,
 };
 use objc2_core_foundation::{
     CFBoolean, CFDictionary, CFMachPort, CFNumber, CFRetained, CFRunLoop, CFString, CFType, CGPoint, CGRect, CGSize,
@@ -43,8 +44,11 @@ impl Shield {
         main_thread::call(move || {
             let main = MainThreadMarker::new()?;
             let screens = NSScreen::screens(main);
-            let frames: Vec<CGRect> =
-                if black { screens.iter().map(|screen| screen.frame()).collect() } else { screens.iter().take(1).map(|screen| top(screen.visibleFrame())).collect() };
+            let frames: Vec<CGRect> = if black {
+                screens.iter().map(|screen| screen.frame()).collect()
+            } else {
+                screens.iter().take(1).map(|screen| top(screen.visibleFrame())).collect()
+            };
             let (windows, labels) = frames.into_iter().map(|frame| panel(main, frame, &text, black)).unzip();
             // The windows are only used and released on the main thread.
             Some(unsafe { Self { windows: Some(AssertSend::new(windows)), labels: Some(AssertSend::new(labels)) } })
@@ -80,7 +84,13 @@ fn top(visible: CGRect) -> CGRect {
 
 fn panel(main: MainThreadMarker, frame: CGRect, text: &str, black: bool) -> (Retained<NSPanel>, Retained<NSTextField>) {
     let style = NSWindowStyleMask::Borderless | NSWindowStyleMask::NonactivatingPanel;
-    let panel = NSPanel::initWithContentRect_styleMask_backing_defer(NSPanel::alloc(main), frame, style, NSBackingStoreType::Buffered, false);
+    let panel = NSPanel::initWithContentRect_styleMask_backing_defer(
+        NSPanel::alloc(main),
+        frame,
+        style,
+        NSBackingStoreType::Buffered,
+        false,
+    );
     unsafe { panel.setReleasedWhenClosed(false) };
     panel.setHidesOnDeactivate(false);
     panel.setLevel(CGShieldingWindowLevel() as isize);
@@ -186,6 +196,11 @@ impl Drop for GestureBlock {
     }
 }
 
-unsafe extern "C-unwind" fn swallow(_: CGEventTapProxy, kind: CGEventType, event: NonNull<CGEvent>, _: *mut c_void) -> *mut CGEvent {
+unsafe extern "C-unwind" fn swallow(
+    _: CGEventTapProxy,
+    kind: CGEventType,
+    event: NonNull<CGEvent>,
+    _: *mut c_void,
+) -> *mut CGEvent {
     if GESTURES.contains(&kind.0) { ptr::null_mut() } else { event.as_ptr() }
 }

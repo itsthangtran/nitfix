@@ -19,7 +19,9 @@ pub fn is_folder_note(path: &Path) -> bool {
 /// `("report", ".pdf")`. A leading dot or a long tail with spaces is not an extension.
 pub fn split_name(name: &str) -> (&str, &str) {
     match name.rfind('.') {
-        Some(at) if at > 0 && at + 1 < name.len() && name.len() - at <= 16 && !name[at..].contains(' ') => name.split_at(at),
+        Some(at) if at > 0 && at + 1 < name.len() && name.len() - at <= 16 && !name[at..].contains(' ') => {
+            name.split_at(at)
+        }
         _ => (name, ""),
     }
 }

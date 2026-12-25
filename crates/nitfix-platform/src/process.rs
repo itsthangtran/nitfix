@@ -102,7 +102,10 @@ pub enum ScriptError {
     Timeout,
     /// The user cancelled a dialog.
     Cancelled,
-    Failed { code: i32, message: String },
+    Failed {
+        code: i32,
+        message: String,
+    },
 }
 
 impl fmt::Display for ScriptError {
@@ -124,9 +127,8 @@ impl std::error::Error for ScriptError {}
 pub fn osascript(source: &str, args: &[&str], timeout: Duration) -> Result<String, ScriptError> {
     let args: Vec<&str> = ["-e", source, "--"].into_iter().chain(args.iter().copied()).collect();
     let failed = |message: String| ScriptError::Failed { code: 0, message };
-    let done = output("/usr/bin/osascript", &args, timeout).map_err(|error| {
-        if error.is::<TimedOut>() { ScriptError::Timeout } else { failed(error.to_string()) }
-    })?;
+    let done = output("/usr/bin/osascript", &args, timeout)
+        .map_err(|error| if error.is::<TimedOut>() { ScriptError::Timeout } else { failed(error.to_string()) })?;
     if done.code != Some(0) {
         return Err(script_error(&done.stderr));
     }
@@ -150,7 +152,10 @@ fn script_error(stderr: &str) -> ScriptError {
         -600 | -609 => ScriptError::NotRunning,
         -1712 => ScriptError::Timeout,
         -128 => ScriptError::Cancelled,
-        _ => ScriptError::Failed { code, message: message.rsplit_once("error: ").map_or(message, |(_, reason)| reason).to_owned() },
+        _ => ScriptError::Failed {
+            code,
+            message: message.rsplit_once("error: ").map_or(message, |(_, reason)| reason).to_owned(),
+        },
     }
 }
 
@@ -184,7 +189,10 @@ mod tests {
 
     #[test]
     fn script_errors_are_typed() {
-        assert_eq!(script_error("0:5: execution error: Not authorized to send Apple events to Finder. (-1743)"), ScriptError::NotAllowed);
+        assert_eq!(
+            script_error("0:5: execution error: Not authorized to send Apple events to Finder. (-1743)"),
+            ScriptError::NotAllowed
+        );
         assert_eq!(script_error("0:5: execution error: User canceled. (-128)"), ScriptError::Cancelled);
         assert_eq!(
             script_error("0:5: execution error: Can’t get item 1. (-1728)"),

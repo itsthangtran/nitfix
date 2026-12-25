@@ -4,11 +4,13 @@ use crate::tool::{Fact, Form};
 use std::{fs::File, io::Read, path::Path};
 
 const IMAGES: &[&str] = &[
-    "png", "jpg", "jpeg", "jpe", "heic", "heif", "gif", "tif", "tiff", "bmp", "webp", "jxl", "avif", "jp2", "ico", "icns", "psd", "dng", "cr2",
-    "cr3", "nef", "arw", "raf", "orf", "rw2",
+    "png", "jpg", "jpeg", "jpe", "heic", "heif", "gif", "tif", "tiff", "bmp", "webp", "jxl", "avif", "jp2", "ico",
+    "icns", "psd", "dng", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2",
 ];
-const VIDEOS: &[&str] = &["mp4", "mov", "m4v", "mkv", "webm", "avi", "mpg", "mpeg", "wmv", "flv", "3gp", "3g2", "mts", "m2ts"];
-const AUDIO: &[&str] = &["mp3", "m4a", "aac", "wav", "aif", "aiff", "flac", "ogg", "oga", "opus", "caf", "wma", "m4b", "mid", "midi"];
+const VIDEOS: &[&str] =
+    &["mp4", "mov", "m4v", "mkv", "webm", "avi", "mpg", "mpeg", "wmv", "flv", "3gp", "3g2", "mts", "m2ts"];
+const AUDIO: &[&str] =
+    &["mp3", "m4a", "aac", "wav", "aif", "aiff", "flac", "ogg", "oga", "opus", "caf", "wma", "m4b", "mid", "midi"];
 const ARCHIVES: &[&str] = &["zip", "gz", "tgz", "bz2", "xz", "7z", "rar", "tar", "dmg", "pkg", "iso", "xip"];
 /// Documents the system can lay out as formatted text.
 const RICH: &[&str] = &["rtf", "doc", "docx", "odt", "html", "htm", "webarchive"];
@@ -74,8 +76,15 @@ pub fn code_editors() -> &'static [&'static str] {
 
 /// Whether the file reads as plain text.
 pub fn is_text(fact: &Fact) -> bool {
-    let known_binary = is_image(&fact.extension) || is_video(&fact.extension) || is_audio(&fact.extension) || is_archive(&fact.extension);
-    fact.form == Form::File && !known_binary && fact.extension != "pdf" && !is_rich_binary(&fact.extension) && starts_as_text(&fact.path)
+    let known_binary = is_image(&fact.extension)
+        || is_video(&fact.extension)
+        || is_audio(&fact.extension)
+        || is_archive(&fact.extension);
+    fact.form == Form::File
+        && !known_binary
+        && fact.extension != "pdf"
+        && !is_rich_binary(&fact.extension)
+        && starts_as_text(&fact.path)
 }
 
 fn is_rich_binary(extension: &str) -> bool {

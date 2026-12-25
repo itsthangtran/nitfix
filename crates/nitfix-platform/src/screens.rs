@@ -56,7 +56,12 @@ fn read(main: MainThreadMarker) -> Vec<Screen> {
 
 /// AppKit counts up from the bottom of the first display.
 fn flip(rect: CGRect, height: f64) -> Rect {
-    Rect { x: rect.origin.x, y: height - rect.origin.y - rect.size.height, width: rect.size.width, height: rect.size.height }
+    Rect {
+        x: rect.origin.x,
+        y: height - rect.origin.y - rect.size.height,
+        width: rect.size.width,
+        height: rect.size.height,
+    }
 }
 
 #[cfg(test)]

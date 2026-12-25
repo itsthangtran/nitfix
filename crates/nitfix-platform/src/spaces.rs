@@ -23,7 +23,10 @@ pub(crate) fn connection() -> Result<i32> {
 }
 
 /// Calls `handler` with the event number each time the window server reports `event`.
-pub(crate) fn on_server_event(event: u32, handler: unsafe extern "C" fn(u32, *mut std::ffi::c_void, usize, *mut std::ffi::c_void)) -> Result<()> {
+pub(crate) fn on_server_event(
+    event: u32,
+    handler: unsafe extern "C" fn(u32, *mut std::ffi::c_void, usize, *mut std::ffi::c_void),
+) -> Result<()> {
     type Handler = unsafe extern "C" fn(u32, *mut std::ffi::c_void, usize, *mut std::ffi::c_void);
     type Register = unsafe extern "C" fn(i32, Handler, u32, *mut std::ffi::c_void) -> i32;
     let register: Register = unsafe { function(Some(SKYLIGHT), c"SLSRegisterConnectionNotifyProc")? };
@@ -42,7 +45,8 @@ pub struct Display {
 }
 
 pub fn displays() -> Result<Vec<Display>> {
-    let copy: unsafe extern "C" fn(i32) -> *mut CFArray = unsafe { function(Some(SKYLIGHT), c"SLSCopyManagedDisplaySpaces")? };
+    let copy: unsafe extern "C" fn(i32) -> *mut CFArray =
+        unsafe { function(Some(SKYLIGHT), c"SLSCopyManagedDisplaySpaces")? };
     let list = NonNull::new(unsafe { copy(connection()?) }).ok_or_else(|| anyhow!("Spaces are not available"))?;
     let list: CFRetained<CFArray> = unsafe { CFRetained::from_raw(list) };
     parse_displays(&cf::to_json(&list)?).context("The list of Spaces has an unknown format")
@@ -97,7 +101,8 @@ pub enum Direction {
 /// macOS itself listens to, flung so fast that no slide is drawn.
 pub fn swipe(direction: Direction) -> Result<()> {
     let natural = defaults::Domain::global().read("com.apple.swipescrolldirection")?;
-    let natural = natural.and_then(|value| value.as_bool().or_else(|| value.as_i64().map(|value| value != 0))).unwrap_or(true);
+    let natural =
+        natural.and_then(|value| value.as_bool().or_else(|| value.as_i64().map(|value| value != 0))).unwrap_or(true);
     let sign = if (direction == Direction::Next) == natural { -1.0 } else { 1.0 };
     let events = [Phase::Began, Phase::Changed, Phase::Ended].map(|phase| swipe_event(phase, sign));
     for event in events {
@@ -186,7 +191,8 @@ pub fn focus_window(pid: i32, window: u32) -> Result<()> {
     let serial_for: unsafe extern "C" fn(i32, *mut Serial) -> i32 = unsafe { function(None, c"GetProcessForPID")? };
     let set_front: unsafe extern "C" fn(*const Serial, u32, u32) -> i32 =
         unsafe { function(Some(SKYLIGHT), c"_SLPSSetFrontProcessWithOptions")? };
-    let post: unsafe extern "C" fn(*const Serial, *const u8) -> i32 = unsafe { function(Some(SKYLIGHT), c"SLPSPostEventRecordTo")? };
+    let post: unsafe extern "C" fn(*const Serial, *const u8) -> i32 =
+        unsafe { function(Some(SKYLIGHT), c"SLPSPostEventRecordTo")? };
     let mut serial: Serial = [0; 2];
     if unsafe { serial_for(pid, &mut serial) } != 0 {
         bail!("The app is no longer running");

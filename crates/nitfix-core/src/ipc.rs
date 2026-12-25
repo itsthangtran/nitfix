@@ -1,7 +1,10 @@
 //! Newline-delimited JSON over `~/Library/Application Support/Nitfix/nitfix.sock`.
 //! One request per connection, one response, then close.
 
-use crate::{FeatureId, Invocation, Output, settings::{Hotkey, OptionSpec}};
+use crate::{
+    FeatureId, Invocation, Output,
+    settings::{Hotkey, OptionSpec},
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -12,13 +15,33 @@ pub const SOCKET: &str = "Library/Application Support/Nitfix/nitfix.sock";
 pub enum Request {
     Ping,
     List,
-    Enable { id: FeatureId, on: bool },
-    SetOptions { id: FeatureId, options: Value },
-    SetHotkey { id: FeatureId, hotkey: Option<Hotkey> },
-    Run { id: FeatureId, #[serde(default)] invocation: Invocation },
-    FinderMenu { invocation: Invocation },
+    Enable {
+        id: FeatureId,
+        on: bool,
+    },
+    SetOptions {
+        id: FeatureId,
+        options: Value,
+    },
+    SetHotkey {
+        id: FeatureId,
+        hotkey: Option<Hotkey>,
+    },
+    Run {
+        id: FeatureId,
+        #[serde(default)]
+        invocation: Invocation,
+    },
+    FinderMenu {
+        invocation: Invocation,
+    },
     /// Runs a menu entry returned by `FinderMenu`.
-    FinderPick { id: FeatureId, #[serde(default)] arg: Value, invocation: Invocation },
+    FinderPick {
+        id: FeatureId,
+        #[serde(default)]
+        arg: Value,
+        invocation: Invocation,
+    },
     Permissions,
 }
 

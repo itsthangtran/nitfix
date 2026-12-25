@@ -1,6 +1,9 @@
 //! Links to the messages selected in Mail and the notes selected in Notes.
 
-use crate::{answers, support::{background, failure}};
+use crate::{
+    answers,
+    support::{background, failure},
+};
 use anyhow::{Context, Result, bail};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, Signal};
 use nitfix_platform::{apps, pasteboard, paths, process};
@@ -86,7 +89,11 @@ fn note_identifiers(reply: &str, timeout: Duration) -> Result<HashMap<u64, Strin
     );
     let found = process::run("/usr/bin/sqlite3", &["-readonly", &database.to_string_lossy(), &query], timeout)
         .context("The Notes database could not be read")?;
-    Ok(found.lines().filter_map(|line| line.split_once(' ')).filter_map(|(row, id)| Some((row.parse().ok()?, id.into()))).collect())
+    Ok(found
+        .lines()
+        .filter_map(|line| line.split_once(' '))
+        .filter_map(|(row, id)| Some((row.parse().ok()?, id.into())))
+        .collect())
 }
 
 fn escape(text: &str) -> String {
@@ -208,7 +215,10 @@ mod tests {
     #[test]
     fn titles_cannot_break_out_of_the_link() {
         let link = Link { url: "message://%3cx%3e".into(), title: "<b>\"A\" & B".into() };
-        assert_eq!(html(&[link]), "<meta charset=\"utf-8\"><a href=\"message://%3cx%3e\">&lt;b&gt;&quot;A&quot; &amp; B</a>");
+        assert_eq!(
+            html(&[link]),
+            "<meta charset=\"utf-8\"><a href=\"message://%3cx%3e\">&lt;b&gt;&quot;A&quot; &amp; B</a>"
+        );
         let untitled = Link { url: "message://%3cx%3e".into(), title: " ".into() };
         assert!(html(&[untitled]).ends_with(">message://%3cx%3e</a>"));
     }

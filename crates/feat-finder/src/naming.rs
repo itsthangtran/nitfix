@@ -29,7 +29,10 @@ pub fn suggest_name(subject: &Subject) -> anyhow::Result<Option<String>> {
 
 /// Keeps a suggestion usable as a visible file name of sensible length.
 fn clean(name: &str) -> Option<String> {
-    let mut name: String = name.chars().map(|letter| if matches!(letter, '/' | ':') || letter.is_control() { ' ' } else { letter }).collect();
+    let mut name: String = name
+        .chars()
+        .map(|letter| if matches!(letter, '/' | ':') || letter.is_control() { ' ' } else { letter })
+        .collect();
     while name.len() > 100 {
         name.pop();
     }
