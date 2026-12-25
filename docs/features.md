@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means someone watched the feature work in the running app and recorded evidence.
 
-224 of 296 verified.
+228 of 296 verified.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -278,8 +278,8 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Set Dock Edge Activation | Allows or blocks the Dock appearing from the screen edge. | shortcuts | intent | Not verified |
 | Get Keep Awake State | Returns whether keep awake is active. | shortcuts | intent | Not verified |
 | Set Keep Awake State | Starts or stops keeping the Mac awake. | shortcuts | intent | Not verified |
-| Get Sound Mute State | Returns whether sound output is muted. | shortcuts | intent | Not verified |
-| Set Sound Mute State | Mutes, unmutes, or toggles sound output. | shortcuts | intent | Not verified |
+| Get Sound Mute State | Returns whether sound output is muted. | shortcuts | intent | [Verified](../verification/evidence/intent.get-sound-mute.json) |
+| Set Sound Mute State | Mutes, unmutes, or toggles sound output. | shortcuts | intent | [Verified](../verification/evidence/intent.set-sound-mute.json) |
 | Get Microphone Mute State | Returns whether the microphone is muted. | shortcuts | intent | Not verified |
 | Set Microphone Mute State | Mutes, unmutes, or toggles the microphone. | shortcuts | intent | Not verified |
 | Toggle Finder | Shows Finder, or hides it if frontmost. | shortcuts | intent | Not verified |
@@ -287,7 +287,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Toggle Passwords Menu Bar Window | Opens or closes the Passwords menu bar window. | shortcuts | intent | Not verified |
 | Toggle Weather Menu Bar Window | Opens or closes the Weather menu bar window. | shortcuts | intent | Not verified |
 | Toggle Now Playing Window | Opens or closes the Now Playing window. | shortcuts | intent | Not verified |
-| Toggle Hot Corners | Disables hot corners or restores them. | shortcuts | intent | Not verified |
+| Toggle Hot Corners | Disables hot corners or restores them. | shortcuts | intent | [Verified](../verification/evidence/intent.toggle-hot-corners.json) |
 | Show Poof Animation | Plays the poof cloud animation on screen. | shortcuts | intent | Not verified |
 | Get Media Keys App Control Target | Returns which app media keys are sent to. | shortcuts | intent | Not verified |
 | Set Media Keys App Control Target | Sets media keys to Music, Podcasts, Spotify, or system default. | shortcuts | intent | Not verified |
@@ -299,6 +299,6 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Set Folder Color | Applies a hex color to input folders, including iCloud folders. | shortcuts | intent | Not verified |
 | Set Function Keys Enabled | Sets whether F keys act as standard function keys. | shortcuts | intent | Not verified |
 | Set iOS Notifications Enabled | Turns mirrored iPhone notifications on or off. | shortcuts | intent | Not verified |
-| Set Grayscale Mode | Turns grayscale on, off, or toggles it. | shortcuts | intent | Not verified |
+| Set Grayscale Mode | Turns grayscale on, off, or toggles it. | shortcuts | intent | [Verified](../verification/evidence/intent.set-grayscale.json) |
 | Switch Space | Jumps to the next or previous Space without animation. | shortcuts | intent | Not verified |
 | Toggle Hidden Files in Finder | Shows or hides hidden files. | shortcuts | intent | Not verified |
