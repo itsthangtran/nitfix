@@ -19,7 +19,7 @@ def active(slug):
     enable(slug); time.sleep(0.6); click_tile("TextEdit"); step("click the tile of the active TextEdit")
     until("it hides", lambda: hidden(TEXT)); time.sleep(0.6)
     click_tile("TextEdit"); step("click it again")
-    in_front(TEXT); expect("it is back", not hidden(TEXT)); time.sleep(0.6)
+    in_front(TEXT); until("it is back", lambda: not hidden(TEXT), 2); time.sleep(0.6)
     ctl("set", slug, json.dumps({"action": "minimize", "unminimize-all": True})); time.sleep(0.8)
     click_tile("TextEdit"); step("action minimize: click it")
     until("all minimized", lambda: len(minimized(TEXT)) == 3); time.sleep(1); activate(CALC)
@@ -32,7 +32,7 @@ def active(slug):
     click_tile("TextEdit", hold=1200); until("a long press opens the Dock's menu", lambda: tile("TextEdit")["menu"], 3); step("hold the button: the Dock's own menu opens")
     shot(slug); expect("a long press does not hide", not hidden(TEXT)); keys(ESCAPE); time.sleep(0.6)
     order = [one["title"] for one in read("dock")]
-    x, y = center(tile("TextEdit")["frame"]); desk("drag", x, y, x - 130, y); time.sleep(1.2); step("drag the tile to the left")
+    x, y = center(tile("TextEdit")["frame"]); desk("drag", x, y, x + (130 if x < 400 else -130), y); time.sleep(1.2); step("drag the tile sideways")
     expect("dragging still moves the tile", [one["title"] for one in read("dock")] != order)
     off(slug); activate(TEXT); click_tile("TextEdit"); stays("once off, nothing", lambda: not hidden(TEXT))
     return "Clicks hid, minimized, restored or cycled TextEdit as set; a long press and a drag stayed with the Dock; before and once off a click did nothing"

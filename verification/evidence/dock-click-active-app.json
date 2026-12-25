@@ -1,5 +1,5 @@
 {
-  "commit": "8fb700d6041aa3ed58a2ee3f651353fbe174432c",
+  "commit": "eb04da5438d095e061da0433a23650c0fd9b4564",
   "macos": "27.3",
   "env": "vm",
   "steps": [
@@ -9,7 +9,7 @@
     "unminimize-all: click it while another app is active",
     "action cycle: click it twice",
     "hold the button: the Dock's own menu opens",
-    "drag the tile to the left",
+    "drag the tile sideways",
     "turn dock-click-active-app off"
   ],
   "observed": "Clicks hid, minimized, restored or cycled TextEdit as set; a long press and a drag stayed with the Dock; before and once off a click did nothing",
