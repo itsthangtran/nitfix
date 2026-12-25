@@ -105,14 +105,21 @@ PLIST
   finish
 fi
 
-# Part of two rows, so it prints a result but writes no evidence.
+# Not a catalog row, so it prints a result but writes no evidence.
 if wants failure-alerts; then
-  alert_says() { "$UI" tree com.apple.UserNotificationCenter 4 | grep -q "$1"; }
-  nitfixctl enable run-shortcuts-menu
-  nitfixctl run run-shortcuts-menu --args '{"name":"Nitfix missing shortcut"}'
-  if within 20 alert_says "Run shortcuts from the menu did not work"; then echo "PASS failure-alerts  A missing shortcut showed an alert."; else echo "FAIL failure-alerts"; failed=1; fi
-  "$UI" tree com.apple.UserNotificationCenter 4
+  alerts() { "$UI" tree com.apple.UserNotificationCenter 4 | grep -c "Run shortcuts from the menu did not work"; }
+  one() { [ "$(alerts)" = 1 ]; }
+  nitfixctl enable run-shortcuts-menu; nitfixctl hotkey run-shortcuts-menu cmd+ctrl+alt+6
+  nitfixctl set run-shortcuts-menu '{"shortcuts":["Nitfix missing shortcut"]}'
+  before=$(alerts); "$UI" key 22 cmd+ctrl+alt
+  within 20 one; appeared=$?; sleep 2; open=$(alerts)
   osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to click button "OK" of window 1' >/dev/null
-  nitfixctl disable run-shortcuts-menu
+  sleep 2; left=$(alerts)
+  if [ "$before $appeared $open $left" = "0 0 1 0" ]; then
+    echo "PASS failure-alerts  The shortcut key of a missing favorite showed one alert, and none after OK."
+  else
+    echo "FAIL failure-alerts  before=$before appeared=$appeared open=$open left=$left"; failed=1
+  fi
+  nitfixctl set run-shortcuts-menu null; off run-shortcuts-menu
 fi
 exit $failed
