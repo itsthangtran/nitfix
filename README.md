@@ -30,6 +30,8 @@ Nitfix asks for a permission only when you turn on a feature that needs it. The 
 | Full Disk Access | Settings of some Apple apps |
 | Automation | Finder and other apps you control with Nitfix |
 
+macOS may also say that Nitfix wants to "bypass the system private window picker". It asks this about apps that capture a part of the screen you choose, and it asks again from time to time.
+
 ## Build
 
 You need Xcode 27.3, Rust from [rustup](https://rustup.rs) and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
