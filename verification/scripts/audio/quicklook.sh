@@ -2,7 +2,7 @@
 . /tmp/nitfix/scripts/media/lib.sh
 Q=quicklook-mute; cp /tmp/nitfix/scripts/audio/tone.mov ~/Desktop/tone.mov; cp ~/Desktop/tone.mov ~/Desktop/tune.mov
 osascript -e 'tell application "Finder"' -e activate -e 'reveal (POSIX file "/Users/admin/Desktop/tone.mov")' -e end >/dev/null; sleep 1.5
-dump() { axdump Finder 3 | grep -i 'mute' | grep -v AXMenu; }
+dump() { axdump Finder 4 | grep -i 'mute' | grep -v AXMenu; }
 sound_on() { dump | grep -q '|mute|'; }
 muted() { dump | grep -q '|unmute|'; }
 drive key 49; check $Q "off: the preview has sound" until_true 6 sound_on; sleep 2; dump; check $Q "off: it keeps its sound" sound_on; drive key 49; sleep 1.5
