@@ -1,0 +1,13 @@
+{
+  "commit": "418ce0b",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "set the hotkey of start-screen-saver to Control-Option-Shift-Command-K",
+    "press the hotkey"
+  ],
+  "observed": "before: no screen saver; the screen saver runs",
+  "artifacts": [
+    "verification/scripts/toggles/run.py"
+  ]
+}

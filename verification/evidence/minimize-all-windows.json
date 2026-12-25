@@ -1,0 +1,17 @@
+{
+  "commit": "27f33410f8ca9a37e37053aca54d67db085dcd12",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "set the hotkey cmd+ctrl+alt+k for minimize-all-windows",
+    "press it",
+    "remove the hotkey and turn the action off"
+  ],
+  "observed": "Both TextEdit windows and Calculator were minimized; once off the keys did nothing",
+  "artifacts": [
+    "verification/scripts/windows/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

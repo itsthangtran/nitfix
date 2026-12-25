@@ -101,7 +101,6 @@ def export(slug):
     data = plistlib.loads((DOWNLOADS / "TextEdit.app-settings").read_bytes()); same("a setting", data["NitfixProbe"], "one")
     expect("a property list as text", (DOWNLOADS / "TextEdit.app-settings").read_bytes().startswith(b"<?xml"))
     chord(); step("press it again"); until("the first file is kept", lambda: (DOWNLOADS / "TextEdit 2.app-settings").exists())
-    paths = json.loads(ctl("run", slug, "--args", json.dumps({"apps": [TEXT]})) or "{}") if False else None
     ctl("set", slug, "{}"); time.sleep(0.3); chord(); step("without chosen apps, press it and click Export All")
     dialog("Export the settings of which apps?"); shot(slug); press("Export All")
     folder = until("a dated folder", lambda: list(DOWNLOADS.glob("App settings *")), 20)[0]
@@ -166,7 +165,7 @@ def dmg(slug):
 
 
 def license(slug):
-    raw = image("Licensed", lambda folder: write(folder / "note.txt", "x")); out = HOME / "v/licensed.dmg"
+    raw = image("Licensed", lambda folder: write(folder / "note.txt", "x"))
     # Pre-UDIF license resources, as disk image tools write them.
     text = base64.b64encode(b"You may use this sample.").decode()
     record = lambda data: [{"Attributes": "0x0000", "Data": base64.b64decode(data), "ID": "5000", "Name": "English"}]
@@ -174,7 +173,7 @@ def license(slug):
     buttons = b"\x00\x06" + b"".join(bytes([len(one)]) + one.encode() for one in ("English", "Agree", "Disagree", "Print", "Save", "Press Agree to mount."))
     resources["STR#"] = record(base64.b64encode(buttons).decode())
     rez = write(HOME / "v/license.plist", plistlib.dumps(resources))
-    sh("hdiutil", "udifrez", "-xml", rez, raw.name, raw, check=False); done = subprocess.run(["hdiutil", "udifrez", "-xml", str(rez), "", str(raw)], capture_output=True, text=True)
+    done = subprocess.run(["hdiutil", "udifrez", str(raw), "-xml", str(rez)], capture_output=True, text=True)
     expect(f"the license is attached: {done.stderr}", done.returncode == 0)
     volume = pathlib.Path("/Volumes/Licensed")
     sh("open", raw); time.sleep(6); expect("before, it waits for the license", not volume.exists()); shot(slug)
@@ -186,7 +185,8 @@ def license(slug):
 
 def reset(slug):
     sql = 'select count(*) from access where client="com.apple.calculator"'
-    db = until("the user TCC database", lambda: [line[1:] for line in sh("bash", "-c", "sudo lsof -c tccd -Fn 2>/dev/null", check=False).splitlines() if line.endswith("TCC.db") and line.startswith("n") and "/Library/Application Support/com.apple.TCC" not in line.replace(str(HOME), "") or line.startswith(f"n{HOME}") and line.endswith("TCC.db")])[0]
+    listed = sh("bash", "-c", "sudo lsof -c tccd -Fn 2>/dev/null | sed -n 's/^n//p' | grep 'TCC.db$' | sort -u", check=False).splitlines()
+    db = next(path for path in listed if not path.removeprefix("/private").startswith("/Library/"))
     row = "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier_type, indirect_object_identifier) VALUES ('%s', 'com.apple.calculator', 0, 2, 4, 1, NULL, 'UNUSED');"
     sh("sudo", "sqlite3", db, ".timeout 20000", row % "kTCCServiceSystemPolicyDocumentsFolder" + row % "kTCCServiceMicrophone")
     count = lambda: int(sh("sudo", "sqlite3", db, sql)); same("two grants", count(), 2)
