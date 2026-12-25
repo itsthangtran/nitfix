@@ -1,0 +1,18 @@
+{
+  "commit": "58749644e6b3ce15065af053c3a5dc87336ad265",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "click the Downloads folder in the Dock",
+    "right click it",
+    "Option+right click it",
+    "turn dock-folder-opens-finder off"
+  ],
+  "observed": "A click opened Downloads in Finder, a right click its stack, Option+right click the Dock's menu; once off a click opened no Finder window",
+  "artifacts": [
+    "verification/scripts/dock/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

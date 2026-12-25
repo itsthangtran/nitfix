@@ -78,7 +78,7 @@ def folder(slug):
     click_tile(name, "right"); step("right click it")
     until("the stack opens", lambda: "inside.txt" in inside(), 3); print("  stack:", inside()[:300], flush=True); shot(slug); keys(ESCAPE); time.sleep(0.8)
     click_tile(name, "right", "alt"); step("Option+right click it")
-    until("the Dock's menu opens", lambda: "Sort By" in inside(), 3); expect("no stack", "inside.txt" not in inside()); keys(ESCAPE); time.sleep(0.8)
+    until("the Dock's menu opens", lambda: "sort by" in inside().lower(), 3); expect("no stack", "inside.txt" not in inside()); keys(ESCAPE); time.sleep(0.8)
     script('tell application "Finder" to close every Finder window')
     off(slug); click_tile(name); stays("once off, Finder does not open it", lambda: name not in ax(FINDER)); keys(ESCAPE)
     return f"A click opened {name} in Finder, a right click its stack, Option+right click the Dock's menu; once off a click opened no Finder window"
