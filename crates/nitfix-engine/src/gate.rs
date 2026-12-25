@@ -1,7 +1,7 @@
 //! Who may use the control socket, and what they may do without asking the user.
 
 use anyhow::{Result, bail};
-use nitfix_core::{FeatureId, Invocation, ipc::Request};
+use nitfix_core::{FeatureId, ipc::Request};
 use nitfix_platform::{apps, log, panels, peer::Trusted};
 use serde_json::Value;
 use std::{os::unix::net::UnixStream, path::Path, sync::OnceLock};
@@ -91,20 +91,8 @@ pub(crate) fn question(request: &mut Request) -> Option<Question> {
                 button: "Reset",
             })
         }
-        FeatureId::DefaultBrowser => {
-            let bundle = invocation.args.get("bundle").map(plain).or_else(|| invocation.text.clone())?;
-            (!is_set(invocation, "list") && !is_set(invocation, "open")).then(|| Question {
-                title: format!("Make {} your default browser?", app_name(&bundle)),
-                message: "A shortcut asked for this.",
-                button: "Change",
-            })
-        }
         _ => None,
     }
-}
-
-fn is_set(invocation: &Invocation, key: &str) -> bool {
-    invocation.args.get(key).and_then(Value::as_bool) == Some(true)
 }
 
 fn plain(value: &Value) -> String {

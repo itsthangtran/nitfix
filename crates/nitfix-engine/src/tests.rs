@@ -618,17 +618,14 @@ fn dangerous_requests_from_the_socket_need_the_user() -> Result<()> {
         setup.ask(&Request::Run { id, invocation }).map(|response| (response, setup.fake.log()))
     };
     let app = json!({"app": "test.none"});
-    let change = json!({"bundle": "test.none"});
     let reset_question = "Reset the privacy permissions of test.none?";
-    let browser_question = "Make test.none your default browser?";
-    for (id, args, question) in [(reset, &app, reset_question), (browser, &change, browser_question)] {
-        let (response, log) = ask(id, args.clone())?;
-        assert!(is_error(&response, "Cancelled"));
-        assert_eq!(log, [question]);
-    }
+    let (response, log) = ask(reset, app.clone())?;
+    assert!(is_error(&response, "Cancelled"));
+    assert_eq!(log, [reset_question]);
+    // Shortcuts has asked already, and its action promises no further question.
+    assert_eq!(ask(browser, json!({"bundle": "test.none"}))?.1, [r#"{"bundle":"test.none"}"#]);
     setup.fake.world().agrees = true;
     assert_eq!(ask(reset, app.clone())?.1, [reset_question.to_owned(), app.to_string()]);
-    assert_eq!(ask(browser, json!({"list": true}))?.1, [r#"{"list":true}"#]);
     assert_eq!(ask(import, json!({"confirm": false}))?.1, ["{}"]);
     setup.fake.world().unattended = true;
     assert_eq!(ask(import, json!({"confirm": false}))?.1, [r#"{"confirm":false}"#]);
