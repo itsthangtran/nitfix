@@ -1,5 +1,5 @@
 """Runs every Nitfix action from a real shortcut with `shortcuts run`. Arguments limit it to those slugs."""
-import base64, glob, json, os, plistlib, re, shutil, subprocess, sys, time
+import base64, glob, json, os, plistlib, re, shutil, subprocess, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "../system"))
@@ -168,6 +168,8 @@ def two_state(slug, read, feature, inverted=False):
             set_directly(before)
 
 
+# Loading media/lib.sh compiles this, and also removes the virtual inputs, so it is loaded only once.
+def media(command): return sh(os.path.expanduser("~/v/media-drive"), *command.split())
 def nitfix_on(slug): return lambda: state(slug) == "on"
 def same_file(encoded, path):
     with open(path, "rb") as file: return base64.b64encode(file.read()).decode() == "".join(encoded.split())
@@ -197,7 +199,24 @@ if wanted("typed"):
 two_state("auto-quit", nitfix_on("auto-quit-apps"), "auto-quit-apps")
 two_state("dock-edge-activation", lambda: state("dock-block-edge-reveal") == "off", "dock-block-edge-reveal", True)
 two_state("sound-mute", lambda: osa("output muted of (get volume settings)") == "true", "toggle-sound-mute")
-two_state("mic-mute", nitfix_on("toggle-mic-mute"), "toggle-mic-mute")
+if any(map(wanted, ("get-mic-mute", "set-mic-mute", "cycle-audio-input"))):
+    # Two virtual inputs, there for as long as this shell waits for a line.
+    devices = subprocess.Popen(["bash", "-c", f". {HERE}/../media/lib.sh; loopback_on 2ch 16ch; echo ready; read; loopback_off"],
+                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    for line in devices.stdout:
+        if line.strip() == "ready": break
+        print("  devices:", line.strip())
+    two_state("mic-mute", lambda: media("input-muted").split()[:1] == ["1"], "toggle-mic-mute")
+    if wanted("cycle-audio-input"):
+        with Case("intent.cycle-audio-input") as case:
+            first = media("input")
+            other = go(case, "cycle-audio-input")
+            case.check(f"returns another input: {first} to {other}", other.startswith("BlackHole") and other != first, other)
+            case.check("macOS uses it", until(lambda: media("input") == other, 5), media("input"))
+            case.equal("the next run goes back", go(case, "cycle-audio-input"), first)
+            case.check("macOS uses that", until(lambda: media("input") == first, 5), media("input"))
+    devices.communicate("done\n", timeout=90)
+
 two_state("grayscale", lambda: default("com.apple.universalaccess", "grayscale") == "1", "grayscale-toggle")
 
 if wanted("toggle-hot-corners"):
@@ -359,18 +378,31 @@ if wanted("set-default-browser"):
 if wanted("show-poof-animation"):
     with Case("intent.show-poof-animation") as case:
         mouse(5, 500, 400)
-        was, seen = state("close-poof"), []
+        was, seen, frames = state("close-poof"), [], []
         case.step("shortcuts run nf-show-poof-animation with the pointer at 500, 400")
+        def film():
+            while not done.is_set():
+                frames.append(f"{WORK}/poof-{len(frames):02}.png")
+                sh("screencapture", "-x", "-R", "350,250,300,300", frames[-1])
+        done = threading.Event()
+        cameras = [threading.Thread(target=film) for _ in range(3)]
+        for camera in cameras: camera.start()
         run = Run("show-poof-animation")
         end = time.time() + 20
         while run.process.poll() is None and time.time() < end:
             found = [row for row in windows() if "nitfix" in row[0].lower()]
-            if found and not seen: case.shot()
             seen += found
         said = run.end()
         case.check("finishes", said == "", said)
         over = any(row[3] <= 500 <= row[3] + row[5] and row[4] <= 400 <= row[4] + row[6] for row in seen)
         case.check("a Nitfix window appeared around the pointer", over, seen[:5])
+        time.sleep(0.5)
+        done.set()
+        for camera in cameras: camera.join()
+        sizes = [os.path.getsize(path) for path in frames]
+        usual = max(set(sizes), key=sizes.count)
+        for index, path in enumerate(sorted(frames, key=lambda path: -abs(os.path.getsize(path) - usual))[:6]):
+            shutil.copy(path, f"{OUT}/poof-{index}.png")
         case.equal("the feature's own switch afterwards", state("close-poof"), was)
 
 for slug in ("start-cat-mode", "start-cleaning-mode"):
@@ -405,11 +437,21 @@ $.NSColor.colorWithSRGBRedGreenBlueAlpha(1, 1, 1, 1).set;
 $.NSRectFill({origin: {x: 0, y: 0}, size: {width: 900, height: 700}});
 $.NSColor.colorWithSRGBRedGreenBlueAlpha(0.2, 0.4, 0.6, 1).set;
 $.NSRectFill({origin: {x: 0, y: 0}, size: {width: 450, height: 350}});
-$('Bonjour tout le monde').drawAtPointWithAttributes({x: 60, y: 560}, $({NSFont: $.NSFont.systemFontOfSize(56)}));
+$('Hola, buenas tardes amigos').drawAtPointWithAttributes({x: 60, y: 560}, $({NSFont: $.NSFont.systemFontOfSize(56)}));
 const rep = $.NSCIImageRep.imageRepWithCIImage(f.outputImage); $.NSGraphicsContext.currentContext.imageInterpolation = 1;
 rep.drawInRect({origin: {x: 520, y: 40}, size: {width: 300, height: 300}}); image.unlockFocus;
 $.NSBitmapImageRep.imageRepWithData(image.TIFFRepresentation).representationUsingTypeProperties(4, $())
   .writeToFileAtomically('PATH', true)"""
+
+# English and Spanish are downloaded when they are missing.
+LANGUAGES = r""". LIB; sheet() { drive tree "System Settings" 20 | grep "$1"; }; missing() { sheet '|Download||\(en_US\|es_ES\)|'; }
+open "x-apple.systempreferences:com.apple.Localization-Settings.extension"; sleep 5
+drive press "System Settings" "Translation Languages"; until_true 15 eval 'sheet "|es_ES|\|=Spanish" >/dev/null'
+for id in en_US es_ES; do missing | grep -q $id && { echo "downloading $id"; drive press "System Settings" $id; sleep 2; }; done
+until_true 150 eval 'sheet "=Spanish\|=English (US)" >/dev/null && ! sheet "|\(en_US\|es_ES\)|" >/dev/null'
+sheet '=English (US)\|=Spanish' | cut -c1-120; killall "System Settings" """
+if wanted("capture-translate-text"):
+    print("languages:", sh("bash", "-c", LANGUAGES.replace("LIB", f"{HERE}/../media/lib.sh"), timeout=200))
 
 if any(map(wanted, ("pick-color", "capture-text", "capture-translate-text", "scan-code-interactive"))):
     print("board:", jxa(BOARD.replace("PATH", f"{WORK}/board.png")))
@@ -448,9 +490,9 @@ if any(map(wanted, ("pick-color", "capture-text", "capture-translate-text", "sca
     line = lambda: drag(x + 10, top + 5, x + w - 20, top + tall * 0.45)
     code = lambda: drag(x + w * 0.53, top + tall * 0.45, x + w - 15, top + tall - 10)
     interactive("pick-color", sample, lambda said: bool(re.fullmatch(r"#3[0-9A-F]6[0-9A-F]9[0-9A-F]", said)))
-    interactive("capture-text", line, lambda said: "Bonjour tout le monde" in said)
+    interactive("capture-text", line, lambda said: "Hola, buenas tardes amigos" in said)
     interactive("scan-code-interactive", code, lambda said: said == "https://example.com/nitfix")
-    interactive("capture-translate-text", line, lambda said: "hello" in said.lower(), 90)
+    interactive("capture-translate-text", line, lambda said: "afternoon" in said.lower(), 90)
     sh("killall", "Preview")
 
 if any(map(wanted, ("get-note-links", "copy-note-links"))):
@@ -527,6 +569,7 @@ for slug, (prepare, owner) in WINDOWS.items():
             case.check("the window opened", bool(until(opened, 6)), opened())
             time.sleep(1)
             case.shot()
+            case.check("and stays open", bool(opened()), opened())
             # The open window of the first two covers the question, so Tab and Space answer it.
             case.step(f"shortcuts run nf-{slug} again")
             run = Run(slug, by_keys=owner != "MenuBarAgent")
@@ -536,27 +579,25 @@ for slug, (prepare, owner) in WINDOWS.items():
         for name in ("QuickTime Player", "WeatherMenu", "PasswordsMenuBarExtra"): sh("killall", name)
 
 if wanted("cycle-audio-output"):
-    drive = lambda command: sh("bash", "-c", f". {HERE}/../media/lib.sh; drive {command}", timeout=90)
     with Case("intent.cycle-audio-output") as case:
         case.step("add a second output device")
-        print(drive("second-output"))
-        first = drive("output")
+        sh("bash", "-c", f". {HERE}/../media/lib.sh", timeout=90)
+        print(media("second-output"))
+        first = media("output")
         other = go(case, "cycle-audio-output")
         case.check(f"returns another device: {first} to {other}", other in ("Second Output", "Apple Virtual Sound Device") and other != first, other)
-        case.check("macOS uses it", until(lambda: drive("output") == other, 5), drive("output"))
+        case.check("macOS uses it", until(lambda: media("output") == other, 5), media("output"))
         case.equal("the next run goes back", go(case, "cycle-audio-output"), first)
-        case.check("macOS uses that", until(lambda: drive("output") == first, 5), drive("output"))
-    drive("outputs | awk '/Second/{print $1}' | while read id; do drive remove-output $id; done")
+        case.check("macOS uses that", until(lambda: media("output") == first, 5), media("output"))
+    for line in media("outputs").splitlines():
+        if "Second" in line: media(f"remove-output {line.split()[0]}")
 
-for slug in ("cycle-audio-input", "rename-files-with-ai"):
-    if wanted(slug):
-        with Case(f"intent.{slug}") as case:
-            given = None
-            if slug.startswith("rename"):
-                given = f"{WORK}/rename.png"
-                sh("screencapture", "-x", given)
-            said = go(case, slug, given)
-            case.check(f"returns a result: {said[:80]}", bool(said) and not said.startswith(("ERROR", "HUNG")), said)
+if wanted("rename-files-with-ai"):
+    with Case("intent.rename-files-with-ai") as case:
+        given = f"{WORK}/rename.png"
+        sh("screencapture", "-x", given)
+        said = go(case, "rename-files-with-ai", given)
+        case.check(f"returns a result: {said[:80]}", bool(said) and not said.startswith(("ERROR", "HUNG")), said)
 
 if wanted("set-ios-notifications"):
     with Case("intent.set-ios-notifications") as case:

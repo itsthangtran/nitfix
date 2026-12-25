@@ -15,6 +15,6 @@ struct RenameFilesWithAI: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<[IntentFile]> {
         // Nitfix describes one file at a time and gives each up to two minutes.
         let patience = Duration.seconds(130 * max(files.count, 1))
-        return .result(value: try await Nitfix.answer("service.rename-with-ai", files: files, patience: patience).files)
+        return .result(value: try await Nitfix.answer("service.rename-with-ai", files: files, patience: patience).files())
     }
 }
