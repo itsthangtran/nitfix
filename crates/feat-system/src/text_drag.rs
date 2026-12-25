@@ -1,10 +1,11 @@
-//! Stops drags of selected text. macOS has a setting for it that text views since macOS 27 ignore,
-//! so the drag itself is held back as well.
+//! Stops drags of selected text. macOS has a setting for it that text views since macOS 27 ignore.
+//! They lift the text as soon as the button is held for a moment, even without movement, so a press
+//! on selected text ends as a click before that.
 
 use crate::{app_prefs::Saved, state};
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, FilterSlot, Host, Input, InputFilter, MouseButton, Synth, Verdict};
-use nitfix_platform::{defaults::Domain, text_selection};
+use nitfix_platform::{defaults::Domain, synth, text_selection};
 use serde_json::json;
 use std::{
     sync::{
@@ -12,6 +13,7 @@ use std::{
         atomic::{AtomicU64, Ordering},
         mpsc::{self, Sender},
     },
+    thread,
     time::{Duration, Instant},
 };
 
@@ -19,103 +21,91 @@ const SETTING: &str = "NSDragAndDropTextDelay";
 /// Milliseconds to hold the button before a text drag starts.
 const NEVER: i64 = 100_000;
 /// A drag that starts sooner selects text instead of moving it.
-const HOLD: Duration = Duration::from_millis(120);
-/// How long a drag waits for an app that does not say what is under the pointer.
-const PATIENCE: Duration = Duration::from_millis(400);
+const HOLD: Duration = Duration::from_millis(100);
 /// A hand that holds still moves this many points.
 const JITTER: f64 = 3.0;
 
 type Point = (f64, f64);
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Drag {
-    Open,
-    Allowed,
-    Blocked,
+/// Who decides about the newest press: whoever changes it first, the filter or the worker. Holds
+/// the number of the press while it is open and the same number with `ENDED` after the worker
+/// released it.
+#[derive(Clone, Default)]
+struct Turn(Arc<AtomicU64>);
+
+const NONE: u64 = 0;
+const ENDED: u64 = 1 << 63;
+
+impl Turn {
+    fn open(&self, number: u64) {
+        self.0.store(number, Ordering::Release);
+    }
+
+    /// For the worker. False when the button moved or went up before.
+    fn end(&self, number: u64) -> bool {
+        self.0.compare_exchange(number, number | ENDED, Ordering::AcqRel, Ordering::Acquire).is_ok()
+    }
+
+    /// For the filter. False when the app already got its release.
+    fn keep(&self, number: u64) -> bool {
+        self.0.compare_exchange(number, NONE, Ordering::AcqRel, Ordering::Acquire).is_ok()
+    }
+
+    fn has_ended(&self, number: u64) -> bool {
+        self.0.load(Ordering::Acquire) == number | ENDED
+    }
 }
 
 struct Press {
     number: u64,
     at: Point,
     since: Instant,
-    drag: Drag,
-    /// The app has not seen the pointer move.
-    held_back: bool,
-}
-
-/// The last press an answer came for, with the answer in the lowest bit.
-#[derive(Clone, Default)]
-struct Answer(Arc<AtomicU64>);
-
-impl Answer {
-    fn give(&self, number: u64, selected: bool) {
-        self.0.store(number << 1 | u64::from(selected), Ordering::Release);
-    }
-
-    fn of(&self, number: u64) -> Option<bool> {
-        let answer = self.0.load(Ordering::Acquire);
-        (answer >> 1 == number).then_some(answer & 1 == 1)
-    }
 }
 
 struct Guard {
-    ask: Sender<(u64, Point)>,
-    answer: Answer,
+    ask: Sender<Press>,
+    turn: Turn,
     presses: u64,
-    press: Option<Press>,
+    /// The press the worker may still end, or has ended.
+    press: Option<(u64, Point)>,
 }
 
 impl Guard {
-    fn new(ask: Sender<(u64, Point)>, answer: Answer) -> Self {
-        Self { ask, answer, presses: 0, press: None }
+    fn new(ask: Sender<Press>, turn: Turn) -> Self {
+        Self { ask, turn, presses: 0, press: None }
     }
+}
 
-    fn step(&mut self, input: &Input, now: Instant) -> Verdict {
+impl InputFilter for Guard {
+    fn on_input(&mut self, input: &Input, _front: Option<&str>) -> Verdict {
         match input {
             Input::MouseDown { button: MouseButton::Left, at, mods, clicks } => {
                 self.press = None;
+                self.turn.open(NONE);
                 // More clicks and Shift change the selection, so those never move text.
                 if *clicks <= 1 && !mods.shift {
                     self.presses += 1;
-                    let asked = self.ask.send((self.presses, *at)).is_ok();
-                    self.press = asked.then_some(Press {
-                        number: self.presses,
-                        at: *at,
-                        since: now,
-                        drag: Drag::Open,
-                        held_back: false,
-                    });
+                    self.turn.open(self.presses);
+                    let press = Press { number: self.presses, at: *at, since: Instant::now() };
+                    self.press = self.ask.send(press).is_ok().then_some((self.presses, *at));
                 }
             }
             Input::MouseDragged { button: MouseButton::Left, at } => {
-                if let Some(press) = &mut self.press {
-                    let held = now.saturating_duration_since(press.since);
-                    if press.drag == Drag::Open {
-                        press.drag = if held < HOLD {
-                            let moved = (at.0 - press.at.0).hypot(at.1 - press.at.1) > JITTER;
-                            if moved { Drag::Allowed } else { Drag::Open }
-                        } else {
-                            match self.answer.of(press.number) {
-                                Some(true) => Drag::Blocked,
-                                None if held < PATIENCE => {
-                                    press.held_back = true;
-                                    return Verdict::Consume;
-                                }
-                                _ => Drag::Allowed,
-                            }
-                        };
-                    }
-                    if press.drag == Drag::Blocked {
-                        press.held_back = true;
+                if let Some((number, start)) = self.press {
+                    let still = (at.0 - start.0).hypot(at.1 - start.1) <= JITTER;
+                    if self.turn.has_ended(number) || (!still && !self.turn.keep(number)) {
                         return Verdict::Consume;
+                    }
+                    if !still {
+                        self.press = None;
                     }
                 }
             }
-            // A release far from the press starts the drag after all, and the app then waits for another
-            // one. Released where it was pressed, it is a click.
             Input::MouseUp { button: MouseButton::Left, .. } => {
-                if let Some(press) = self.press.take().filter(|press| press.held_back && press.drag != Drag::Allowed) {
-                    return Verdict::Replace(vec![Synth::Release { button: MouseButton::Left, at: press.at }]);
+                if let Some((number, _)) = self.press.take()
+                    && !self.turn.keep(number)
+                {
+                    return Verdict::Consume;
                 }
             }
             _ => {}
@@ -124,9 +114,14 @@ impl Guard {
     }
 }
 
-impl InputFilter for Guard {
-    fn on_input(&mut self, input: &Input, _front: Option<&str>) -> Verdict {
-        self.step(input, Instant::now())
+/// Ends a press that rests on selected text.
+fn watch(press: &Press, turn: &Turn) {
+    if !text_selection::is_at(press.at) {
+        return;
+    }
+    thread::sleep(HOLD.saturating_sub(press.since.elapsed()));
+    if turn.end(press.number) {
+        synth::post(&[Synth::Release { button: MouseButton::Left, at: press.at }]);
     }
 }
 
@@ -145,16 +140,16 @@ impl Feature for BlockTextDrag {
 
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
         Saved::replace(&self.file(), &Domain::global(), SETTING, Some(&json!(NEVER)))?;
-        let (ask, asked) = mpsc::channel::<(u64, Point)>();
-        let answer = Answer::default();
-        let give = answer.clone();
+        let (ask, asked) = mpsc::channel::<Press>();
+        let turn = Turn::default();
+        let worker = turn.clone();
         // Ends with the filter, which owns the other end.
-        std::thread::Builder::new().name("nitfix-text-drag".into()).spawn(move || {
-            for (number, at) in asked {
-                give.give(number, text_selection::is_at(at));
+        thread::Builder::new().name("nitfix-text-drag".into()).spawn(move || {
+            for press in asked {
+                watch(&press, &worker);
             }
         })?;
-        host.add_filter(self.id(), FilterSlot::Normal, Box::new(Guard::new(ask, answer)));
+        host.add_filter(self.id(), FilterSlot::Normal, Box::new(Guard::new(ask, turn)));
         Ok(())
     }
 
@@ -170,92 +165,82 @@ mod tests {
 
     struct Bench {
         guard: Guard,
-        asked: mpsc::Receiver<(u64, Point)>,
-        now: Instant,
+        asked: mpsc::Receiver<Press>,
     }
 
     impl Bench {
         fn new() -> Self {
             let (ask, asked) = mpsc::channel();
-            Self { guard: Guard::new(ask, Answer::default()), asked, now: Instant::now() }
-        }
-
-        fn after(&mut self, millis: u64, input: Input) -> Verdict {
-            self.now += Duration::from_millis(millis);
-            self.guard.step(&input, self.now)
+            Self { guard: Guard::new(ask, Turn::default()), asked }
         }
 
         fn press(&mut self, clicks: u8, mods: Mods) -> Verdict {
-            self.after(0, Input::MouseDown { button: MouseButton::Left, at: (10.0, 10.0), mods, clicks })
+            let down = Input::MouseDown { button: MouseButton::Left, at: (10.0, 10.0), mods, clicks };
+            self.guard.on_input(&down, None)
         }
 
-        fn drag(&mut self, millis: u64, x: f64) -> Verdict {
-            self.after(millis, Input::MouseDragged { button: MouseButton::Left, at: (x, 10.0) })
+        fn drag(&mut self, x: f64) -> Verdict {
+            self.guard.on_input(&Input::MouseDragged { button: MouseButton::Left, at: (x, 10.0) }, None)
         }
 
         fn release(&mut self) -> Verdict {
             let up = Input::MouseUp { button: MouseButton::Left, at: (90.0, 10.0), mods: Mods::default() };
-            self.after(10, up)
+            self.guard.on_input(&up, None)
         }
 
-        fn reply(&self, selected: bool) {
-            let (number, _) = self.asked.try_recv().expect("a question");
-            self.guard.answer.give(number, selected);
+        /// What the worker does once the press rested on selected text. Returns whether it released.
+        fn rest(&self) -> bool {
+            self.guard.turn.end(self.asked.try_recv().expect("a question").number)
         }
-    }
-
-    /// The release the app gets instead, where the button went down.
-    fn click() -> Verdict {
-        Verdict::Replace(vec![Synth::Release { button: MouseButton::Left, at: (10.0, 10.0) }])
     }
 
     #[test]
-    fn a_held_selection_does_not_move_but_still_gets_its_click() {
+    fn a_resting_press_ends_early_and_the_app_sees_nothing_more_of_it() {
         let mut bench = Bench::new();
         assert_eq!(bench.press(1, Mods::default()), Verdict::Pass);
-        bench.reply(true);
-        assert_eq!(bench.drag(50, 11.0), Verdict::Pass);
-        assert_eq!(bench.drag(150, 12.0), Verdict::Consume);
-        assert_eq!(bench.drag(900, 80.0), Verdict::Consume);
-        assert_eq!(bench.release(), click());
-    }
+        assert_eq!(bench.drag(11.0), Verdict::Pass);
+        assert!(bench.rest());
+        for x in [11.5, 12.0, 80.0] {
+            assert_eq!(bench.drag(x), Verdict::Consume);
+        }
+        assert_eq!(bench.release(), Verdict::Consume);
 
-    #[test]
-    fn other_drags_pass() {
-        let mut bench = Bench::new();
-        bench.press(1, Mods::default());
-        bench.reply(false);
-        assert_eq!(bench.drag(300, 40.0), Verdict::Pass);
-        bench.release();
-
-        // Selecting starts at once, also on top of an earlier selection.
-        bench.press(1, Mods::default());
-        bench.reply(true);
-        assert_eq!(bench.drag(40, 30.0), Verdict::Pass);
-        assert_eq!(bench.drag(400, 60.0), Verdict::Pass);
-        bench.release();
-
-        bench.press(2, Mods::default());
-        assert_eq!(bench.drag(300, 40.0), Verdict::Pass);
-        bench.press(1, Mods { shift: true, ..Mods::default() });
-        assert_eq!(bench.drag(300, 40.0), Verdict::Pass);
-        assert!(bench.asked.try_recv().is_err());
-    }
-
-    #[test]
-    fn a_silent_app_delays_a_drag_only_briefly_and_an_old_answer_does_not_count() {
-        let mut bench = Bench::new();
-        bench.press(1, Mods::default());
-        bench.reply(true);
-        bench.release();
-        bench.press(1, Mods::default());
-        assert_eq!(bench.drag(200, 40.0), Verdict::Consume);
-        assert_eq!(bench.drag(250, 60.0), Verdict::Pass);
+        // The next press starts over.
+        assert_eq!(bench.press(1, Mods::default()), Verdict::Pass);
         assert_eq!(bench.release(), Verdict::Pass);
+    }
 
-        // Let go before the app answered: it saw no movement, so it gets no far release either.
+    #[test]
+    fn a_click_and_a_quick_selection_stay_as_they_are() {
+        let mut bench = Bench::new();
         bench.press(1, Mods::default());
-        assert_eq!(bench.drag(200, 40.0), Verdict::Consume);
-        assert_eq!(bench.release(), click());
+        assert_eq!(bench.release(), Verdict::Pass);
+        assert!(!bench.rest());
+
+        bench.press(1, Mods::default());
+        assert_eq!(bench.drag(30.0), Verdict::Pass);
+        assert!(!bench.rest());
+        assert_eq!(bench.drag(60.0), Verdict::Pass);
+        assert_eq!(bench.release(), Verdict::Pass);
+    }
+
+    #[test]
+    fn a_late_answer_never_ends_a_newer_press() {
+        let mut bench = Bench::new();
+        bench.press(1, Mods::default());
+        bench.release();
+        bench.press(1, Mods::default());
+        assert!(!bench.rest());
+        assert_eq!(bench.release(), Verdict::Pass);
+    }
+
+    #[test]
+    fn clicks_that_change_the_selection_are_not_watched() {
+        let mut bench = Bench::new();
+        bench.press(2, Mods::default());
+        assert_eq!(bench.drag(40.0), Verdict::Pass);
+        bench.press(1, Mods { shift: true, ..Mods::default() });
+        assert_eq!(bench.drag(40.0), Verdict::Pass);
+        assert!(bench.asked.try_recv().is_err());
     }
 }

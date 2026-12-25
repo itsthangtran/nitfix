@@ -74,10 +74,17 @@ def filtered():
 
 
 flips("grayscale-toggle", filtered)
+
+
+def widgets():
+    """Whether the window server shows widgets behind the windows, whatever the setting says."""
+    return any(row[2] < 0 for row in windows("Notification Center"))
+
+
 flips("desktop-icons-toggle", lambda: not flag(MANAGER, "StandardHideDesktopIcons"), True, 2)
-flips("desktop-widgets-toggle", lambda: not flag(MANAGER, "StandardHideWidgets"), True, 2)
+flips("desktop-widgets-toggle", widgets, True, 2)
 flips("desktop-icons-widgets-toggle",
-      lambda: not (flag(MANAGER, "StandardHideDesktopIcons") and flag(MANAGER, "StandardHideWidgets")), True, 2)
+      lambda: widgets() and not flag(MANAGER, "StandardHideDesktopIcons"), True, 2)
 
 if os.path.exists(probe := os.path.expanduser("~/Desktop/Nitfix probe.txt")): os.remove(probe)
 
