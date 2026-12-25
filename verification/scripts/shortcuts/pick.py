@@ -34,7 +34,8 @@ def pick(title):
     time.sleep(3)
 
 
-TOKEN = (235, 125)
+# The start of the choice, which is there for every answer.
+TOKEN = (217, 125)
 with open("/tmp/nitfix/spec.json", "w") as file:
     json.dump({"nf-pick": [{"action": "SetAutoQuit", "args": {}, "returns": False}]}, file)
 IDS = json.loads(sh("python3", f"{HERE}/make.py", "/tmp/nitfix/spec.json"))
