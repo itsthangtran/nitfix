@@ -3,7 +3,10 @@
 # Permission prompts are therefore proven on a real Mac, never here.
 set -euo pipefail
 bundle=$1
-db="/Library/Application Support/com.apple.TCC/TCC.db"
+# macOS 27.3 keeps the per-user database in a protected container, so ask tccd where it is.
+dbs() { sudo lsof -c tccd -Fn 2>/dev/null | sed -n 's/^n\(.*TCC\.db\)$/\1/p' | sort -u; }
+for _ in $(seq 30); do [ "$(dbs | wc -l)" -ge 2 ] && break; sleep 1; done
+[ "$(dbs | wc -l)" -ge 2 ] || { echo "user TCC database not found" >&2; exit 1; }
 
 row() { # service client client_type [apple event target]
   local kind=NULL
@@ -27,8 +30,11 @@ $(readlink -f /opt/homebrew/bin/tart-guest-agent) 1
 CLIENTS
   echo "COMMIT;"
 }
-sql | sudo sqlite3 -bail "$db"
+files=$(dbs)
+while read -r db; do sql | sudo sqlite3 -bail "$db"; done <<<"$files"
 sudo killall tccd 2>/dev/null || true
 defaults write com.apple.finder ShowPathbar -bool true
 sudo pmset -a displaysleep 0 sleep 0
-sudo sqlite3 -cmd ".timeout 20000" "$db" "select client, count(*) from access where auth_value = 2 group by client"
+for app in Finder "System Events"; do
+  osascript -e "with timeout of 10 seconds" -e "tell application \"$app\" to get name" -e "end timeout"
+done
