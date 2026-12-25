@@ -3,28 +3,32 @@
 # Permission prompts are therefore proven on a real Mac, never here.
 set -euo pipefail
 bundle=$1
-system="/Library/Application Support/com.apple.TCC/TCC.db"
-user="$HOME/Library/Application Support/com.apple.TCC/TCC.db"
+db="/Library/Application Support/com.apple.TCC/TCC.db"
 
-grant() { # db service client client_type target
-  local target=${5:-UNUSED} kind=NULL
-  [ "$target" = UNUSED ] || kind=0
-  sudo sqlite3 "$1" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier_type, indirect_object_identifier) VALUES ('$2', '$3', $4, 2, 4, 1, $kind, '$target');"
+row() { # service client client_type [apple event target]
+  local kind=NULL
+  [ -z "${4:-}" ] || kind=0
+  echo "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier_type, indirect_object_identifier) VALUES ('kTCCService$1', '$2', $3, 2, 4, 1, $kind, '${4:-UNUSED}');"
 }
-clients() { echo "$bundle 0"; echo "/Applications/Nitfix.app/Contents/MacOS/nitfix 1"; }
-agent=$(ps -axo comm= | grep -m1 tart-guest-agent || true)
-{ clients; [ -z "$agent" ] || echo "$agent 1"; echo "/usr/libexec/sshd-keygen-wrapper 1"; } | while read -r client type; do
-  for service in Accessibility PostEvent ListenEvent ScreenCapture SystemPolicyAllFiles; do
-    grant "$system" "kTCCService$service" "$client" "$type"
-  done
-  for service in Microphone SystemPolicyDesktopFolder SystemPolicyDocumentsFolder SystemPolicyDownloadsFolder; do
-    grant "$user" "kTCCService$service" "$client" "$type"
-  done
-  for target in com.apple.finder com.apple.systemevents com.apple.mail com.apple.Notes com.apple.Safari com.apple.Terminal com.apple.TextEdit com.apple.shortcuts.events; do
-    grant "$user" kTCCServiceAppleEvents "$client" "$type" "$target"
-  done
-done
+sql() {
+  echo ".timeout 20000"
+  echo "BEGIN IMMEDIATE;"
+  while read -r client type; do
+    for service in Accessibility PostEvent ListenEvent ScreenCapture SystemPolicyAllFiles Microphone SystemPolicyDesktopFolder SystemPolicyDocumentsFolder SystemPolicyDownloadsFolder; do
+      row "$service" "$client" "$type"
+    done
+    for target in com.apple.finder com.apple.systemevents com.apple.mail com.apple.Notes com.apple.Safari com.apple.Terminal com.apple.TextEdit com.apple.shortcuts.events; do
+      row AppleEvents "$client" "$type" "$target"
+    done
+  done <<CLIENTS
+$bundle 0
+/Applications/Nitfix.app/Contents/MacOS/nitfix 1
+$(readlink -f /opt/homebrew/bin/tart-guest-agent) 1
+CLIENTS
+  echo "COMMIT;"
+}
+sql | sudo sqlite3 -bail "$db"
 sudo killall tccd 2>/dev/null || true
 defaults write com.apple.finder ShowPathbar -bool true
 sudo pmset -a displaysleep 0 sleep 0
-sqlite3 "$user" "select service, client, auth_value from access where client like '%nitfix%'" | head -3
+sudo sqlite3 -cmd ".timeout 20000" "$db" "select client, count(*) from access where auth_value = 2 group by client"

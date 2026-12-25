@@ -26,7 +26,7 @@ case "${1:-}" in
     tart set "$GOLDEN" --cpu 4 --memory 6144
     start "$GOLDEN"
     tart exec "$GOLDEN" bash "/Volumes/My Shared Files/repo/tools/vm-prepare.sh" "$BUNDLE"
-    tart exec "$GOLDEN" sudo shutdown -h now || true
+    tart exec "$GOLDEN" sudo /sbin/shutdown -h now || true
     for _ in $(seq 60); do tart list | grep -E "$GOLDEN .*stopped" >/dev/null && exit 0; sleep 1; done
     tart stop "$GOLDEN"
     ;;
