@@ -6,7 +6,7 @@ use nitfix_app::{
 use nitfix_core::{Invocation, ipc::FeatureState, ipc::SOCKET};
 use nitfix_engine::{Engine, EngineHandle, StartError};
 use rune::{
-    App, AppHandle, AppSpec, Chrome, LoginItemStatus, MessageDialog, Tray, TrayEvent, TrayIcon, TraySpec, login_item,
+    App, AppHandle, AppSpec, Chrome, LoginItemStatus, Tray, TrayEvent, TrayIcon, TraySpec, login_item,
     task,
 };
 use std::{
@@ -71,7 +71,7 @@ impl Shell {
                     let Some(engine) = self.engine.get() else { return };
                     engine.run(id, Invocation::default(), move |result| {
                         if let Err(error) = result {
-                            show_error(format!("{} did not work", id.descriptor().title), &error);
+                            nitfix_platform::panels::failure(&format!("{} did not work", id.descriptor().title), &error);
                         }
                     });
                 }
@@ -123,15 +123,6 @@ impl Shell {
         if let Err(error) = task::spawn("nitfix shell", move || work(&shell)) {
             self.notice(format!("Could not start background work: {error}"));
         }
-    }
-}
-
-fn show_error(title: String, error: &anyhow::Error) {
-    let dialog = MessageDialog::error(format!("{error:#}")).title(title);
-    if let Err(error) = task::spawn("nitfix error", move || {
-        dialog.show();
-    }) {
-        eprintln!("nitfix: {error}");
     }
 }
 
