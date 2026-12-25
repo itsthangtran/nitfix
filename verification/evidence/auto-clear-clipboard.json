@@ -12,7 +12,7 @@
     "gone after a minute",
     "off again: it stays"
   ],
-  "observed": "PASS. A copy vanished a minute after the last copy, and at once when the screen locked. Turned off, copies stay in both cases.",
+  "observed": "PASS. A copy vanished a minute after the last copy, and at once when the screen locked. Turned off, copies stay in both cases. The minute and the lock ran in separate leases on builds with the same clipboard code. Sleep was not tried, because the VM cannot sleep.",
   "artifacts": [
     "verification/scripts/clipboard/clipboard.sh",
     "verification/scripts/audio/lock.sh"
