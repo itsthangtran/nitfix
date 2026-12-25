@@ -1,0 +1,20 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.move-to with {'folders': ['/Users/admin/Documents/verify/finder-menu.move-to/Target', '/Users/admin/Documents/verify/finder-menu.move-to/Plain'], 'recent': True}",
+    "right click a.txt in Finder and click Move To > Target > Sub",
+    "right click b.txt in Finder and click Move To > Plain with shift held",
+    "Shift made Finder select the file at its new place",
+    "right click c.txt in Finder and click Move To > Recent > Sub",
+    "right click b.txt: no Move To row",
+    "turned finder-menu.move-to off first, so Finder's menu is back to normal"
+  ],
+  "observed": "the submenu held the saved folders with direct subfolders only; picks moved the files; Shift showed the result; Recent listed the last folders and worked",
+  "artifacts": [
+    "verification/scripts/finder-menu/move-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.copy-path",
+    "right click a b.txt, ü.txt in Finder and click Copy Path",
+    "read the clipboard",
+    "right click empty area of finder-menu.copy-path in Finder and click Copy Path",
+    "read the clipboard",
+    "right click a b.txt: no Copy Path row",
+    "turned finder-menu.copy-path off first, so Finder's menu is back to normal"
+  ],
+  "observed": "two selected files gave two full paths, one per line; the empty area gave the open folder's path",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}
