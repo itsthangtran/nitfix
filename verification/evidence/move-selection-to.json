@@ -7,10 +7,14 @@
     "arrived with a number",
     "package whole",
     "original",
-    "Shift+Command+M and the picker"
+    "Shift+Command+M and the picker",
+    "move arrives on the other volume",
+    "originals left the folder",
+    "originals are in the Trash"
   ],
-  "observed": "nothing replaced [old]; arrived with a number [a]; package whole [yes]; original [no]; Shift+Command+M and the picker [b.txt,deep]. Volumes were not crossed",
+  "observed": "nothing replaced [old]; arrived with a number [a]; package whole [yes]; original [no]; Shift+Command+M and the picker [b.txt,deep]; move arrives on the other volume [new ../x]; originals left the folder [no no]; originals are in the Trash [new yes]. The other volume was a disk image",
   "artifacts": [
-    "verification/scripts/finder/transfer.sh"
+    "verification/scripts/finder/transfer.sh",
+    "verification/scripts/finder/volume.sh"
   ]
 }

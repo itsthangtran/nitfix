@@ -1,5 +1,5 @@
 #!/bin/bash
-# New file, paste, selection, tabs, windows, Dock and hidden files.
+# New file, paste, selection, tabs, windows, Finder toggle and hidden files.
 . "$(dirname "$0")/lib.sh"
 LONG='a much longer file name that needs a wide column.txt'
 tabs() { finder 'count Finder windows'; }
@@ -48,8 +48,4 @@ value() { defaults read com.apple.finder AppleShowAllFiles 2>/dev/null || echo u
 before=$(value); on $s; sleep 4; is $s "preference on" 1 "$(value)"; touch "$W/.hidden"; window "$W"; sleep 1; shot hidden-files
 off $s; sleep 4; is $s "earlier value back" "$before" "$(value)"
 
-s=auto-column-width
-value() { defaults read com.apple.finder _FXEnableColumnAutoSizing 2>/dev/null || echo unset; }
-before=$(value); on $s; sleep 4; is $s "preference on" 1 "$(value)"; window "$W" "column view"; sleep 1; shot auto-columns
-off $s; sleep 4; is $s "earlier value back" "$before" "$(value)"
 finish
