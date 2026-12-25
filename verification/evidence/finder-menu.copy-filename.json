@@ -1,0 +1,20 @@
+{
+  "commit": "4d5ba7a5f8e0a9223e2d32d483fe2bf05d3d8bde",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.copy-filename",
+    "right click one.txt in Finder and click Copy Filename",
+    "read the clipboard",
+    "right click one.txt, two.tar.gz in Finder and click Copy Filenames",
+    "read the clipboard",
+    "right click one.txt: no Copy Filename row",
+    "turned finder-menu.copy-filename off first, so Finder's menu is back to normal"
+  ],
+  "observed": "one file gave one.txt; the row for two files read Copy Filenames and gave both names with extensions",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

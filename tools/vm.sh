@@ -83,6 +83,10 @@ case "${1:-}" in
       mkdir -p /tmp/nitfix/out
       ditto "$swap/Nitfix.app" /Applications/Nitfix.app
       ditto "$swap/scripts" /tmp/nitfix/scripts
+      # tccd pins a grant to the first ad-hoc build it sees; each lease brings another build.
+      sudo sqlite3 -cmd ".timeout 20000" "/Library/Application Support/com.apple.TCC/TCC.db" \
+        "UPDATE access SET csreq = NULL WHERE client LIKE \"%nitfix%\""
+      sudo killall tccd || true
       for _ in $(seq 5); do open /Applications/Nitfix.app 2>/dev/null && break; sleep 1; done
       for _ in $(seq 40); do /Applications/Nitfix.app/Contents/MacOS/nitfixctl ping >/dev/null 2>&1 && exit 0; sleep 0.25; done
       echo "nitfix did not answer" >&2; exit 1' _ "$lease"

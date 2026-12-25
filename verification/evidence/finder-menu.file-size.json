@@ -1,0 +1,22 @@
+{
+  "commit": "4d5ba7a5f8e0a9223e2d32d483fe2bf05d3d8bde",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.file-size",
+    "right click a.bin in Finder and click Size: 1.2 MB",
+    "read the clipboard",
+    "right click a.bin, b.bin in Finder and click Size: 1.5 MB",
+    "read the clipboard",
+    "right click folder in Finder and click Size: 4 KB",
+    "read the clipboard",
+    "right click a.bin: no Size:  row",
+    "turned finder-menu.file-size off first, so Finder's menu is back to normal"
+  ],
+  "observed": "1.2 MB for one file, 1.5 MB for two together and 4 KB for a folder's nested file, shown in the menu",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

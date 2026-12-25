@@ -1,0 +1,21 @@
+{
+  "commit": "4d5ba7a5f8e0a9223e2d32d483fe2bf05d3d8bde",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.copy-contents",
+    "right click a.txt in Finder and click Copy Contents",
+    "read the clipboard",
+    "right click b.pdf: no Copy Contents row",
+    "right click c.pages: no Copy Contents row",
+    "right click d.png: no Copy Contents row",
+    "right click a.txt: no Copy Contents row",
+    "turned finder-menu.copy-contents off first, so Finder's menu is back to normal"
+  ],
+  "observed": "the text file's contents were copied; the row is absent for a PDF, a Pages document and a PNG",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}
