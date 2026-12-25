@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means someone watched the feature work in the running app and recorded evidence.
 
-223 of 296 verified.
+224 of 296 verified.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -151,7 +151,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Toggle menu bar auto-hide | Turns desktop menu bar auto-hide on or off, keeping the fullscreen choice. | toggles | action | [Verified](../verification/evidence/menu-bar-autohide-toggle.json) |
 | Toggle function key behavior | Switches F keys between standard and media functions on the built-in MacBook keyboard and Magic Keyboard. | toggles | action | [Verified](../verification/evidence/function-keys-toggle.json) |
 | Toggle iPhone notifications | Menu item with checkmark turns mirrored iPhone notifications off or on; needs a Mac that supports them. | toggles | action | Not verified |
-| Copy a link to a Mail message | With Mail frontmost, a shortcut or menu item copies message:// links, titled by subject, for the selected messages. Messages without a message ID cannot be linked. | apple apps | action | Not verified |
+| Copy a link to a Mail message | With Mail frontmost, a shortcut or menu item copies message:// links, titled by subject, for the selected messages. Messages without a message ID cannot be linked. | apple apps | action | [Verified](../verification/evidence/mail-copy-link.json) |
 | Copy a link to a note | With Notes frontmost, a shortcut or menu item copies applenotes:note links, titled by note name, for the selected notes. | apple apps | action | [Verified](../verification/evidence/notes-copy-link.json) |
 | Navigate Safari with Delete | Delete goes back and Shift+Delete goes forward in Safari via its hidden setting; offers to restart Safari. | apple apps | behavior | [Verified](../verification/evidence/safari-delete-navigation.json) |
 | TextEdit opens a blank document | TextEdit launches to a new document instead of the file picker; offers to restart it. | apple apps | behavior | Not verified |
