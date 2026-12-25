@@ -133,7 +133,8 @@ func openMenu(_ root: AXUIElement) -> AXUIElement? {
     // Menu bar menus are always in the tree, so skip that branch.
     func look(_ element: AXUIElement, _ depth: Int) -> AXUIElement? {
         let role = text(element, "AXRole")
-        if role == "AXMenu" { return element }
+        // Toolbar buttons carry closed menus, which have no size.
+        if role == "AXMenu" { return (frame(element)?.width ?? 0) > 0 && !children(element).isEmpty ? element : nil }
         if role == "AXMenuBar" || depth == 0 { return nil }
         for child in children(element) { if let found = look(child, depth - 1) { return found } }
         return nil
@@ -243,7 +244,7 @@ case "type":
 case "context": // context <app> <x> <y> <mods> [title...]: right click there, then list the menu or click through it
     let root = app(word(1))
     click(CGPoint(x: number(2), y: number(3)), right: true)
-    guard let menu = wait(12, { openMenu(root).flatMap { children($0).isEmpty ? nil : $0 } }) else { fail("no context menu opened") }
+    guard let menu = wait(6, { openMenu(root) }) else { fail("no context menu opened") }
     usleep(500_000)
     if words.count > 5 {
         choose(root, menu, Array(words[5...]), flags(word(4)))

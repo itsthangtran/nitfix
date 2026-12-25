@@ -207,6 +207,12 @@ def prepare():
     """Clears what would cover the targets: banners, password prompts, other windows."""
     for args in (["launchctl", "bootout", f"gui/{os.getuid()}/com.apple.notificationcenterui.agent"], ["killall", "SecurityAgent", "sfltool"], ["killall", "System Settings", "Terminal", "TextEdit"]):
         subprocess.run(args, capture_output=True)
+    # The first capture on a fresh VM makes macOS ask about the tool that takes it.
+    sh("screencapture", "-x", "/tmp/first.png")
+    time.sleep(1)
+    if '"Allow"' in subprocess.run([UI, "texts", ALERTS], capture_output=True, text=True).stdout:
+        ui("press", ALERTS, "Allow")
+        time.sleep(0.5)
 
 
 def start_app():

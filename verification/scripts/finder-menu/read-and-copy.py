@@ -33,13 +33,15 @@ def copy_file_url(slug):
     on(slug)
     base = f.as_uri()
     copied(["Copy File URL"], f"{base}/a%20b.txt\n{base}/c%23d.txt", [a, b])
-    d.step("open the first URL in Safari and read the Finder selection")
+    archive = d.write(f / "x y.zip", b"PK\x05\x06" + bytes(18))
+    copied(["Copy File URL"], f"{base}/x%20y.zip", [archive])
+    d.step("open that URL in Safari and read the Finder selection")
     d.show(d.HOME)
-    d.sh("open", "-a", "Safari", f"{base}/a%20b.txt")
-    d.until("the file selected in Finder", lambda: d.selection() == [str(a)], 20)
+    d.sh("open", "-a", "Safari", f"{base}/x%20y.zip")
+    d.until("the file selected in Finder", lambda: d.selection() == [str(archive)], 20)
     subprocess.run(["killall", "Safari"])
     off(slug, "Copy File URL", [a])
-    return "two encoded file URLs, one per line; opening one in Safari selected the file in Finder"
+    return "two encoded file URLs, one per line; opening one in Safari selected the archive in Finder"
 
 
 def copy_markdown_link(slug):
@@ -88,7 +90,8 @@ def dimensions(slug):
     d.sh("screencapture", "-x", "-V", "1", video)
     size = d.sh("bash", "-c", f"mdimport '{video}'; sleep 2; mdls -raw -name kMDItemPixelWidth '{video}'; echo; mdls -raw -name kMDItemPixelHeight '{video}'").split()
     on(slug)
-    copied(["Dimensions: 640 × 480"], "640 × 480", [image])
+    # The photo is stored rotated, and people see it upright.
+    copied(["Dimensions: 480 × 640"], "480 × 640", [image])
     title = next((t for t in d.titles(rows([video])) if t.startswith("Dimensions: ")), None)
     d.expect("no dimensions row for the video", title)
     if size[0].isdigit():
@@ -97,7 +100,7 @@ def dimensions(slug):
     absent("Dimensions", [text])
     absent("Dimensions", [image, video])
     off(slug, "Dimensions", [image])
-    return f"640 × 480 for the PNG and {title.removeprefix('Dimensions: ')} for a screen recording, each copied by a click; absent for text and for two files"
+    return f"480 × 640 for a photo stored rotated and {title.removeprefix('Dimensions: ')} for a screen recording, each copied by a click; absent for text and for two files"
 
 
 def file_size(slug):
