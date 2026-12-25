@@ -1,5 +1,5 @@
 {
-  "commit": "bb43a37f257e928da2338885da4cc7328b2bde10",
+  "commit": "765d4e6b2d13dfe5c28c19f349c514886eafd111",
   "macos": "27.3",
   "env": "vm",
   "steps": [
@@ -8,9 +8,13 @@
     "close the last window with Command+W",
     "exclude TextEdit",
     "trigger right-click: right click the red button",
+    "click the red button of a fullscreen window",
+    "close the only window of a menu bar app",
+    "close the only window of a menu bar app",
+    "close the same window in an app with a Dock icon",
     "turn quit-on-last-window off"
   ],
-  "observed": "Closing the last window by button or Command+W quit TextEdit; excluded, with another trigger, or once off it kept running",
+  "observed": "Closing the last window by button or Command+W quit TextEdit; excluded, with another trigger, or once off it kept running. The red button of a fullscreen window and closing the only window of a menu bar app did not quit; the same app with a Dock icon did",
   "artifacts": [
     "verification/scripts/windows/run.py",
     "verification/scripts/lib/desk.py",
