@@ -1,6 +1,6 @@
 //! One operation offered as a Finder item, a service, or both.
 
-use crate::jobs;
+use crate::{jobs, tickets};
 use anyhow::{Result, bail};
 use nitfix_core::{
     Feature, FeatureId, Host, Invocation, Kind, Output, Signal,
@@ -264,6 +264,9 @@ impl Feature for Tool {
     }
 
     fn run(&mut self, invocation: &Invocation, host: &dyn Host) -> Result<Output> {
+        if let Some(answer) = tickets::poll(&invocation.args) {
+            return answer;
+        }
         let mut task = Task {
             id: self.id,
             paths: invocation.paths.clone(),
@@ -274,7 +277,7 @@ impl Feature for Tool {
             naming: host.options(FeatureId::ScreenshotAiNaming),
         };
         let spec = self.spec;
-        jobs::run(self.id.descriptor().title, move || {
+        jobs::run(self.id.descriptor().title, &invocation.args, move || {
             if spec.files {
                 task.complete()?;
             }
