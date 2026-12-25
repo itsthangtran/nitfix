@@ -6,6 +6,7 @@ use crate::{
 };
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, Host, Signal, settings::OptionSpec};
+use nitfix_platform::spaces;
 use std::time::{Duration, Instant};
 
 const ID: FeatureId = FeatureId::UnminimizeOnActivate;
@@ -99,7 +100,16 @@ fn restore(pid: i32, mode: Mode) {
         }
         // Counts windows on other Spaces and in fullscreen too, which accessibility leaves out.
         let open = desktop::real_windows(pid).len().saturating_sub(minimized.len());
-        desktop::set_minimized(&minimized[..mode.count(open, minimized.len())], false);
+        // Restoring a window of another Space would take the user there.
+        let current = desktop::current_spaces();
+        let here: Vec<_> = minimized
+            .into_iter()
+            .filter(|window| {
+                let spaces = window.window_id().ok().and_then(|id| spaces::of_window(id).ok()).unwrap_or_default();
+                current.is_empty() || spaces.is_empty() || spaces.iter().any(|space| current.contains(space))
+            })
+            .collect();
+        desktop::set_minimized(&here[..mode.count(open, here.len())], false);
         Ok(())
     });
 }

@@ -135,6 +135,7 @@ def calculator():
 def sample(folder, version="1", name="Sample", menu_bar=False):
     """A real app with one window, without a Dock icon if `menu_bar`."""
     bundle = pathlib.Path(folder) / f"{name}.app"
+    subprocess.run(["pkill", "-9", "-x", name], check=False)
     (bundle / "Contents/MacOS").mkdir(parents=True)
     write(bundle / "Contents/Info.plist", plistlib.dumps({
         "CFBundleIdentifier": f"test.{name.lower()}", "CFBundleExecutable": name, "CFBundleName": name,
