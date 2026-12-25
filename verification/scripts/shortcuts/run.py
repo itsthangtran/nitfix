@@ -227,8 +227,8 @@ if wanted("set-media-keys-target") or wanted("get-media-keys-target"):
 for slug, bundle in (("toggle-finder", "com.apple.finder"), ("toggle-terminal", "com.apple.Terminal")):
     if wanted(slug):
         with Case(f"intent.{slug}") as case:
-            osa('tell application "TextEdit" to activate')
-            time.sleep(1)
+            sh("open", "-a", "TextEdit")
+            case.check("before: TextEdit is in front", until(lambda: front() == "com.apple.TextEdit", 6), front())
             finishes(case, slug)
             case.check(f"{bundle} is in front", until(lambda: front() == bundle, 8), front())
             time.sleep(1)
@@ -239,7 +239,9 @@ if wanted("isolate-window"):
     with Case("intent.isolate-window") as case:
         osa('tell application "Finder"\nactivate\nmake new Finder window\nend tell')
         osa('tell application "TextEdit"\nactivate\nclose every document saving no\nmake new document\nmake new document\nend tell')
-        time.sleep(1.5)
+        sh("open", "-a", "TextEdit")
+        case.check("before: TextEdit is in front", until(lambda: front() == "com.apple.TextEdit", 6), front())
+        time.sleep(1)
         small = lambda: osa('tell application "TextEdit" to count (windows whose miniaturized is true)')
         shown = lambda: osa('tell application "System Events" to get visible of process "Finder"')
         case.check("before: Finder shows and no window is minimized", (small(), shown()) == ("0", "true"), (small(), shown()))
@@ -251,18 +253,10 @@ if wanted("isolate-window"):
 
 if wanted("switch-space"):
     with Case("intent.switch-space") as case:
-        sh("open", "-a", "Mission Control")
-        time.sleep(2)
-        mouse(5, 500, 5)
-        time.sleep(1)
-        dock = tree("Dock", 7)
-        row = next((line for line in dock.splitlines() if "AXButton" in line and "add" in line.lower()), "")
-        spot = [float(number) for number in re.findall(r"-?[\d.]+", "|".join(row.split("|")[-2:]))]
-        if case.check("Mission Control offers a new Space", len(spot) == 4, dock[-1500:]):
-            click(spot[0] + spot[2] / 2, spot[1] + spot[3] / 2)
-        time.sleep(1)
-        key("escape")
-        time.sleep(2)
+        import desk
+        if len(desk.spaces()["all"]) < 2: desk.add_space()
+        case.check("there are two Spaces", len(desk.spaces()["all"]) > 1, desk.spaces())
+        time.sleep(1.5)
         first = space()
         finishes(case, "switch-space-next")
         case.check("next changes the Space", until(lambda: space() != first, 4), (first, space()))
@@ -274,7 +268,7 @@ if wanted("toggle-hidden-files"):
         folder = f"{WORK}/hidden"
         os.makedirs(folder, exist_ok=True)
         for name in (".secret", "plain"): open(f"{folder}/{name}", "w").close()
-        osa(f'tell application "Finder"\nactivate\nopen (POSIX file "{folder}" as alias)\nend tell')
+        osa(f'tell application "Finder"\nclose windows\nactivate\nopen (POSIX file "{folder}" as alias)\nend tell')
         time.sleep(1.5)
         listed = lambda: ".secret" in tree("Finder", 8)
         case.check("before: the hidden file is not in the window", not listed())
@@ -481,6 +475,9 @@ if any(map(wanted, ("get-mail-links", "copy-mail-links"))):
     if '"Turn Off"' in helper["d"].ui("dump", "com.apple.mail", check=False):
         helper["d"].ui("press", "com.apple.mail", "Turn Off", "AXButton")
         time.sleep(1)
+        time.sleep(2)
+    print("inbox:", helper["mail"]("subject of every message of inbox"))
+    until(lambda: helper["OTHER"][:12] in helper["d"].ui("dump", "com.apple.mail"), 15)
     helper["pick"](helper["OTHER"])
     shot("mail")
     link = "message://%3cnitfix-two@example.com%3e"

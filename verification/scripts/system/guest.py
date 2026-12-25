@@ -38,7 +38,7 @@ def osa(script, timeout=20): return sh("osascript", "-", stdin=script, timeout=t
 def jxa(script, timeout=20): return sh("osascript", "-l", "JavaScript", "-", stdin=script, timeout=timeout)
 def default(domain, key): return sh("defaults", "read", domain, key)
 def space(): return SKY.SLSGetActiveSpace(SKY.SLSMainConnectionID())
-def front(): return sh("bash", "-c", "lsappinfo info -only bundleid \"$(lsappinfo front)\" | cut -d'\"' -f4")
+def front(): return jxa("ObjC.import('AppKit'); ObjC.unwrap($.NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier) || ''")
 
 
 def shot(name):
