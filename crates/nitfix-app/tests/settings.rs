@@ -164,3 +164,26 @@ fn choosing_a_folder_saves_its_path() {
     window.settle();
     assert_eq!(window.last_options()["folder"], "/Users/Shared/Wallpapers");
 }
+
+#[test]
+fn a_choice_saves_the_value_behind_its_label() {
+    let mut window = Window::new(|state| state.reveal(sample::OPTIONS));
+    window.click("option-dark-mode-toggle-mode-trigger");
+    let tree = window.rt.accessibility_tree();
+    let never = tree.nodes.iter().find(|(_, node)| node.label() == Some("Never")).and_then(|(_, node)| node.author_id().map(str::to_owned));
+    window.click(&never.expect("the menu lists its choices"));
+    assert_eq!(window.last_options()["mode"], "never");
+}
+
+#[test]
+fn the_keyboard_reaches_and_flips_a_switch() {
+    let mut window = Window::new(|state| state.show(Page::Group(Group::Toggles)));
+    for _ in 0..12 {
+        window.press(Key::Tab);
+        window.press(Key::Text(" ".into()));
+        if window.sent.borrow().contains(&Command::Enable(FeatureId::DarkModeToggle, false)) {
+            return;
+        }
+    }
+    panic!("Tab never reached the switch: {:?}", window.sent.borrow());
+}
