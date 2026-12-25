@@ -1,0 +1,16 @@
+{
+  "commit": "0ba9b36c65dbe925da1a1685f4e14f8214d2cd64",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run audio/cycle.sh in the VM through tools/vm.sh lease",
+    "the hotkey selects the next output",
+    "and wraps around",
+    "returns the name",
+    "one device stays selected"
+  ],
+  "observed": "PASS. With an aggregate device as second output, the hotkey went to it and back, and a message named the device.",
+  "artifacts": [
+    "verification/scripts/audio/cycle.sh"
+  ]
+}
