@@ -104,6 +104,7 @@ def one_space():
 def right_click_space(index):
     desk("move", 512, 40); time.sleep(0.9)
     shown = [one for one in read("mission")["spaces"] if one["id"] == "mc.spaces.list"]
+    print("  spaces:", shown, flush=True); shot("spaces")
     # macOS reports the center of a thumbnail as its origin.
     desk("click", "right", *shown[index]["frame"][:2])
 

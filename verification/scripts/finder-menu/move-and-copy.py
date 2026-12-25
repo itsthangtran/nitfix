@@ -2,6 +2,7 @@
 import os, subprocess, time
 
 import drive as d
+from drive import cancel_panel, in_panel
 from items import absent, off, on, pick, rows
 
 ME = "finder-menu/move-and-copy.py"
@@ -23,28 +24,6 @@ def type_name(text):
     d.ui("type", text)
     d.ui("key", d.RETURN)
     d.step(f"type {text} and Return, because the name is already being edited")
-
-
-def in_panel(path, button):
-    """Answers the open panel Nitfix shows."""
-    d.until("the panel", lambda: d.ui("front") == "io.github.itsthangtran.nitfix" and button in d.ui("texts", "Nitfix"))
-    d.shot(f"panel-{button.replace(' ', '-').lower()}")
-    time.sleep(0.5)
-    d.ui("key", 5, "cmd+shift")
-    time.sleep(0.8)
-    d.ui("type", str(path))
-    time.sleep(0.5)
-    d.ui("key", d.RETURN)
-    time.sleep(1)
-    d.ui("press", "Nitfix", button, "AXButton")
-    d.step(f"go to {path.name} in the panel and click {button}")
-
-
-def cancel_panel(button):
-    d.until("the panel", lambda: button in d.ui("texts", "Nitfix"))
-    d.ui("press", "Nitfix", "Cancel", "AXButton")
-    d.step("open the panel again and cancel it")
-    d.no_alert()
 
 
 def new_text_file(slug):
@@ -183,7 +162,12 @@ def paste_here(slug):
     on(slug)
     d.enable("finder-menu.cut")
     try:
-        d.ui("copyfiles", a)
+        x, y = d.spot([a])
+        d.ui("click", x, y)
+        d.set_clipboard("before")
+        d.ui("key", 8, "cmd")
+        d.until("the copied file", lambda: d.clipboard() != "before")
+        d.step("select a.txt and press Command+C")
         pick(["Paste Here"], [there])
         holds("a copy", f, ["a.txt", "b.txt", "to", "to/there.txt", "to/a.txt"])
         pick(["Cut"], [b])

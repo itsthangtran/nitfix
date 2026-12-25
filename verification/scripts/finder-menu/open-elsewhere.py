@@ -2,6 +2,7 @@
 import json, subprocess, time
 
 import drive as d
+import shortcut
 from items import absent, off, on, pick, rows
 
 ME = "finder-menu/open-elsewhere.py"
@@ -144,6 +145,21 @@ def inline_share(slug):
     return "Notes was a row of its own and opened its share window; the options swapped it for Mail"
 
 
+def run_shortcut(slug):
+    shortcut.install()
+    f = d.fresh(slug)
+    paths = [d.write(f / "a.txt"), d.write(f / "b.txt")]
+    on(slug)
+    d.until("the shortcut in the menu", lambda: shortcut.NAME in d.titles(next((r for r in rows(paths) if r["title"] == "Run Shortcut"), {}).get("children", [])), 30)
+    d.set_clipboard("before")
+    pick(["Run Shortcut", shortcut.NAME], paths)
+    d.until("the shortcut to run", lambda: d.clipboard() != "before", 40)
+    d.expect(f"both names in {d.clipboard()!r}", "a" in d.clipboard() and "b" in d.clipboard())
+    d.step(f"{shortcut.NAME} copies the names of the files it gets; read the clipboard")
+    off(slug, "Run Shortcut", paths)
+    return "the submenu listed the shortcut of the Shortcuts app; it got both files and copied their names"
+
+
 TEXT = "See https://example.com/one and www.example.org/two, or nothing."
 LINKS = ["https://example.com/one", "https://www.example.org/two"]
 
@@ -212,4 +228,5 @@ d.run_cases({
     "finder-menu.inline-share": inline_share,
     "finder-menu.share": share,
     "finder-menu.open-in-app": in_app,
+    "finder-menu.run-shortcut": run_shortcut,
 }, ME)

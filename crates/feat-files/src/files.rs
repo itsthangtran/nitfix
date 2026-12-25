@@ -2,7 +2,7 @@
 
 use crate::tool::name;
 use anyhow::{Context, Result, bail};
-use nitfix_platform::file_meta;
+use nitfix_platform::{file_meta, log};
 use std::{
     fs, io,
     path::{Path, PathBuf},
@@ -96,9 +96,24 @@ pub fn move_as(item: &Path, dir: &Path, name: &str) -> Result<PathBuf> {
     if !other_disk {
         return Ok(moved);
     }
+    move_across(item, dir, name, &file_meta::trash)
+}
+
+/// Moves to another disk. The original goes to the Trash in one step, since deleting a folder item
+/// by item could stop halfway. When that fails there is no copy either, so trying again later
+/// cannot pile up copies.
+fn move_across(item: &Path, dir: &Path, name: &str, trash: &dyn Fn(&Path) -> Result<PathBuf>) -> Result<PathBuf> {
+    if file_meta::is_locked(&fs::symlink_metadata(item)?) {
+        bail!("{} is locked", self::name(item));
+    }
     let copy = copy_as(item, dir, name)?;
-    remove(item).with_context(|| format!("{} was copied, but the original could not be removed", self::name(item)))?;
-    Ok(copy)
+    match trash(item) {
+        Ok(_) => Ok(copy),
+        Err(error) => {
+            file_meta::discard(&copy).with_context(|| format!("The unfinished copy {} stays", copy.display()))?;
+            Err(error.context("The original could not be moved to the Trash, so nothing was moved"))
+        }
+    }
 }
 
 /// Copies an item into a folder, numbering its name when taken.
@@ -112,7 +127,7 @@ pub fn copy_as(item: &Path, dir: &Path, name: &str) -> Result<PathBuf> {
     // An interrupted copy must not look like a finished one, so it gets its name last.
     let partial = Partial::new(dir);
     file_meta::copy_item(item, &partial.0).with_context(|| format!("{} could not be copied", self::name(item)))?;
-    place(dir, name, folder, |path| file_meta::rename_new(&partial.0, path))
+    file_meta::rename_copy(&partial.0, || place(dir, name, folder, |path| file_meta::rename_new(&partial.0, path)))
 }
 
 /// A hidden temporary item that disappears unless it was renamed.
@@ -127,8 +142,8 @@ impl Partial {
 
 impl Drop for Partial {
     fn drop(&mut self) {
-        if fs::symlink_metadata(&self.0).is_ok() {
-            let _ = remove(&self.0);
+        if let Err(error) = file_meta::discard(&self.0) {
+            log::error(format_args!("{} could not be removed: {error:#}", self.0.display()));
         }
     }
 }
@@ -168,6 +183,7 @@ pub fn summarize(mut failed: Vec<String>) -> Result<()> {
 #[cfg(test)]
 pub mod tests {
     use super::*;
+    use std::os::unix::fs::PermissionsExt;
 
     /// A folder that is removed after the test.
     pub struct Scratch(pub PathBuf);
@@ -252,6 +268,65 @@ pub mod tests {
         copy_into(&item, &scratch.0)?;
         assert_eq!(scratch.list(), ["a 2.txt", "a.txt"]);
         Ok(())
+    }
+
+    #[test]
+    fn locked_copies_arrive_locked_and_failed_ones_disappear() -> Result<()> {
+        let scratch = Scratch::new();
+        let inner = scratch.file("item/inner.txt", "x");
+        let item = scratch.0.join("item");
+        let locked = |path: &Path| fs::symlink_metadata(path).is_ok_and(|metadata| file_meta::is_locked(&metadata));
+        for path in [&inner, &item] {
+            file_meta::set_locked(path, true)?;
+        }
+        let to = scratch.folder("to");
+        let copy = copy_into(&item, &to)?;
+        assert_eq!(copy, to.join("item"));
+        assert!(locked(&copy) && locked(&copy.join("inner.txt")));
+
+        // A copy that never got its name goes away, locks and read-only folders included.
+        let partial = Partial::new(&to);
+        file_meta::copy_item(&item, &partial.0)?;
+        file_meta::set_locked(&partial.0, false)?;
+        fs::set_permissions(&partial.0, fs::Permissions::from_mode(0o500))?;
+        drop(partial);
+        assert_eq!(fs::read_dir(&to)?.count(), 1);
+
+        assert!(locked(&item) && locked(&inner));
+        file_meta::discard(&copy)?;
+        file_meta::unlock_all(&item)?;
+        Ok(())
+    }
+
+    #[test]
+    fn a_move_to_another_disk_is_whole_or_not_at_all() -> Result<()> {
+        let scratch = Scratch::new();
+        let locked = scratch.file("from/item/locked.txt", "x");
+        scratch.file("from/item/other.txt", "y");
+        file_meta::set_locked(&locked, true)?;
+        let (item, to, bin) = (scratch.0.join("from/item"), scratch.folder("to"), scratch.folder("bin"));
+        let before = scratch.list();
+        // The archive tries again every hour.
+        for _ in 0..3 {
+            assert!(move_across(&item, &to, "item", &|_| bail!("no Trash")).is_err());
+            assert_eq!(scratch.list(), before);
+        }
+        file_meta::set_locked(&item, true)?;
+        assert!(move_across(&item, &to, "item", &|_| bail!("must not be called")).is_err());
+        file_meta::set_locked(&item, false)?;
+        assert_eq!(scratch.list(), before);
+
+        let trash = |path: &Path| {
+            let binned = bin.join(item_name(path)?);
+            fs::rename(path, &binned)?;
+            Ok(binned)
+        };
+        assert_eq!(move_across(&item, &to, "item", &trash)?, to.join("item"));
+        assert_eq!(
+            scratch.list().join(" "),
+            "bin/ bin/item/ bin/item/locked.txt bin/item/other.txt from/ to/ to/item/ to/item/locked.txt to/item/other.txt"
+        );
+        file_meta::unlock_all(&scratch.0)
     }
 
     #[test]

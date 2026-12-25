@@ -42,10 +42,9 @@ final class FinderSync: FIFinderSync {
         case .contextualMenuForContainer:
             guard let folder = controller.targetedURL() else { return nil }
             return Invocation(container: folder.path(percentEncoded: false).withoutTrailingSlash)
-        case .contextualMenuForSidebar:
-            guard let item = controller.targetedURL() else { return nil }
-            return Invocation(paths: [item.path(percentEncoded: false).withoutTrailingSlash])
         default:
+            // In the sidebar, macOS 27 names the folder open in the window instead of the item under
+            // the pointer, so an item there would act on the wrong files.
             return nil
         }
     }

@@ -1,0 +1,19 @@
+{
+  "commit": "bb43a37f257e928da2338885da4cc7328b2bde10",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "guard TextEdit",
+    "press W twice while holding Command",
+    "press Shift+Command+W",
+    "hold Command+W",
+    "turn guard-command-w off"
+  ],
+  "observed": "One Command+W was ignored; twice, with Shift, or held with a timer it closed one window. Finder was not guarded. Once off it closed at once",
+  "artifacts": [
+    "verification/scripts/windows/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

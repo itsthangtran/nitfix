@@ -1,0 +1,18 @@
+{
+  "commit": "27f33410f8ca9a37e37053aca54d67db085dcd12",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "minimize three windows and activate TextEdit",
+    "mode all",
+    "mode one-if-all-minimized",
+    "turn unminimize-on-activate off"
+  ],
+  "observed": "Activating TextEdit restored all three, only a missing one in mode all, or exactly one, as set; nothing before and once off",
+  "artifacts": [
+    "verification/scripts/windows/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

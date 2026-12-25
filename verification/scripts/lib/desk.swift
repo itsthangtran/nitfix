@@ -30,7 +30,7 @@ func root(_ bundle: String) -> AXUIElement {
     return AXUIElementCreateApplication(app.processIdentifier)
 }
 func windows(_ bundle: String) -> [AXUIElement] {
-    (attribute(root(bundle), "AXWindows") as? [AXUIElement] ?? []).filter { text($0, "AXSubrole") == "AXStandardWindow" }
+    (attribute(root(bundle), "AXWindows") as? [AXUIElement] ?? []).filter { text($0, "AXSubrole") == "AXStandardWindow" || flag($0, "AXMinimized") }
 }
 func window(_ bundle: String, _ title: String) -> AXUIElement {
     guard let found = windows(bundle).first(where: { text($0, "AXTitle").hasPrefix(title) }) else { fail("no window \(title)") }
