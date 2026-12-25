@@ -5,8 +5,11 @@ use nitfix_app::{
 };
 use nitfix_core::{FeatureId, Invocation, Output, ipc::FeatureState, ipc::SOCKET};
 use nitfix_engine::{Engine, EngineHandle, StartError};
-use nitfix_platform::hid;
-use rune::{App, AppHandle, AppSpec, Chrome, LoginItemStatus, Tray, TrayEvent, TrayIcon, TraySpec, login_item, task};
+use nitfix_platform::{hid, main_thread};
+use rune::{
+    App, AppHandle, AppSpec, Chrome, LoginItemStatus, QuitKeyEvent, QuitKeyResponse, Tray, TrayEvent, TrayIcon,
+    TraySpec, login_item, task,
+};
 use serde_json::{Value, json};
 use std::{
     env, fs,
@@ -294,6 +297,14 @@ fn run() -> anyhow::Result<()> {
         .chrome(Chrome { full_size_content: true, traffic_lights: Some(TRAFFIC_LIGHTS), drag_regions: true })
         .on_close(|state, _| state.leave())
         .on_quit(|state, _| state.leave())
+        // A menu bar app has no main menu that would answer Command+Q.
+        .on_quit_key(|_, event, tx| match event {
+            QuitKeyEvent::Pressed { .. } => {
+                tx.quit();
+                QuitKeyResponse::Consume
+            }
+            _ => QuitKeyResponse::PassThrough,
+        })
         .on_focus(|state, focused, _| {
             if focused {
                 state.refresh();
@@ -350,7 +361,11 @@ fn run() -> anyhow::Result<()> {
     shell.features_changed(engine.snapshot());
     shell.background(|shell| shell.login_changed(login_item::status()));
     match first_launch() {
-        Ok(true) => shell.app.open(),
+        // A window opened before the app has launched ends the app when it closes.
+        Ok(true) => {
+            let app = shell.app.clone();
+            main_thread::run(move || app.open());
+        }
         Ok(false) => {}
         Err(error) => eprintln!("nitfix: could not record the first launch: {error:#}"),
     }
