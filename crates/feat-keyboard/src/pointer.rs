@@ -3,7 +3,7 @@
 use crate::util::{self, Request};
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Invocation, Output, Signal, Verdict, settings::OptionSpec};
-use nitfix_platform::cursor;
+use nitfix_platform::{cursor, synth};
 use serde_json::Value;
 use std::{
     sync::{Arc, atomic::{AtomicBool, AtomicU64, Ordering}},
@@ -44,8 +44,20 @@ impl Feature for CenterOnWake {
     }
 }
 
-fn shows_pointer(input: &Input) -> bool {
-    matches!(input, Input::MouseMoved { .. } | Input::MouseDragged { .. } | Input::MouseUp { .. })
+/// Whether this input brings the pointer back. macOS also reports movement when something below
+/// the pointer changes, even when hiding it, so the place has to differ.
+fn shows_pointer(input: &Input, last: &mut (f64, f64)) -> bool {
+    match input {
+        Input::MouseMoved { at } | Input::MouseDragged { at, .. } => {
+            let moved = (at.0 - last.0).hypot(at.1 - last.1) >= 1.0;
+            if moved {
+                *last = *at;
+            }
+            moved
+        }
+        Input::MouseUp { .. } => true,
+        _ => false,
+    }
 }
 
 /// Shared by the filter, which sees movement, and the feature, which hides.
@@ -79,13 +91,15 @@ impl Activity {
 }
 
 struct Watch {
+    /// Where the pointer was at its last real movement.
+    last: (f64, f64),
     activity: Arc<Activity>,
     post: Box<dyn Fn(&'static str, Value) + Send + Sync>,
 }
 
 impl InputFilter for Watch {
     fn on_input(&mut self, input: &Input, _: Option<&str>) -> Verdict {
-        if shows_pointer(input) && self.activity.note(self.activity.now()) {
+        if shows_pointer(input, &mut self.last) && self.activity.note(self.activity.now()) {
             (self.post)("show", Value::Null);
         }
         Verdict::Pass
@@ -112,7 +126,7 @@ impl Feature for HideIdle {
         cursor::show(IDLE);
         self.limit = Duration::from_secs_f64(util::number(&host.options(self.id()), "seconds", 3.0, 1.0, 30.0));
         self.activity = Arc::new(Activity::new());
-        let watch = Watch { activity: self.activity.clone(), post: host.poster(self.id()) };
+        let watch = Watch { last: synth::pointer(), activity: self.activity.clone(), post: host.poster(self.id()) };
         host.add_filter(self.id(), FilterSlot::Early, Box::new(watch));
         host.wake_after(self.id(), self.limit, 1);
         Ok(())
@@ -183,7 +197,8 @@ impl Feature for TogglePointer {
                 cursor::hide(TOGGLED)?;
                 let activity = Arc::new(Activity::new());
                 activity.hidden.store(true, Ordering::Release);
-                host.add_filter(self.id(), FilterSlot::Early, Box::new(Watch { activity, post: host.poster(self.id()) }));
+                let watch = Watch { last: synth::pointer(), activity, post: host.poster(self.id()) };
+                host.add_filter(self.id(), FilterSlot::Early, Box::new(watch));
             }
             _ => {}
         }
@@ -212,9 +227,13 @@ mod tests {
     #[test]
     fn moving_dragging_and_releasing_show_the_pointer_but_pressing_does_not() {
         let (button, at, mods) = (MouseButton::Left, (0.0, 0.0), Mods::default());
-        assert!(shows_pointer(&Input::MouseMoved { at }));
-        assert!(shows_pointer(&Input::MouseDragged { button, at }));
-        assert!(shows_pointer(&Input::MouseUp { button, at, mods }));
-        assert!(!shows_pointer(&Input::MouseDown { button, at, mods, clicks: 1 }));
+        let mut last = at;
+        let mut shows = |input: &Input| shows_pointer(input, &mut last);
+        assert!(!shows(&Input::MouseMoved { at }));
+        assert!(!shows(&Input::MouseDown { button, at, mods, clicks: 1 }));
+        assert!(shows(&Input::MouseUp { button, at, mods }));
+        assert!(shows(&Input::MouseMoved { at: (0.0, 1.0) }));
+        assert!(!shows(&Input::MouseMoved { at: (0.0, 1.0) }));
+        assert!(shows(&Input::MouseDragged { button, at: (3.0, 1.0) }));
     }
 }
