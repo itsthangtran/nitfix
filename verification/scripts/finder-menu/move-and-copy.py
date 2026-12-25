@@ -162,7 +162,12 @@ def paste_here(slug):
     on(slug)
     d.enable("finder-menu.cut")
     try:
-        d.ui("copyfiles", a)
+        x, y = d.spot([a])
+        d.ui("click", x, y)
+        d.set_clipboard("before")
+        d.ui("key", 8, "cmd")
+        d.until("the copied file", lambda: d.clipboard() != "before")
+        d.step("select a.txt and press Command+C")
         pick(["Paste Here"], [there])
         holds("a copy", f, ["a.txt", "b.txt", "to", "to/there.txt", "to/a.txt"])
         pick(["Cut"], [b])

@@ -1,0 +1,13 @@
+{
+  "commit": "418ce0b",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "set the hotkey of open-vpn-filters to Control-Option-Shift-Command-K",
+    "press the hotkey"
+  ],
+  "observed": "System Settings shows the pane",
+  "artifacts": [
+    "verification/scripts/toggles/run.py"
+  ]
+}

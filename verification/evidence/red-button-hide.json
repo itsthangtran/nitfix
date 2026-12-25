@@ -1,0 +1,18 @@
+{
+  "commit": "b465fb68cf36834b2d53d7b82a0960ada3943d2e",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "close one of two windows",
+    "click the red button of the last window",
+    "Option+click it",
+    "turn red-button-hide off"
+  ],
+  "observed": "The last window's red button hid TextEdit and kept the window; with two windows, Option, or once off it closed",
+  "artifacts": [
+    "verification/scripts/windows/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "commit": "b465fb68cf36834b2d53d7b82a0960ada3943d2e",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "choose TextEdit and click the red button",
+    "Option+click it",
+    "turn red-button-block off"
+  ],
+  "observed": "The red button did nothing in TextEdit until Option was held, TextEdit was not chosen, or the feature was off",
+  "artifacts": [
+    "verification/scripts/windows/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

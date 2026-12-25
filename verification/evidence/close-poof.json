@@ -1,0 +1,16 @@
+{
+  "commit": "b465fb68cf36834b2d53d7b82a0960ada3943d2e",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "click the red button",
+    "turn close-poof off"
+  ],
+  "observed": "A short-lived cloud window appeared where the red button was clicked and the window closed; none once off",
+  "artifacts": [
+    "verification/scripts/windows/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

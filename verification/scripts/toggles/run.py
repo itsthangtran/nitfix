@@ -183,8 +183,13 @@ if wanted("clear-recent-items"):
         before = menu()
         case.check("before: Recent Items lists TextEdit", "TextEdit" in before, before)
         hotkey.press(3)
-        after = until(lambda: "TextEdit" not in menu() and menu(), 8)
-        case.check("Recent Items is empty", bool(after) and "recent-probe" not in str(after), (menu(), recents()))
+        # The menu is built when it opens.
+        click(20, 14)
+        time.sleep(1)
+        case.shot("menu")
+        after = menu()
+        case.check("Recent Items no longer lists TextEdit or the file", "error" not in after and "TextEdit" not in after and "recent-probe" not in after, (recents(), after))
+        key("escape")
         sh("killall", "TextEdit")
 
 if wanted("start-screen-saver"):
@@ -252,7 +257,7 @@ if wanted("hidden-accent-colors"):
             case.shot("chosen")
             sh("killall", "System Settings")
         ctl("run", "hidden-accent-colors", "--args", '{"color":"default"}')
-        case.check("choosing the default removes it", "does not exist" in default("-g", "NSColorSimulatedHardwareEnclosureNumber"))
+        case.check("choosing the default removes it", "Error" in default("-g", "NSColorSimulatedHardwareEnclosureNumber"))
 
 if wanted("notes-copy-link"):
     with Case("notes-copy-link") as case, Hotkey(case) as hotkey:
@@ -268,12 +273,14 @@ if wanted("notes-copy-link"):
         hotkey.press(4)
         link = sh("pbpaste")
         if case.check(f"the clipboard has a link: {link[:90]}", link.startswith(("applenotes:", "notes:")), (link, said)):
-            sh("killall", "Notes")
-            time.sleep(1)
+            picked = lambda: osa('tell application "Notes" to get id of item 1 of (get selection)')
+            first = picked()
+            osa('tell application "Notes" to show (make new note with properties {body:"Another note"})')
+            time.sleep(2)
+            other = picked()
             sh("open", link)
-            time.sleep(5)
-            chosen = osa('tell application "Notes" to get name of selection')
-            case.check("opening the link selects that note", "Nitfix probe" in chosen, chosen)
+            case.step("select another note, then open the link")
+            case.check("opening the link selects the first note again", first != other and until(lambda: picked() == first, 6), (first, other, picked()))
         sh("killall", "Notes")
 
 print("alerts:", tree("UserNotificationCenter", 3)[:400])

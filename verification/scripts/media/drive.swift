@@ -53,7 +53,7 @@ case "output": print(audio(output, kAudioObjectPropertyName, "" as CFString))
 case "second-output": // a second device that plays through the first
     var made = AudioObjectID(0)
     let parts = [[kAudioSubDeviceUIDKey: audio(output, kAudioDevicePropertyDeviceUID, "" as CFString)]]
-    let about: [String: Any] = [kAudioAggregateDeviceNameKey: "Second Output", kAudioAggregateDeviceUIDKey: "nitfix-second", kAudioAggregateDeviceSubDeviceListKey: parts]
+    let about: [String: Any] = [kAudioAggregateDeviceNameKey: "Second Output", kAudioAggregateDeviceUIDKey: "nitfix-second-\(getpid())", kAudioAggregateDeviceSubDeviceListKey: parts]
     print(AudioHardwareCreateAggregateDevice(about as CFDictionary, &made), made)
 case "remove-output": print(AudioHardwareDestroyAggregateDevice(AudioObjectID(numbers[0])))
 case "click": click()
