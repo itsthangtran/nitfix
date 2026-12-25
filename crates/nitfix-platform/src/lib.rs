@@ -59,6 +59,7 @@ pub mod system_panes;
 pub mod system_strings;
 pub mod tap;
 pub mod tcc;
+pub mod text_selection;
 pub mod vision;
 pub mod volume_step;
 pub mod windows;
