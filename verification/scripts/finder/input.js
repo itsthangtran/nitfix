@@ -3,6 +3,7 @@
 //   click <x> <y> [button] [mods] [count]
 //   move <x> <y>                   glides there
 //   drag <x> <y> <x2> <y2> <code>  presses a key halfway through the drag
+//   drop <x> <y> <x2> <y2>         a slow drag that rests over its target, for the sidebar
 //   hold <step> ...                step: +code, -code (modifier or key), mods stay as held; a number waits ms
 ObjC.import('CoreGraphics');
 ObjC.import('Foundation');
@@ -50,6 +51,13 @@ function run(args) {
     mouse(1, x, y, 0, 0, 1); sleep(150);
     for (let i = 1; i <= 10; i++) { mouse(6, x + ((x2 - x) * i) / 10, y + ((y2 - y) * i) / 10, 0); sleep(40); }
     if (code) { key(code, 0, true); sleep(30); key(code, 0, false); sleep(500); }
+    mouse(2, x2, y2, 0, 0, 1);
+  } else if (command === 'drop') {
+    const [x, y, x2, y2] = args.map(Number);
+    mouse(5, x, y, 0); sleep(200);
+    mouse(1, x, y, 0, 0, 1); sleep(400);
+    for (let i = 1; i <= 40; i++) { mouse(6, x + ((x2 - x) * i) / 40, y + ((y2 - y) * i) / 40, 0); sleep(30); }
+    for (let i = 0; i < 8; i++) { mouse(6, x2 + (i % 2), y2, 0); sleep(100); }
     mouse(2, x2, y2, 0, 0, 1);
   } else if (command === 'hold') {
     let mask = 0;
