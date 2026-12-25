@@ -1,0 +1,14 @@
+{
+  "commit": "aa51b1f",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-get-media-keys-target",
+    "shortcuts run nf-get-media-keys-target",
+    "shortcuts run nf-get-media-keys-target"
+  ],
+  "observed": "returns after music: Music; returns after podcasts: Podcasts; returns after system: System default",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}

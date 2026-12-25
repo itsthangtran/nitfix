@@ -1,0 +1,14 @@
+{
+  "commit": "aa51b1f",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-get-dock-edge-activation",
+    "shortcuts run nf-get-dock-edge-activation",
+    "shortcuts run nf-get-dock-edge-activation"
+  ],
+  "observed": "returns while on: Yes; returns while off: No; returns while on: Yes",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}
