@@ -1,0 +1,19 @@
+{
+  "commit": "58749644e6b3ce15065af053c3a5dc87336ad265",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "set the hotkey cmd+ctrl+alt+k for export-app-settings",
+    "press it",
+    "press it again",
+    "without chosen apps, press it and click Export All",
+    "remove the hotkey and turn the action off"
+  ],
+  "observed": "TextEdit's and the Dock's settings became ['Dock.app-settings', 'TextEdit.app-settings'], a second run made a numbered file, and Export All made 9 files in App settings 2026-12-25 at 08.44.43",
+  "artifacts": [
+    "verification/scripts/apps/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}
