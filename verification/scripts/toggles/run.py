@@ -46,6 +46,19 @@ def flag(domain, name): return default(domain, name) in ("1", "true", "YES")
 
 
 MANAGER = "com.apple.WindowManager"
+
+
+def desktop(slug):
+    """Something to see on an otherwise covered desktop."""
+    if not wanted(slug): return
+    path = os.path.expanduser("~/Desktop/Nitfix probe.txt")
+    with open(path, "w") as file: file.write("x")
+    osa('tell application "System Events" to set visible of (every process whose visible is true and name is not "Finder") to false')
+    osa('tell application "Finder" to close every Finder window')
+    time.sleep(1.5)
+
+
+for slug in ("desktop-icons-toggle", "desktop-widgets-toggle", "desktop-icons-widgets-toggle"): desktop(slug)
 flips("dark-mode-toggle", lambda: osa('tell application "System Events" to get dark mode of appearance preferences') == "true", True, 2)
 flips("menu-bar-autohide-toggle", lambda: osa('tell application "System Events" to get autohide menu bar of dock preferences') == "true", True, 3)
 # The keyboard driver's own value, and whether the window server draws without color.
@@ -66,6 +79,8 @@ flips("desktop-widgets-toggle", lambda: not flag(MANAGER, "StandardHideWidgets")
 flips("desktop-icons-widgets-toggle",
       lambda: not (flag(MANAGER, "StandardHideDesktopIcons") and flag(MANAGER, "StandardHideWidgets")), True, 2)
 
+if os.path.exists(probe := os.path.expanduser("~/Desktop/Nitfix probe.txt")): os.remove(probe)
+
 if wanted("hot-corners-toggle"):
     sh("defaults", "write", "com.apple.dock", "wvous-br-corner", "-int", "2")
     sh("killall", "Dock")
@@ -73,12 +88,10 @@ if wanted("hot-corners-toggle"):
 
     def works():
         """Pushes the pointer into the corner and looks for Mission Control."""
-        layers = lambda: sorted(row[2] for row in windows("Dock"))
-        still = layers()
-        for x in (900, 1000, 1022, 1023): mouse(5, x, 767 if x > 1000 else 700)
+        for step in range(30): mouse(5, 900 + step * 4.3, 650 + step * 4.1)
+        for _ in range(6): mouse(5, 1023.9, 767.9)
         time.sleep(1.5)
-        up = layers() != still
-        print("   Dock layers", still, layers(), flush=True)
+        up = any(row[1] == "Spaces Bar" for row in windows("WindowManager"))
         if up:
             key("escape")
             time.sleep(1)
@@ -137,6 +150,12 @@ if wanted("textedit-blank-document"):
             time.sleep(4)
             return any(row[5] > 300 and row[6] > 200 for row in windows("TextEdit")), count()
 
+        # Without iCloud the open panel has to be asked for.
+        sh("defaults", "write", "com.apple.TextEdit", "NSShowAppCentricOpenPanelInsteadOfUntitledFile", "-bool", "true")
+        before = start()
+        case.check("before: TextEdit starts with its open panel", before[1] == "0", before)
+        sh("killall", "TextEdit")
+        time.sleep(1)
         case.step("turn it on, then open TextEdit")
         ctl("enable", "textedit-blank-document")
         time.sleep(1)
@@ -151,6 +170,7 @@ if wanted("textedit-blank-document"):
         sh("killall", "TextEdit")
 
 if wanted("clear-recent-items"):
+    print(ctl("permissions"))
     with Case("clear-recent-items") as case, Hotkey(case) as hotkey:
         lists = os.path.expanduser("~/Library/Application Support/com.apple.sharedfilelist")
         recents = lambda: [name for name in os.listdir(lists) if re.match(r"com\.apple\.LSSharedFileList\.Recent(App|Doc|Serv|Host)", name)]
@@ -218,6 +238,12 @@ if wanted("hidden-accent-colors"):
         if case.check("it offers iMac orange", len(spot) == 4, parts[:800]):
             case.step("click iMac orange")
             click(spot[0] + spot[2] / 2, spot[1] + spot[3] / 2)
+            case.shot("picked")
+            button = next((line for line in tree("nitfix", 6).splitlines() if "|Use color|" in line), "")
+            spot = [float(number) for number in re.findall(r"-?[\d.]+", "|".join(button.split("|")[-2:]))]
+            if case.check("Use color is offered", len(spot) == 4, button):
+                case.step("click Use color")
+                click(spot[0] + spot[2] / 2, spot[1] + spot[3] / 2)
             case.check("macOS simulates that Mac's color", until(lambda: default("-g", "NSColorSimulatedHardwareEnclosureNumber") == "8", 4),
                        default("-g", "NSColorSimulatedHardwareEnclosureNumber"))
             sh("open", "-a", "System Settings")

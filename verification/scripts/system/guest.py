@@ -150,6 +150,10 @@ def finish(group):
     sys.exit(any(not result["passed"] for result in Case.results.values()))
 
 
-# The monthly screen recording reminder of this VM covers the middle of the screen.
-if "Allow" in tree("UserNotificationCenter", 2):
-    osa('tell application "System Events" to tell process "UserNotificationCenter" to click button "Allow" of window 1')
+# Alerts of earlier scripts and the VM's monthly screen recording reminder cover the screen.
+for _ in range(6):
+    alert = tree("UserNotificationCenter", 2)
+    button = next((name for name in ("Allow", "OK") if f"AXButton|{name}|" in alert), None)
+    if button is None: break
+    osa(f'tell application "System Events" to tell process "UserNotificationCenter" to click button "{button}" of window 1')
+    time.sleep(0.5)
