@@ -2,30 +2,30 @@
 
 Written by `cargo xtask status`. Verified means someone watched the feature work in the running app and recorded evidence.
 
-182 of 296 verified.
+200 of 296 verified.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
-| Cut and paste files | In Finder and ForkLift, Command+X marks files by sending Copy, and the next Command+V runs the native Option+Command+V move. Files stay put until pasted. | finder | behavior | Not verified |
+| Cut and paste files | In Finder and ForkLift, Command+X marks files by sending Copy, and the next Command+V runs the native Option+Command+V move. Files stay put until pasted. | finder | behavior | [Verified](../verification/evidence/finder-cut-paste.json) |
 | Open files with Return | In Finder, Return opens the selection; Shift+Return or F2 renames it instead. | finder | behavior | [Verified](../verification/evidence/open-with-return.json) |
-| Reopen a closed Finder tab | Shift+Command+T in Finder restores the last tab closed with Command+W, placing it at the end of the tab bar. | finder | behavior | Not verified |
-| New text file with Option+N | Option+N in Finder creates an empty text file and starts renaming it. Options set the shortcut, default extension, and an app that opens the file after naming. | finder | behavior | Not verified |
+| Reopen a closed Finder tab | Shift+Command+T in Finder restores the last tab closed with Command+W, placing it at the end of the tab bar. | finder | behavior | [Verified](../verification/evidence/reopen-closed-tab.json) |
+| New text file with Option+N | Option+N in Finder creates an empty text file and starts renaming it. Options set the shortcut, default extension, and an app that opens the file after naming. | finder | behavior | [Verified](../verification/evidence/option-n-new-file.json) |
 | Delete key moves files to Trash | Delete or Backspace alone trashes the Finder selection, on the desktop too. Cannot be on together with Delete key navigation. | finder | behavior | [Verified](../verification/evidence/delete-key-trash.json) |
-| Delete key goes back | Delete goes back in Finder and highlights the folder just left; Shift+Delete goes forward. Cannot be on together with Delete key to Trash. | finder | behavior | Not verified |
-| Paste clipboard content as a file | Command+V in Finder or on the desktop saves a copied image (PNG or JPEG) or plain text (text or Markdown) as a file, optionally named by Apple Intelligence. Copied files paste normally. | finder | behavior | Not verified |
+| Delete key goes back | Delete goes back in Finder and highlights the folder just left; Shift+Delete goes forward. Cannot be on together with Delete key to Trash. | finder | behavior | [Verified](../verification/evidence/delete-key-back.json) |
+| Paste clipboard content as a file | Command+V in Finder or on the desktop saves a copied image (PNG or JPEG) or plain text (text or Markdown) as a file, optionally named by Apple Intelligence. Copied files paste normally. | finder | behavior | [Verified](../verification/evidence/paste-as-file.json) |
 | Escape goes to the parent folder | Esc in Finder acts like Command+Up, but keeps its normal job for Quick Look, renaming, searching, and dragging. | finder | behavior | [Verified](../verification/evidence/escape-to-parent.json) |
 | Middle-click sidebar items into tabs | Middle-clicking a folder in the Finder sidebar opens it in a new tab. | finder | behavior | [Verified](../verification/evidence/sidebar-middle-click-tab.json) |
-| Fit column view widths automatically | Keeps Finder column view columns wide enough for the longest filename as folders are browsed. Best effort in synced folders and narrow windows. | finder | behavior | Not verified |
-| Fit column widths once | A keyboard shortcut widens all columns in the front column view window to fit filenames. Choices include Control+A; unavailable while automatic fitting is on. | finder | action | Not verified |
-| Invert the Finder selection | A shortcut (Control+I, Option+I, or Option+Shift+I) selects everything unselected in the front Finder window and deselects the rest. | finder | action | Not verified |
+| Fit column view widths automatically | Keeps Finder column view columns wide enough for the longest filename as folders are browsed. Best effort in synced folders and narrow windows. | finder | behavior | [Verified](../verification/evidence/auto-column-width.json) |
+| Fit column widths once | A keyboard shortcut widens all columns in the front column view window to fit filenames. Choices include Control+A; unavailable while automatic fitting is on. | finder | action | [Verified](../verification/evidence/fit-columns-now.json) |
+| Invert the Finder selection | A shortcut (Control+I, Option+I, or Option+Shift+I) selects everything unselected in the front Finder window and deselects the rest. | finder | action | [Verified](../verification/evidence/invert-finder-selection.json) |
 | Move selection with a shortcut | A shortcut such as Shift+Command+M opens a folder picker and moves the selected Finder items there. Across volumes it copies, then trashes the originals. | finder | action | [Verified](../verification/evidence/move-selection-to.json) |
 | Copy selection with a shortcut | A shortcut opens a folder picker and copies the selected Finder items there, leaving the originals in place. | finder | action | [Verified](../verification/evidence/copy-selection-to.json) |
 | Open a window when Finder activates | Switching to Finder, for example with Command+Tab, opens a new window if it has none. | finder | behavior | [Verified](../verification/evidence/finder-new-window-on-activate.json) |
-| Command+Q closes Finder windows | Command+Q in Finder, including Q on Finder in the app switcher, closes all Finder windows and returns to the previous app. | finder | behavior | Not verified |
+| Command+Q closes Finder windows | Command+Q in Finder, including Q on Finder in the app switcher, closes all Finder windows and returns to the previous app. | finder | behavior | [Verified](../verification/evidence/command-q-closes-finder.json) |
 | Change the Finder Dock icon click | Options: system default, new window when Finder is already focused, always a new window, or open another file manager (Shift+click still opens Finder). | finder | behavior | [Verified](../verification/evidence/finder-dock-click.json) |
 | Always show hidden files | Sets Finder to show hidden files, restarting Finder; turning it off restores the earlier setting. | finder | behavior | [Verified](../verification/evidence/show-hidden-files.json) |
 | Show or hide Finder | A global shortcut brings Finder forward, opening a window if needed, and hides Finder when pressed again while it is frontmost. | finder | action | [Verified](../verification/evidence/toggle-finder.json) |
-| Add Finder sidebar spacers | Creates an invisibly named spacer folder to drag between sidebar favorites to group them. Its folder icon remains visible. | finder | action | Not verified |
+| Add Finder sidebar spacers | Creates an invisibly named spacer folder to drag between sidebar favorites to group them. Its folder icon remains visible. | finder | action | [Verified](../verification/evidence/finder-sidebar-spacers.json) |
 | Focus a window by scrolling it | Scrolling over a normal window of another app raises and focuses it. Scrolling with any modifier held leaves focus unchanged. | windows | behavior | [Verified](../verification/evidence/focus-on-scroll.json) |
 | Close windows in Mission Control | While Mission Control is open, Command+W or a right-click (default) closes the hovered window. Right and middle click can each be set to close, minimize, quit, or hide. | windows | behavior | [Verified](../verification/evidence/mission-control-close.json) |
 | Minimize windows in Mission Control | Command+M over a window in Mission Control minimizes it without leaving Mission Control. | windows | behavior | [Verified](../verification/evidence/mission-control-minimize.json) |
@@ -60,7 +60,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Show the hidden Dock without delay | Changes the delay before an auto-hidden Dock appears, including none, and restores it when disabled. Fullscreen is unaffected. | dock | behavior | [Verified](../verification/evidence/dock-no-delay.json) |
 | Dock folders open in Finder | Clicking a Dock folder reveals it in Finder. Right-click still shows contents, Option+right-click the Dock menu; smart folders are not revealed. | dock | behavior | [Verified](../verification/evidence/dock-folder-opens-finder.json) |
 | Add Dock spacers | Adds a regular or small spacer tile to the apps section or the Trash section of the Dock. | dock | action | [Verified](../verification/evidence/dock-spacers.json) |
-| Quit or hide inactive apps | Per-app rules quit or hide after 1 min to 24 h (default 3) out of focus. Pauses while the camera is on, the screen is captured, or the app uses the mic unless the rule ignores this. Skips the active and menu bar apps. | apps | behavior | Not verified |
+| Quit or hide inactive apps | Per-app rules quit or hide after 1 min to 24 h (default 3) out of focus. Pauses while the camera is on, the screen is captured, or the app uses the mic unless the rule ignores this. Skips the active and menu bar apps. | apps | behavior | [Verified](../verification/evidence/auto-quit-apps.json) |
 | Prevent accidental Command+Q | A single Command+Q is ignored. Quit with Shift+Command+Q, Q twice while holding Command, or holding Command+Q. All apps or an include/exclude list; not applied in the app switcher. | apps | behavior | [Verified](../verification/evidence/guard-command-q.json) |
 | Launch apps with shortcuts | Global shortcuts per chosen app open or focus it; pressing again while frontmost hides it and returns to the previous app. | apps | action | [Verified](../verification/evidence/app-launch-hotkeys.json) |
 | Export app settings | Saves the UserDefaults of chosen or all apps as .app-settings property lists in Downloads (export all uses a timestamped folder). | apps | action | [Verified](../verification/evidence/export-app-settings.json) |
@@ -178,7 +178,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Copy File URL | Copies file URLs, one per line; opening such a link reveals the item in Finder. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.copy-file-url.json) |
 | Copy Markdown Link | Copies [name](file URL) links, one per line. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.copy-markdown-link.json) |
 | Copy Contents | Copies the text of a text file; shown only for text files, not PDFs or Pages documents. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.copy-contents.json) |
-| Open Folder With | Submenu of apps that declare they can open folders, to open the selected folder. | finder menu | finder item | Not verified |
+| Open Folder With | Submenu of apps that declare they can open folders, to open the selected folder. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.open-folder-with.json) |
 | Make Symlink | Creates and selects Symlink - name beside each item, pointing at the absolute original; falls back to Downloads when the folder is not writable. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.make-symlink.json) |
 | Cut | Marks selected files to be moved by the next Paste or Paste Here. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.cut.json) |
 | Paste | On a destination folder, moves the files previously cut from this menu. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.paste.json) |
@@ -193,7 +193,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Move Here… | On a folder or empty area, pick files or folders anywhere and move them into it. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.move-here.json) |
 | Share submenu | A classic submenu of share services, able to omit AirDrop, Messages, and Mail. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.share.json) |
 | Inline share services | Selected share extensions appear directly in the menu; chosen in settings. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.inline-share.json) |
-| Open in App | An Open in Name item per configured app, shown only for types it opens; code editors also appear for folders, text files, and empty areas. | finder menu | finder item | Not verified |
+| Open in App | An Open in Name item per configured app, shown only for types it opens; code editors also appear for folders, text files, and empty areas. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.open-in-app.json) |
 | Open in Terminal | On folders or empty area only; opens a running or installed Terminal, iTerm, Ghostty, kitty, WezTerm, Alacritty, Warp, Prompt, Kaku, Rex, or cmux there, named in the label. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.open-in-terminal.json) |
 | AirDrop | Shares the selection via AirDrop; says so if AirDrop is excluded from the Share menu. | finder menu | finder item | Not verified |
 | Email | New message in the default mail app with the selection attached; Mail, Outlook, Spark, Mimestream, Airmail, Canary, eM Client, not Thunderbird. | finder menu | finder item | Not verified |
@@ -219,11 +219,11 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Git: Go to Root | Inside a repository only; navigates the current window to the repository root. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.git-root.json) |
 | Git: Show on GitHub | Opens the item on GitHub at the current commit; needs an origin or upstream GitHub remote. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.git-github.json) |
 | App: Bundle Identifier | For one selected app, shows its bundle id; clicking copies it. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.app-bundle-id.json) |
-| App: Version | For one selected app, shows its version; clicking copies it. | finder menu | finder item | Not verified |
-| App: Show on App Store | For one selected app, opens its page in the App Store app. | finder menu | finder item | Not verified |
-| App: Copy App Store URL | Copies shareable App Store links for the selected apps. | finder menu | finder item | Not verified |
+| App: Version | For one selected app, shows its version; clicking copies it. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.app-version.json) |
+| App: Show on App Store | For one selected app, opens its page in the App Store app. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.app-store-show.json) |
+| App: Copy App Store URL | Copies shareable App Store links for the selected apps. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.app-store-url.json) |
 | Is Identical? | Compares contents of two or more files, ignoring names and dates; shows Not Identical at once when sizes differ, else an alert. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.is-identical.json) |
-| Is Identical… | Opens a window that groups identical files, lists unique ones, and accepts more via drag and drop. | finder menu | finder item | Not verified |
+| Is Identical… | Opens a window that groups identical files, lists unique ones, and accepts more via drag and drop. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.is-identical-interactive.json) |
 | Copy Folder Tree | Copies a box-drawing tree, folders first, no hidden files, packages as one line, truncated past 1000 items. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.copy-folder-tree.json) |
 | Combine Contents of Folders | For two or more folders: after confirmation, moves direct contents into the alphabetically first, renaming clashes and deleting emptied folders. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.combine-folders.json) |
 | Show Original | Shown only for symlinks; reveals the target. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.show-symlink-original.json) |
@@ -240,7 +240,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Restore Original Name | Restores the earlier name of AI-renamed files. | services | service | [Verified](../verification/evidence/service.restore-original-name.json) |
 | Email | Attaches the selected files to a new message in the default mail app; not Thunderbird. | services | service | Not verified |
 | Open URLs | Opens the URLs given or detected in the selected text. | services | service | [Verified](../verification/evidence/service.open-urls.json) |
-| Copy URLs | Copies the URLs given or detected in the selected text. | services | service | Not verified |
+| Copy URLs | Copies the URLs given or detected in the selected text. | services | service | [Verified](../verification/evidence/service.copy-urls.json) |
 | Move To… | Finder only; asks for a destination and moves the selection. | services | service | [Verified](../verification/evidence/service.move-to.json) |
 | Copy To… | Finder only; asks for a destination and copies the selection. | services | service | [Verified](../verification/evidence/service.copy-to.json) |
 | Open in Terminal | Finder folders only; opens them in a supported terminal app. | services | service | [Verified](../verification/evidence/service.open-in-terminal.json) |
