@@ -30,7 +30,7 @@ for format in hex rgb oklch; do
   at $((x + w * 69 / 80)) $((y + h - 90)); sleep 1; echo "  $format: $(pbpaste)"; eval "got_$format=\$(pbpaste)"
 done
 check $K hex eq "$got_hex" "#336699"; check $K rgb eq "$got_rgb" "rgb(51, 102, 153)"
-check $K oklch eq "$(echo "$got_oklch" | cut -c1-9)" "oklch(50."
+check $K oklch eq "$(echo "$got_oklch" | cut -c1-9)" "oklch(50%"
 echo none | pbcopy; press 8; sleep 1; shot color-loupe; drive key 53; sleep 1; check $K "Escape keeps the clipboard" eq "$(pbpaste)" none; verdict $K
 
 T=capture-text

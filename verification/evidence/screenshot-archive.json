@@ -1,0 +1,20 @@
+{
+  "commit": "a26d0a5bc79e2eb706de0da62c469b5844a2a524",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run screenshots/archive.sh in the VM through tools/vm.sh lease",
+    "new files stay",
+    "off: old files stay",
+    "old screenshots move",
+    "it is in the archive",
+    "a taken name is kept",
+    "and the other gets a number",
+    "the tagged file stays",
+    "another picture stays"
+  ],
+  "observed": "PASS. With the guest clock 31 days ahead, the real screenshot and two tool-named files moved; the taken name kept its content. Turned off, old files stayed.",
+  "artifacts": [
+    "verification/scripts/screenshots/archive.sh"
+  ]
+}
