@@ -1,4 +1,4 @@
-//! The parts every Finder feature has in common: on and off, the `state` argument, key rules.
+//! The parts every Finder feature has in common: the shared focus tracking and key rules.
 
 use crate::{ctx::{Ctx, FINDER, lock, tap}, view::Focus};
 use anyhow::{Context, Result, bail};
@@ -57,16 +57,15 @@ pub trait Part: Send {
     }
 }
 
-/// Runs a [`Part`]. `run` with a state pauses and resumes it without touching the saved switch.
+/// Runs a [`Part`] and keeps the shared focus tracking alive for it.
 pub struct Behavior<P> {
     part: P,
     ctx: Arc<Ctx>,
-    on: bool,
 }
 
 impl<P: Part> Behavior<P> {
     pub fn new(part: P, ctx: &Arc<Ctx>) -> Self {
-        Self { part, ctx: ctx.clone(), on: false }
+        Self { part, ctx: ctx.clone() }
     }
 }
 
@@ -76,7 +75,6 @@ impl<P: Part> Feature for Behavior<P> {
     }
 
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
-        self.on = true;
         if self.part.follows_focus() {
             self.ctx.acquire(self.part.id())?;
         }
@@ -84,35 +82,14 @@ impl<P: Part> Feature for Behavior<P> {
     }
 
     fn disable(&mut self, host: &dyn Host) -> Result<()> {
-        self.on = false;
         host.remove_filters(self.part.id());
         self.ctx.release(self.part.id());
         self.part.stop(&self.ctx, host)
     }
 
     fn on_signal(&mut self, signal: &Signal, host: &dyn Host) -> Result<()> {
-        if !self.on {
-            return Ok(());
-        }
         self.ctx.on_signal(signal);
         self.part.signal(signal, &self.ctx, host)
-    }
-
-    fn run(&mut self, invocation: &Invocation, host: &dyn Host) -> Result<Output> {
-        let on = match wanted(invocation)? {
-            Wanted::Get => self.on,
-            Wanted::Set(on) => on,
-            Wanted::Toggle => !self.on,
-        };
-        if on && !self.on {
-            if let Err(problem) = self.enable(host) {
-                self.disable(host)?;
-                return Err(problem);
-            }
-        } else if !on && self.on {
-            self.disable(host)?;
-        }
-        Ok(state_output(self.on))
     }
 
     fn option_specs(&self) -> Vec<OptionSpec> {
