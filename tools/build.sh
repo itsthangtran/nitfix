@@ -7,4 +7,4 @@ common=$(cd "$(git rev-parse --git-common-dir)" && pwd)
 export CARGO_TARGET_DIR=${common%/.git}/target
 gate=()
 command -v ak >/dev/null && gate=(ak host gate --low-priority=false --)
-exec lockf -k "$CARGO_TARGET_DIR/nitfix-build.lock" "${gate[@]}" "$@"
+exec lockf -k "$CARGO_TARGET_DIR/nitfix-build.lock" ${gate[@]+"${gate[@]}"} "$@"
