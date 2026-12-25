@@ -144,6 +144,14 @@ func key(_ code: CGKeyCode, _ mods: CGEventFlags) {
 }
 
 /// The open context menu. Finder hangs it on the clicked view, other apps on the application.
+/// The menu under a point, for the times the app's own tree does not list its open menu.
+func menuAt(_ point: CGPoint) -> AXUIElement? {
+    var hit: AXUIElement?
+    AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &hit)
+    while let element = hit, text(element, "AXRole") != "AXMenu" { hit = attribute(element, "AXParent").map { $0 as! AXUIElement } }
+    return hit
+}
+
 func openMenu(_ root: AXUIElement) -> AXUIElement? {
     // Menu bar menus are always in the tree, so skip that branch.
     func look(_ element: AXUIElement, _ depth: Int) -> AXUIElement? {
@@ -267,7 +275,7 @@ case "type":
 case "context": // context <app> <x> <y> <mods> [title...]: right click there, then list the menu or click through it
     let root = app(word(1))
     click(CGPoint(x: number(2), y: number(3)), right: true)
-    guard let menu = wait(6, { openMenu(root) }) else { fail("no context menu opened") }
+    guard let menu = wait(6, { openMenu(root) ?? menuAt(CGPoint(x: number(2) + 12, y: number(3) + 12)) }) else { fail("no context menu opened") }
     usleep(500_000)
     if words.count > 5 {
         choose(root, menu, Array(words[5...]), flags(word(4)))
