@@ -4,13 +4,10 @@
 use crate::view::{self, Focus};
 use anyhow::{Result, bail};
 use nitfix_core::{FeatureId, Input, Key, Mods, MouseButton, Signal, Synth};
-use nitfix_platform::{apps, ax::Observer, finder_events, log, synth};
+use nitfix_platform::{ax::Observer, apps, finder_events, log, synth};
 use std::{
     collections::{BTreeSet, HashMap},
-    sync::{
-        Arc, Mutex, MutexGuard, PoisonError,
-        mpsc::{self, Receiver, RecvTimeoutError, Sender},
-    },
+    sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc::{self, Receiver, RecvTimeoutError, Sender}},
     time::{Duration, Instant},
 };
 
@@ -84,9 +81,7 @@ impl Ctx {
             let (tx, rx) = mpsc::channel();
             tracker.generation += 1;
             let (ctx, own, generation) = (self.clone(), tx.clone(), tracker.generation);
-            std::thread::Builder::new()
-                .name("nitfix-finder-focus".into())
-                .spawn(move || ctx.follow(&rx, own, generation))?;
+            std::thread::Builder::new().name("nitfix-finder-focus".into()).spawn(move || ctx.follow(&rx, own, generation))?;
             tracker.worker = Some(tx);
         }
         Ok(())
@@ -104,9 +99,7 @@ impl Ctx {
     }
 
     pub fn on_signal(&self, signal: &Signal) {
-        if let Signal::AppLaunched { bundle, .. }
-        | Signal::AppActivated { bundle, .. }
-        | Signal::AppTerminated { bundle, .. } = signal
+        if let Signal::AppLaunched { bundle, .. } | Signal::AppActivated { bundle, .. } | Signal::AppTerminated { bundle, .. } = signal
             && bundle == FINDER
             && let Some(worker) = &lock(&self.tracker).worker
         {
@@ -175,13 +168,7 @@ impl Ctx {
             let _ = own.send(Message::Refresh);
         });
         let Ok(observer) = observer else { return };
-        let names = [
-            "AXFocusedUIElementChanged",
-            "AXFocusedWindowChanged",
-            "AXMainWindowChanged",
-            "AXMenuOpened",
-            "AXMenuClosed",
-        ];
+        let names = ["AXFocusedUIElementChanged", "AXFocusedWindowChanged", "AXMainWindowChanged", "AXMenuOpened", "AXMenuClosed"];
         if names.iter().all(|name| observer.add(None, name).is_ok()) {
             *watched = Some((pid, observer));
         }
@@ -253,34 +240,9 @@ pub fn tap(key: Key, mods: Mods) {
 
 fn us_key(letter: char) -> u16 {
     const KEYS: [(char, u16); 28] = [
-        ('a', 0),
-        ('b', 11),
-        ('c', 8),
-        ('d', 2),
-        ('e', 14),
-        ('f', 3),
-        ('g', 5),
-        ('h', 4),
-        ('i', 34),
-        ('j', 38),
-        ('k', 40),
-        ('l', 37),
-        ('m', 46),
-        ('n', 45),
-        ('o', 31),
-        ('p', 35),
-        ('q', 12),
-        ('r', 15),
-        ('s', 1),
-        ('t', 17),
-        ('u', 32),
-        ('v', 9),
-        ('w', 13),
-        ('x', 7),
-        ('y', 16),
-        ('z', 6),
-        ('[', 33),
-        (']', 30),
+        ('a', 0), ('b', 11), ('c', 8), ('d', 2), ('e', 14), ('f', 3), ('g', 5), ('h', 4), ('i', 34), ('j', 38), ('k', 40), ('l', 37),
+        ('m', 46), ('n', 45), ('o', 31), ('p', 35), ('q', 12), ('r', 15), ('s', 1), ('t', 17), ('u', 32), ('v', 9), ('w', 13), ('x', 7),
+        ('y', 16), ('z', 6), ('[', 33), (']', 30),
     ];
     KEYS.iter().find(|(known, _)| *known == letter).map_or(u16::MAX, |(_, key)| *key)
 }

@@ -12,6 +12,7 @@ mod create;
 mod destinations;
 mod disks;
 mod downloads;
+mod extensions;
 mod files;
 mod finder_ui;
 mod folders;
@@ -170,8 +171,7 @@ mod tests {
     #[test]
     fn every_row_of_these_groups_has_one_feature() {
         let owned = [Group::FinderMenu, Group::Services, Group::Files, Group::Sharing];
-        let mut wanted: Vec<_> =
-            CATALOG.iter().filter(|entry| owned.contains(&entry.group)).map(|entry| entry.slug).collect();
+        let mut wanted: Vec<_> = CATALOG.iter().filter(|entry| owned.contains(&entry.group)).map(|entry| entry.slug).collect();
         let mut built: Vec<_> = features().iter().map(|feature| feature.id().slug()).collect();
         wanted.sort();
         built.sort();

@@ -103,16 +103,9 @@ impl InputFilter for ButtonFilter {
                 // Like a real button, a release somewhere else cancels.
                 if let Some(target) = self.pressed.take()
                     && target.act != Act::Block
-                    && self
-                        .map
-                        .scene()
-                        .button_at(*at)
-                        .is_some_and(|(button, window)| (button, window.id) == (target.button, target.window))
+                    && self.map.scene().button_at(*at).is_some_and(|(button, window)| (button, window.id) == (target.button, target.window))
                 {
-                    (self.post)(
-                        "click",
-                        json!({"act": target.act, "pid": target.pid, "window": target.window, "at": at}),
-                    );
+                    (self.post)("click", json!({"act": target.act, "pid": target.pid, "window": target.window, "at": at}));
                 }
                 verdict
             }
@@ -123,11 +116,7 @@ impl InputFilter for ButtonFilter {
 
 impl ButtonFilter {
     fn verdict(&self) -> Verdict {
-        if self.pressed.as_ref().is_some_and(|target| target.act != Act::Poof) {
-            Verdict::Consume
-        } else {
-            Verdict::Pass
-        }
+        if self.pressed.as_ref().is_some_and(|target| target.act != Act::Poof) { Verdict::Consume } else { Verdict::Pass }
     }
 }
 
@@ -152,9 +141,7 @@ pub struct TrafficLight {
 }
 
 pub fn features() -> Vec<Box<dyn Feature>> {
-    let feature = |id, rule: Rule, list| {
-        Box::new(TrafficLight { id, rule, list, map: None, filled: Filled::default() }) as Box<dyn Feature>
-    };
+    let feature = |id, rule: Rule, list| Box::new(TrafficLight { id, rule, list, map: None, filled: Filled::default() }) as Box<dyn Feature>;
     vec![
         feature(FeatureId::GreenButtonFill, green_fills, None),
         feature(FeatureId::YellowButtonHide, yellow_hides, None),
@@ -273,10 +260,7 @@ enum Next {
 fn next_size(frame: Rect, area: Rect, known: Option<(Rect, Rect)>) -> Next {
     let near = |other: Rect| {
         let far = |a: f64, b: f64| (a - b).abs() > 2.0;
-        !(far(frame.x, other.x)
-            || far(frame.y, other.y)
-            || far(frame.width, other.width)
-            || far(frame.height, other.height))
+        !(far(frame.x, other.x) || far(frame.y, other.y) || far(frame.width, other.width) || far(frame.height, other.height))
     };
     match known {
         Some((before, reached)) if near(reached) => Next::Restore(before),
@@ -297,13 +281,7 @@ mod tests {
     const GREEN: (f64, f64) = (160.0, 110.0);
     const OPTION: Mods = Mods { option: true, command: false, shift: false, control: false, function: false };
 
-    fn click(
-        rule: Rule,
-        window: Window,
-        down: (f64, f64),
-        up: (f64, f64),
-        mods: Mods,
-    ) -> (Verdict, Verdict, Option<Act>) {
+    fn click(rule: Rule, window: Window, down: (f64, f64), up: (f64, f64), mods: Mods) -> (Verdict, Verdict, Option<Act>) {
         let (tx, rx) = mpsc::channel();
         let mut filter = ButtonFilter {
             map: WindowMap::fixed(Scene { layers: vec![Layer::Window(window)] }),
@@ -339,14 +317,8 @@ mod tests {
         let plain = Mods::default();
         assert_eq!(click(yellow_hides, sample::window(7, "chat", FRAME), RED, RED, plain), passed);
         assert_eq!(click(red_blocked, sample::window(7, "mail", FRAME), RED, RED, plain), passed);
-        assert_eq!(
-            click(red_hides, Window { siblings: 2, ..sample::window(7, "chat", FRAME) }, RED, RED, plain),
-            passed
-        );
-        assert_eq!(
-            click(green_fills, Window { fullscreen: true, ..sample::window(7, "chat", FRAME) }, GREEN, GREEN, plain),
-            passed
-        );
+        assert_eq!(click(red_hides, Window { siblings: 2, ..sample::window(7, "chat", FRAME) }, RED, RED, plain), passed);
+        assert_eq!(click(green_fills, Window { fullscreen: true, ..sample::window(7, "chat", FRAME) }, GREEN, GREEN, plain), passed);
         let command = Mods { command: true, ..plain };
         assert_eq!(click(green_fills, sample::window(7, "chat", FRAME), GREEN, GREEN, command), passed);
     }
@@ -354,10 +326,7 @@ mod tests {
     #[test]
     fn releasing_outside_the_button_cancels() {
         let window = sample::window(7, "chat", FRAME);
-        assert_eq!(
-            click(green_fills, window, GREEN, (300.0, 300.0), Mods::default()),
-            (Verdict::Consume, Verdict::Consume, None)
-        );
+        assert_eq!(click(green_fills, window, GREEN, (300.0, 300.0), Mods::default()), (Verdict::Consume, Verdict::Consume, None));
     }
 
     #[test]

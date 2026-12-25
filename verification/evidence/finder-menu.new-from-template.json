@@ -1,0 +1,28 @@
+{
+  "commit": "4d5ba7a5f8e0a9223e2d32d483fe2bf05d3d8bde",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.new-from-template with {'folder': '/Users/admin/Documents/verify/finder-menu.new-from-template-templates'}",
+    "right click empty area of finder-menu.new-from-template in Finder and click New From Template > Diary {date-fixed}",
+    "type day and Return, because the name is already being edited",
+    "list finder-menu.new-from-template: day.md",
+    "right click empty area of finder-menu.new-from-template in Finder and click New From Template > Kit > Copy Whole Folder",
+    "type My Kit and Return, because the name is already being edited",
+    "list finder-menu.new-from-template: My Kit, My Kit/part 2026-12-25.txt, day.md",
+    "right click empty area of finder-menu.new-from-template in Finder and click New From Template > Kit > part {date-fixed}",
+    "type one and Return, because the name is already being edited",
+    "right click empty area of finder-menu.new-from-template in Finder and click New From Template > Kit > part {date-fixed}",
+    "type opened and Return, because the name is already being edited",
+    "with Open the file after naming on, TextEdit shows opened.txt",
+    "right click day.md: no New From Template row",
+    "right click empty area of finder-menu.new-from-template: no New From Template row",
+    "turned finder-menu.new-from-template off first, so Finder's menu is back to normal"
+  ],
+  "observed": "the submenu nested Kit; names got 2026-12-25; the whole folder was copied; opening after naming showed the renamed file in TextEdit",
+  "artifacts": [
+    "verification/scripts/finder-menu/move-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

@@ -68,11 +68,7 @@ pub fn find_control(pid: i32, control: Control, titles: &[String]) -> ax::Result
             Control::Button => role == "AXButton",
             Control::Switch => matches!(role.as_str(), "AXCheckBox" | "AXSwitch"),
         };
-        if wanted
-            && labels(&element, control)
-                .iter()
-                .any(|label| titles.iter().any(|title| label.starts_with(title.as_str())))
-        {
+        if wanted && labels(&element, control).iter().any(|label| titles.iter().any(|title| label.starts_with(title.as_str()))) {
             return Ok(Some(element));
         }
         if let Ok(children) = element.elements("AXChildren") {
@@ -99,10 +95,6 @@ fn labels(element: &Element, control: Control) -> Vec<String> {
 pub fn has_sheet(pid: i32) -> bool {
     let windows = Element::app(pid).windows().unwrap_or_default();
     windows.iter().any(|window| {
-        window
-            .elements("AXChildren")
-            .unwrap_or_default()
-            .iter()
-            .any(|child| child.string("AXRole").is_ok_and(|role| role == "AXSheet"))
+        window.elements("AXChildren").unwrap_or_default().iter().any(|child| child.string("AXRole").is_ok_and(|role| role == "AXSheet"))
     })
 }

@@ -2,10 +2,7 @@
 
 use crate::util;
 use anyhow::{Result, bail};
-use nitfix_core::{
-    Feature, FeatureId, Host, Invocation, Output,
-    settings::{Control, OptionSpec},
-};
+use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, settings::{Control, OptionSpec}};
 use nitfix_platform::{apps, shortcuts_app};
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
@@ -45,17 +42,14 @@ impl Feature for RunShortcuts {
     /// show now, and `{"list": "all"}` every shortcut as of the last call, which also looks again.
     fn run(&mut self, invocation: &Invocation, host: &dyn Host) -> Result<Output> {
         let args = &invocation.args;
-        let front =
-            || args.get("front").and_then(Value::as_str).map(str::to_owned).or_else(|| Some(apps::frontmost()?.bundle));
+        let front = || args.get("front").and_then(Value::as_str).map(str::to_owned).or_else(|| Some(apps::frontmost()?.bundle));
         match args.get("list").and_then(Value::as_str) {
             Some("all") => {
                 self.refresh()?;
                 let names = self.installed.lock().map(|names| names.clone()).unwrap_or_default();
                 return Ok(util::say(json!(names).to_string()));
             }
-            Some("menu") => {
-                return Ok(util::say(json!(visible(&host.options(self.id()), front().as_deref())).to_string()));
-            }
+            Some("menu") => return Ok(util::say(json!(visible(&host.options(self.id()), front().as_deref())).to_string())),
             Some(_) => bail!("The list must be menu or all"),
             None => {}
         }
@@ -74,17 +68,9 @@ impl Feature for RunShortcuts {
     fn option_specs(&self) -> Vec<OptionSpec> {
         let shortcuts = Control::Text { default: String::new() };
         vec![
-            OptionSpec {
-                key: "shortcuts".into(),
-                label: "Favorite shortcuts, separated by commas".into(),
-                control: shortcuts,
-            },
+            OptionSpec { key: "shortcuts".into(), label: "Favorite shortcuts, separated by commas".into(), control: shortcuts },
             util::switch("submenu", "Show them in a submenu", false),
-            OptionSpec {
-                key: "apps".into(),
-                label: "Only while one of these apps is active".into(),
-                control: Control::AppList,
-            },
+            OptionSpec { key: "apps".into(), label: "Only while one of these apps is active".into(), control: Control::AppList },
         ]
     }
 }

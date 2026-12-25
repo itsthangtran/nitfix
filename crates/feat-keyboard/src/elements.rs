@@ -1,11 +1,7 @@
 //! Finds and presses parts of other apps' interfaces. Everything here can block for a moment.
 
 use anyhow::{Result, bail};
-use nitfix_platform::{
-    Rect, apps,
-    ax::{Element, Error},
-    windows::{self, Window},
-};
+use nitfix_platform::{Rect, apps, ax::{Element, Error}, windows::{self, Window}};
 use std::time::{Duration, Instant};
 
 pub const MENU_BAR_AGENT: &str = "com.apple.MenuBarAgent";
@@ -61,8 +57,7 @@ pub fn menu_bar_item(bundle: &str, identifiers: &[&str]) -> Result<(i32, Element
     let bar = app.element("AXExtrasMenuBar")?;
     let found = search(&bar, 3, &|element| {
         has(element, "AXRole", "AXMenuBarItem")
-            && (identifiers.is_empty()
-                || element.string("AXIdentifier").is_ok_and(|id| identifiers.contains(&id.as_str())))
+            && (identifiers.is_empty() || element.string("AXIdentifier").is_ok_and(|id| identifiers.contains(&id.as_str())))
     });
     match found {
         Some(item) => Ok((pid, item)),

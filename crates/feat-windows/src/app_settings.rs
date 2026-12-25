@@ -39,11 +39,7 @@ struct Workspace(PathBuf);
 impl Workspace {
     fn new() -> Result<Self> {
         static NEXT: AtomicU32 = AtomicU32::new(0);
-        let folder = std::env::temp_dir().join(format!(
-            "nitfix-settings-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
+        let folder = std::env::temp_dir().join(format!("nitfix-settings-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
         fs::create_dir(&folder)?;
         Ok(Self(folder))
     }
@@ -64,10 +60,7 @@ fn export(domain: &str, bundle: &str, name: &str, folder: &Path) -> Result<PathB
         bail!("{name} has no settings to export");
     }
     fs::write(&draft, settings)?;
-    tool(
-        "/usr/bin/plutil",
-        &[OsStr::new("-insert"), MARKER.as_ref(), "-string".as_ref(), bundle.as_ref(), draft.as_ref()],
-    )?;
+    tool("/usr/bin/plutil", &[OsStr::new("-insert"), MARKER.as_ref(), "-string".as_ref(), bundle.as_ref(), draft.as_ref()])?;
     save_new(&fs::read(&draft)?, name, folder)
 }
 
@@ -94,9 +87,7 @@ fn save_new(data: &[u8], name: &str, folder: &Path) -> Result<PathBuf> {
 
 fn app_name(bundle: &str) -> String {
     let path = apps::locate(bundle);
-    path.as_deref()
-        .and_then(Path::file_stem)
-        .map_or_else(|| bundle.to_owned(), |name| name.to_string_lossy().into_owned())
+    path.as_deref().and_then(Path::file_stem).map_or_else(|| bundle.to_owned(), |name| name.to_string_lossy().into_owned())
 }
 
 /// Installed apps that saved settings, sandboxed or not.
@@ -111,8 +102,7 @@ fn apps_with_settings() -> Vec<String> {
             }
         }
     };
-    let plain =
-        names(library.join("Preferences")).into_iter().filter_map(|name| Some(name.strip_suffix(".plist")?.to_owned()));
+    let plain = names(library.join("Preferences")).into_iter().filter_map(|name| Some(name.strip_suffix(".plist")?.to_owned()));
     let all: BTreeSet<String> = plain.chain(names(library.join("Containers"))).filter(|id| valid_id(id)).collect();
     all.into_iter().filter(|id| apps::locate(id).is_some()).collect()
 }
@@ -134,8 +124,7 @@ impl Choice {
             return Ok(if saved.is_empty() { Self::Ask } else { Self::These(saved) });
         };
         let named = wanted.as_array().map_or(std::slice::from_ref(wanted), Vec::as_slice);
-        let ids =
-            named.iter().map(|app| app_id(app).filter(|id| valid_id(id)).ok_or_else(|| anyhow!("{app} is not an app")));
+        let ids = named.iter().map(|app| app_id(app).filter(|id| valid_id(id)).ok_or_else(|| anyhow!("{app} is not an app")));
         let ids = ids.collect::<Result<Vec<_>>>()?;
         if ids.is_empty() { bail!("Choose at least one app") } else { Ok(Self::These(ids)) }
     }
@@ -167,18 +156,11 @@ impl Feature for Export {
         background(self.id(), move || {
             let result = export_choice(choice);
             if let Some(ticket) = ticket {
-                ticket.close(
-                    &result
-                        .as_ref()
-                        .map(|paths| Output { paths: paths.clone(), ..Output::default() })
-                        .map_err(|error| anyhow!("{error:#}")),
-                );
+                ticket.close(&result.as_ref().map(|paths| Output { paths: paths.clone(), ..Output::default() }).map_err(|error| anyhow!("{error:#}")));
                 return Ok(());
             }
             match result {
-                Ok(paths) => paths
-                    .first()
-                    .map_or(Ok(()), |path| tool("/usr/bin/open", &[OsStr::new("-R"), path.as_ref()]).map(drop)),
+                Ok(paths) => paths.first().map_or(Ok(()), |path| tool("/usr/bin/open", &[OsStr::new("-R"), path.as_ref()]).map(drop)),
                 Err(error) => overlay::tell("The settings were not exported", &format!("{error:#}")),
             }
         });
@@ -217,15 +199,9 @@ fn export_choice(choice: Choice) -> Result<Vec<PathBuf>> {
 fn ask_for_apps() -> Result<Choice> {
     let buttons = vec!["Choose Apps…".to_owned(), "Export All".to_owned(), "Cancel".to_owned()];
     let text = "Each app becomes one file in your Downloads folder. The files can contain private data that the apps saved in their settings.";
-    match overlay::ask(Question {
-        title: "Export the settings of which apps?".into(),
-        text: text.into(),
-        buttons,
-        icon: None,
-    })? {
+    match overlay::ask(Question { title: "Export the settings of which apps?".into(), text: text.into(), buttons, icon: None })? {
         0 => {
-            let chosen =
-                overlay::choose_files("Choose the apps to export.", "app", Some(Path::new("/Applications")), true)?;
+            let chosen = overlay::choose_files("Choose the apps to export.", "app", Some(Path::new("/Applications")), true)?;
             let ids: Vec<String> = chosen.iter().filter_map(|path| apps::bundle_id(path)).collect();
             Ok(if ids.is_empty() { Choice::Ask } else { Choice::These(ids) })
         }
@@ -266,12 +242,7 @@ impl Feature for Import {
         let confirm = invocation.args.get("confirm").and_then(Value::as_bool).unwrap_or(true);
         background(self.id(), move || {
             let files = if files.is_empty() {
-                overlay::choose_files(
-                    "Choose exported settings to import.",
-                    EXTENSION,
-                    Some(&paths::home().join("Downloads")),
-                    true,
-                )?
+                overlay::choose_files("Choose exported settings to import.", EXTENSION, Some(&paths::home().join("Downloads")), true)?
             } else {
                 files
             };
@@ -289,10 +260,7 @@ impl Feature for Import {
 
 /// The app a file belongs to.
 fn owner(file: &Path) -> Result<String> {
-    let marker = tool(
-        "/usr/bin/plutil",
-        &[OsStr::new("-extract"), MARKER.as_ref(), "raw".as_ref(), "-o".as_ref(), "-".as_ref(), file.as_ref()],
-    );
+    let marker = tool("/usr/bin/plutil", &[OsStr::new("-extract"), MARKER.as_ref(), "raw".as_ref(), "-o".as_ref(), "-".as_ref(), file.as_ref()]);
     let bundle = marker.map_err(|_| anyhow!("This file does not contain exported app settings."))?;
     if valid_id(&bundle) { Ok(bundle) } else { bail!("The file names no valid app.") }
 }
@@ -322,10 +290,7 @@ fn import(file: &Path, confirm: bool) -> Result<()> {
         let kept = Workspace::new()?;
         let copy = kept.0.join(format!("{name} before import.{EXTENSION}"));
         fs::copy(backup, &copy)?;
-        tool(
-            "/usr/bin/plutil",
-            &[OsStr::new("-insert"), MARKER.as_ref(), "-string".as_ref(), bundle.as_ref(), copy.as_ref()],
-        )?;
+        tool("/usr/bin/plutil", &[OsStr::new("-insert"), MARKER.as_ref(), "-string".as_ref(), bundle.as_ref(), copy.as_ref()])?;
         disk_image::trash(&copy).map(drop)
     });
     if running.is_some() {
@@ -380,10 +345,7 @@ mod tests {
         let file = export(&first_path, "com.example.App", "My/App", &folder.0)?;
         assert_eq!(file, folder.0.join("My-App.app-settings"));
         assert_eq!(owner(&file)?, "com.example.App");
-        assert_eq!(
-            export(&first_path, "com.example.App", "My/App", &folder.0)?,
-            folder.0.join("My-App 2.app-settings")
-        );
+        assert_eq!(export(&first_path, "com.example.App", "My/App", &folder.0)?, folder.0.join("My-App 2.app-settings"));
 
         let (second_path, second) = domain(&folder, "second")?;
         second.write("theme", Some(&json!("light")))?;
@@ -422,10 +384,7 @@ mod tests {
         let folder = Workspace::new()?;
         for (number, bundle) in ["NSGlobalDomain", "-g", "/tmp/x"].iter().enumerate() {
             let file = folder.0.join(format!("{number}.app-settings"));
-            fs::write(
-                &file,
-                format!("<plist version=\"1.0\"><dict><key>{MARKER}</key><string>{bundle}</string></dict></plist>"),
-            )?;
+            fs::write(&file, format!("<plist version=\"1.0\"><dict><key>{MARKER}</key><string>{bundle}</string></dict></plist>"))?;
             assert!(owner(&file).is_err(), "{bundle}");
         }
         Ok(())

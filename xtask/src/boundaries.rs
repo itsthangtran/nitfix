@@ -20,10 +20,17 @@ pub fn check(workspace: &Workspace) -> Result<()> {
     let mut taps = Vec::new();
     for package in &workspace.packages {
         problems.extend(forbidden_dependencies(package));
-        let folder = package.manifest_path.parent().context("manifest has no folder")?;
+        let folder = package
+            .manifest_path
+            .parent()
+            .context("manifest has no folder")?;
         visit(folder, &mut |path| {
             let code = code_only(&fs::read_to_string(path)?);
-            let shown = path.strip_prefix(&workspace.root).unwrap_or(path).display().to_string();
+            let shown = path
+                .strip_prefix(&workspace.root)
+                .unwrap_or(path)
+                .display()
+                .to_string();
             if package.name != PLATFORM && words(&code).any(|(_, word)| word == "unsafe") {
                 problems.push(format!("{shown} contains unsafe code"));
             }
@@ -32,7 +39,10 @@ pub fn check(workspace: &Workspace) -> Result<()> {
         })?;
     }
     if taps.len() > 1 {
-        problems.push(format!("more than one event tap is created: {}", taps.join(", ")));
+        problems.push(format!(
+            "more than one event tap is created: {}",
+            taps.join(", ")
+        ));
     }
     if !problems.is_empty() {
         bail!("{}", problems.join("\n"));
@@ -72,7 +82,9 @@ fn words(code: &str) -> impl Iterator<Item = (usize, &str)> {
     let mut rest = 0;
     std::iter::from_fn(move || {
         let start = rest + code[rest..].find(is_word)?;
-        rest = code[start..].find(|c| !is_word(c)).map_or(code.len(), |length| start + length);
+        rest = code[start..]
+            .find(|c| !is_word(c))
+            .map_or(code.len(), |length| start + length);
         Some((start, &code[start..rest]))
     })
 }
@@ -159,7 +171,11 @@ fn raw_string(text: &str) -> Option<usize> {
         return None;
     }
     let end = format!("\"{}", "#".repeat(hashes));
-    Some(text[body + 1..].find(&end).map_or(text.len(), |at| body + 1 + at + end.len()))
+    Some(
+        text[body + 1..]
+            .find(&end)
+            .map_or(text.len(), |at| body + 1 + at + end.len()),
+    )
 }
 
 /// Tells `'a'` from the lifetime `'a`.
@@ -186,7 +202,12 @@ mod tests {
             name: name.into(),
             version: String::new(),
             manifest_path: "Cargo.toml".into(),
-            dependencies: dependencies.iter().map(|name| Dependency { name: (*name).into() }).collect(),
+            dependencies: dependencies
+                .iter()
+                .map(|name| Dependency {
+                    name: (*name).into(),
+                })
+                .collect(),
         }
     }
 
@@ -203,7 +224,9 @@ mod tests {
     #[test]
     fn ignores_unsafe_outside_code() {
         assert!(!has_unsafe("// unsafe\n/* unsafe /* unsafe */ unsafe */"));
-        assert!(!has_unsafe("let a = \"unsafe\"; let b = r##\"x\"# unsafe\"##; let c = br\"unsafe\";"));
+        assert!(!has_unsafe(
+            "let a = \"unsafe\"; let b = r##\"x\"# unsafe\"##; let c = br\"unsafe\";"
+        ));
         assert!(!has_unsafe("#![forbid(unsafe_code)] let not_unsafe = 1;"));
     }
 
@@ -216,8 +239,17 @@ mod tests {
 
     #[test]
     fn only_the_platform_crate_may_use_apple_bindings() {
-        let apple = ["objc2-app-kit", "core-foundation", "libc", "nitfix-core", "serde"];
-        assert_eq!(forbidden_dependencies(&package("feat-files", &apple)).len(), 3);
+        let apple = [
+            "objc2-app-kit",
+            "core-foundation",
+            "libc",
+            "nitfix-core",
+            "serde",
+        ];
+        assert_eq!(
+            forbidden_dependencies(&package("feat-files", &apple)).len(),
+            3
+        );
         assert!(forbidden_dependencies(&package(PLATFORM, &apple)).is_empty());
     }
 }

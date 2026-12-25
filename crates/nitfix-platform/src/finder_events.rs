@@ -5,20 +5,15 @@
 use crate::{main_thread, process::ScriptError, synth};
 use anyhow::{Context, Result, anyhow};
 use block2::RcBlock;
-use objc2::{
-    MainThreadMarker,
-    rc::{Retained, autoreleasepool},
-    runtime::AnyObject,
-};
+use objc2::{MainThreadMarker, rc::{Retained, autoreleasepool}, runtime::AnyObject};
 use objc2_app_kit::{
-    NSApplication, NSBitmapImageFileType, NSBitmapImageRep, NSImageCompressionFactor, NSModalResponse,
-    NSModalResponseOK, NSOpenPanel,
+    NSApplication, NSBitmapImageFileType, NSBitmapImageRep, NSImageCompressionFactor, NSModalResponse, NSModalResponseOK, NSOpenPanel,
 };
 use objc2_core_foundation::{CFRetained, CFString, CGPoint};
 use objc2_core_graphics::{CGEvent, CGEventField, CGEventFlags, CGEventTapLocation, CGEventType, CGMouseButton};
 use objc2_foundation::{
-    NSAppleEventDescriptor as Descriptor, NSAppleEventSendOptions, NSData, NSDictionary, NSError, NSFileManager,
-    NSNumber, NSString, NSURL,
+    NSAppleEventDescriptor as Descriptor, NSAppleEventSendOptions, NSData, NSDictionary, NSError, NSFileManager, NSNumber,
+    NSString, NSURL,
 };
 use std::{
     collections::HashMap,
@@ -119,10 +114,8 @@ fn window_by_id(id: i32) -> Answer<Retained<Descriptor>> {
 fn every_window() -> Answer<Retained<Descriptor>> {
     // `kAEAll` as an absolute position.
     let bytes = code(b"all ").to_ne_bytes();
-    let all = unsafe {
-        Descriptor::descriptorWithDescriptorType_bytes_length(code(b"abso"), bytes.as_ptr().cast(), bytes.len())
-    }
-    .ok_or_else(|| failed("The Finder request could not be built"))?;
+    let all = unsafe { Descriptor::descriptorWithDescriptorType_bytes_length(code(b"abso"), bytes.as_ptr().cast(), bytes.len()) }
+        .ok_or_else(|| failed("The Finder request could not be built"))?;
     object(b"brow", b"indx", &all, &Descriptor::nullDescriptor())
 }
 
@@ -132,9 +125,7 @@ fn get(what: &Descriptor, kind: Option<&[u8; 4]>) -> Answer<Retained<Descriptor>
     if let Some(kind) = &kind {
         params.push((b"rtyp", kind));
     }
-    send(b"core", b"getd", &params)?
-        .paramDescriptorForKeyword(code(b"----"))
-        .ok_or_else(|| failed("Finder sent no answer"))
+    send(b"core", b"getd", &params)?.paramDescriptorForKeyword(code(b"----")).ok_or_else(|| failed("Finder sent no answer"))
 }
 
 fn set(what: &Descriptor, value: &Descriptor) -> Answer<()> {
@@ -261,9 +252,7 @@ pub fn option_double_click((x, y): (f64, f64)) {
     let back = synth::pointer();
     for clicks in 1..=2 {
         for kind in [CGEventType::LeftMouseDown, CGEventType::LeftMouseUp] {
-            let Some(event) = CGEvent::new_mouse_event(None, kind, CGPoint { x, y }, CGMouseButton::Left) else {
-                continue;
-            };
+            let Some(event) = CGEvent::new_mouse_event(None, kind, CGPoint { x, y }, CGMouseButton::Left) else { continue };
             CGEvent::set_integer_value_field(Some(&event), CGEventField::EventSourceUserData, synth::MAGIC);
             CGEvent::set_integer_value_field(Some(&event), CGEventField::MouseEventClickState, clicks);
             CGEvent::set_flags(Some(&event), CGEventFlags::MaskAlternate);
@@ -321,18 +310,8 @@ pub fn command_keys() -> Result<HashMap<char, u16>> {
             for key in 0..=50u16 {
                 let (mut dead, mut length, mut out) = (0u32, 0usize, [0u16; 4]);
                 // Key down, Command held, dead keys off.
-                let status = UCKeyTranslate(
-                    layout,
-                    key,
-                    0,
-                    1,
-                    u32::from(LMGetKbdType()),
-                    1,
-                    &mut dead,
-                    out.len(),
-                    &mut length,
-                    out.as_mut_ptr(),
-                );
+                let status =
+                    UCKeyTranslate(layout, key, 0, 1, u32::from(LMGetKbdType()), 1, &mut dead, out.len(), &mut length, out.as_mut_ptr());
                 if let (0, 1, Some(letter)) = (status, length, char::from_u32(u32::from(out[0]))) {
                     keys.entry(letter.to_ascii_lowercase()).or_insert(key);
                 }
@@ -345,8 +324,7 @@ pub fn command_keys() -> Result<HashMap<char, u16>> {
 
 /// Shows a small alert that waits for nobody.
 pub fn notice(title: &str, message: &str) {
-    let (title, message): (CFRetained<CFString>, CFRetained<CFString>) =
-        (CFString::from_str(title), CFString::from_str(message));
+    let (title, message): (CFRetained<CFString>, CFRetained<CFString>) = (CFString::from_str(title), CFString::from_str(message));
     unsafe {
         CFUserNotificationDisplayNotice(
             0.0,
@@ -390,8 +368,7 @@ pub fn pick_folder(message: &str, button: &str, done: impl FnOnce(Option<PathBuf
 /// Turns any image the system can read into PNG or JPEG bytes.
 pub fn encode_image(data: &[u8], jpeg: bool) -> Result<Vec<u8>> {
     autoreleasepool(|_| {
-        let image = NSBitmapImageRep::imageRepWithData(&NSData::with_bytes(data))
-            .ok_or_else(|| anyhow!("The image could not be read"))?;
+        let image = NSBitmapImageRep::imageRepWithData(&NSData::with_bytes(data)).ok_or_else(|| anyhow!("The image could not be read"))?;
         let quality = NSNumber::new_f64(0.9);
         let quality: &AnyObject = &quality;
         let properties = NSDictionary::from_slices(&[unsafe { NSImageCompressionFactor }], &[quality]);
@@ -412,18 +389,14 @@ fn text(path: &Path) -> Result<Retained<NSString>> {
 /// Copies a file or a whole folder with its tags, dates and links. Fails when `to` exists.
 pub fn copy_item(from: &Path, to: &Path) -> Result<()> {
     autoreleasepool(|_| {
-        NSFileManager::defaultManager()
-            .copyItemAtPath_toPath_error(&*text(from)?, &*text(to)?)
-            .map_err(|problem| cocoa(&problem))
+        NSFileManager::defaultManager().copyItemAtPath_toPath_error(&*text(from)?, &*text(to)?).map_err(|problem| cocoa(&problem))
     })
 }
 
 pub fn trash_item(path: &Path) -> Result<()> {
     autoreleasepool(|_| {
         let url = NSURL::from_file_path(path).ok_or_else(|| anyhow!("{} is not a valid path", path.display()))?;
-        NSFileManager::defaultManager()
-            .trashItemAtURL_resultingItemURL_error(&url, None)
-            .map_err(|problem| cocoa(&problem))
+        NSFileManager::defaultManager().trashItemAtURL_resultingItemURL_error(&url, None).map_err(|problem| cocoa(&problem))
     })
 }
 

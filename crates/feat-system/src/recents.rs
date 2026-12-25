@@ -10,8 +10,7 @@ const LISTS: [&str; 4] = ["RecentApplications", "RecentDocuments", "RecentServer
 fn is_list(name: &str) -> bool {
     let Some(rest) = name.strip_prefix("com.apple.LSSharedFileList.") else { return false };
     rest.split_once('.').is_some_and(|(list, kind)| {
-        LISTS.contains(&list)
-            && kind.strip_prefix("sfl").is_some_and(|version| version.chars().all(|c| c.is_ascii_digit()))
+        LISTS.contains(&list) && kind.strip_prefix("sfl").is_some_and(|version| version.chars().all(|c| c.is_ascii_digit()))
     })
 }
 
@@ -67,13 +66,8 @@ mod tests {
         fs::create_dir_all(folder.join("com.apple.LSSharedFileList.ApplicationRecentDocuments"))?;
         fs::create_dir_all(folder.join("com.apple.LSSharedFileList.RecentHosts.sfl4"))?;
         let write = |name: &str| fs::write(folder.join(name), "x");
-        let keep = [
-            "com.apple.LSSharedFileList.FavoriteItems.sfl4",
-            "com.apple.LSSharedFileList.RecentDocuments.backup",
-            "notes.txt",
-        ];
-        let lists =
-            ["com.apple.LSSharedFileList.RecentDocuments.sfl4", "com.apple.LSSharedFileList.RecentApplications.sfl"];
+        let keep = ["com.apple.LSSharedFileList.FavoriteItems.sfl4", "com.apple.LSSharedFileList.RecentDocuments.backup", "notes.txt"];
+        let lists = ["com.apple.LSSharedFileList.RecentDocuments.sfl4", "com.apple.LSSharedFileList.RecentApplications.sfl"];
         for name in keep.iter().chain(&lists) {
             write(name)?;
         }

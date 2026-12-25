@@ -3,18 +3,13 @@
 
 use crate::ctx::FINDER;
 use anyhow::{Context, Result, bail};
-use nitfix_platform::{
-    Rect, apps,
-    ax::{Element, Error},
-    windows,
-};
+use nitfix_platform::{Rect, apps, ax::{Element, Error}, windows};
 use std::{collections::HashSet, time::Duration};
 
 const FILE_VIEWS: [&str; 4] = ["ListView", "IconView", "ColumnView", "GalleryView"];
 const TEXT_ROLES: [&str; 4] = ["AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"];
 /// Panels that take the keyboard while Finder stays the active app.
-const LAUNCHERS: [&str; 7] =
-    ["Spotlight", "Siri", "Raycast", "Alfred", "LaunchBar", "UserNotificationCenter", "SecurityAgent"];
+const LAUNCHERS: [&str; 7] = ["Spotlight", "Siri", "Raycast", "Alfred", "LaunchBar", "UserNotificationCenter", "SecurityAgent"];
 
 /// What the keyboard acts on in Finder.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -78,9 +73,7 @@ fn classify(nodes: &[Node]) -> Focus {
     }
     match window {
         // Desktop icons live in a scroll area directly under the app.
-        None if first.role != "AXApplication" && nodes.last().is_some_and(|node| node.role == "AXApplication") => {
-            Focus::Desktop
-        }
+        None if first.role != "AXApplication" && nodes.last().is_some_and(|node| node.role == "AXApplication") => Focus::Desktop,
         None => Focus::Unknown,
         Some(window) if window.id != "FinderWindow" => Focus::Other,
         Some(_) if nodes.iter().any(|node| FILE_VIEWS.contains(&node.id.as_str())) => Focus::Files,
@@ -108,12 +101,9 @@ pub fn types_text(bundle: &str) -> Option<bool> {
 
 /// True while Spotlight or a similar panel floats above Finder and has the keyboard.
 pub fn launcher_open() -> bool {
-    windows::on_screen().iter().any(|window| {
-        window.layer > 0
-            && window.alpha > 0.0
-            && window.bounds.height > 30.0
-            && LAUNCHERS.contains(&window.owner.as_str())
-    })
+    windows::on_screen()
+        .iter()
+        .any(|window| window.layer > 0 && window.alpha > 0.0 && window.bounds.height > 30.0 && LAUNCHERS.contains(&window.owner.as_str()))
 }
 
 /// The search field replaces the search button in the toolbar while a search is open.
@@ -163,9 +153,7 @@ pub fn window_title() -> Option<String> {
 pub fn show_last_tab() -> bool {
     let window = finder().and_then(|app| app.focused_window().ok());
     let children = window.and_then(|window| window.elements("AXChildren").ok()).unwrap_or_default();
-    let Some(bar) = children.iter().find(|child| child.string("AXRole").is_ok_and(|role| role == "AXTabGroup")) else {
-        return false;
-    };
+    let Some(bar) = children.iter().find(|child| child.string("AXRole").is_ok_and(|role| role == "AXTabGroup")) else { return false };
     let tabs = bar.elements("AXChildren").unwrap_or_default();
     let last = tabs.iter().rfind(|tab| tab.string("AXSubrole").is_ok_and(|kind| kind == "AXTabButton"));
     last.is_some_and(|tab| tab.perform("AXPress").is_ok())
@@ -313,8 +301,7 @@ pub fn switcher_on_finder() -> bool {
     let picked = || {
         let dock = Element::app(apps::find("com.apple.dock").first()?.pid);
         let lists = dock.elements("AXChildren").ok()?;
-        let list =
-            lists.iter().find(|list| list.string("AXSubrole").is_ok_and(|kind| kind == "AXProcessSwitcherList"))?;
+        let list = lists.iter().find(|list| list.string("AXSubrole").is_ok_and(|kind| kind == "AXProcessSwitcherList"))?;
         let name = list.elements("AXSelectedChildren").ok()?.first()?.string("AXTitle").ok()?;
         Some(name == apps::find(FINDER).first()?.name)
     };
@@ -343,9 +330,7 @@ mod tests {
     use super::*;
 
     fn nodes(list: &[(&str, &str, &str)]) -> Vec<Node> {
-        list.iter()
-            .map(|(role, subrole, id)| Node { role: (*role).into(), subrole: (*subrole).into(), id: (*id).into() })
-            .collect()
+        list.iter().map(|(role, subrole, id)| Node { role: (*role).into(), subrole: (*subrole).into(), id: (*id).into() }).collect()
     }
 
     const WINDOW: (&str, &str, &str) = ("AXWindow", "AXStandardWindow", "FinderWindow");
@@ -353,10 +338,7 @@ mod tests {
     #[test]
     fn focus_follows_the_trees_finder_reports() {
         let cases = [
-            (
-                nodes(&[("AXList", "", ""), ("AXScrollArea", "", ""), ("AXBrowser", "", "ColumnView"), WINDOW]),
-                Focus::Files,
-            ),
+            (nodes(&[("AXList", "", ""), ("AXScrollArea", "", ""), ("AXBrowser", "", "ColumnView"), WINDOW]), Focus::Files),
             (nodes(&[("AXOutline", "", "ListView"), ("AXScrollArea", "", "_NS:188"), WINDOW]), Focus::Files),
             (nodes(&[("AXOutline", "", "_NS:8"), ("AXScrollArea", "", ""), WINDOW]), Focus::Sidebar),
             // The rename field hangs directly under the app.

@@ -14,13 +14,7 @@ use nitfix_core::{
 };
 use nitfix_platform::{apps, finder_events as events, log};
 use serde_json::Value;
-use std::{
-    fs,
-    os::unix::fs::MetadataExt,
-    path::{Path, PathBuf},
-    sync::Arc,
-    time::Duration,
-};
+use std::{fs, os::unix::fs::MetadataExt, path::{Path, PathBuf}, sync::Arc, time::Duration};
 
 const PLACES: &[Focus] = &[Focus::Files, Focus::Desktop];
 const DEFAULT_MODS: Mods = Mods { option: true, ..PLAIN };
@@ -54,11 +48,7 @@ fn shortcut(options: &Value) -> (On, Mods) {
 
 /// The file's current path, found by its identity because the name just changed.
 fn find_renamed(folder: &Path, inode: u64) -> Option<PathBuf> {
-    fs::read_dir(folder)
-        .ok()?
-        .flatten()
-        .find(|entry| entry.metadata().is_ok_and(|data| data.ino() == inode))
-        .map(|entry| entry.path())
+    fs::read_dir(folder).ok()?.flatten().find(|entry| entry.metadata().is_ok_and(|data| data.ino() == inode)).map(|entry| entry.path())
 }
 
 fn open_after_naming(path: &Path, app: Option<&str>) -> Result<()> {
@@ -76,9 +66,7 @@ fn open_after_naming(path: &Path, app: Option<&str>) -> Result<()> {
 }
 
 fn make(options: Options) -> Result<()> {
-    let made = events::insertion_folder()
-        .map_err(anyhow::Error::from)
-        .and_then(|folder| create::new_file(&folder, "untitled", &options.extension, b""));
+    let made = events::insertion_folder().map_err(anyhow::Error::from).and_then(|folder| create::new_file(&folder, "untitled", &options.extension, b""));
     let path = match made {
         Ok(path) => path,
         Err(problem) => {

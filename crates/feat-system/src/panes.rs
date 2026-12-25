@@ -4,18 +4,11 @@ use crate::support::{background, failure};
 use anyhow::{Result, anyhow};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, Permission, Signal};
 use nitfix_platform::{
-    apps,
-    ax::Element,
-    defaults::Domain,
-    permissions, process,
+    apps, ax::Element, defaults::Domain, permissions, process,
     system_panes::{Control, find_control, has_sheet},
 };
 use serde_json::Value;
-use std::{
-    collections::BTreeSet,
-    thread::sleep,
-    time::{Duration, Instant},
-};
+use std::{collections::BTreeSet, thread::sleep, time::{Duration, Instant}};
 
 pub const SETTINGS: &str = "com.apple.systempreferences";
 const PATIENCE: Duration = Duration::from_secs(8);

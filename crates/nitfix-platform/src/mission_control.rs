@@ -39,14 +39,9 @@ pub struct Space {
 pub enum Overview {
     #[default]
     Closed,
-    MissionControl {
-        windows: Vec<Window>,
-        spaces: Vec<Space>,
-    },
+    MissionControl { windows: Vec<Window>, spaces: Vec<Space> },
     /// The windows of one app.
-    AppExpose {
-        windows: Vec<Window>,
-    },
+    AppExpose { windows: Vec<Window> },
 }
 
 pub(crate) type Raw = CFRetained<AXUIElement>;
@@ -125,9 +120,7 @@ fn space_buttons(display: &AXUIElement) -> Vec<Raw> {
     children(display)
         .iter()
         .find(|child| text(child, "AXIdentifier").as_deref() == Some("mc.spaces"))
-        .and_then(|bar| {
-            children(bar).into_iter().find(|child| text(child, "AXIdentifier").as_deref() == Some("mc.spaces.list"))
-        })
+        .and_then(|bar| children(bar).into_iter().find(|child| text(child, "AXIdentifier").as_deref() == Some("mc.spaces.list")))
         .map(|list| children(&list))
         .unwrap_or_default()
 }
@@ -192,8 +185,7 @@ pub fn remove(space: &Space) -> Result<()> {
 
 /// Moves all windows aside, or back when they already are.
 pub fn toggle_desktop() -> Result<()> {
-    let send: unsafe extern "C" fn(*const CFString, i32) -> i32 =
-        unsafe { spaces::function(None, c"CoreDockSendNotification")? };
+    let send: unsafe extern "C" fn(*const CFString, i32) -> i32 = unsafe { spaces::function(None, c"CoreDockSendNotification")? };
     match unsafe { send(&*CFString::from_static_str("com.apple.showdesktop.awake"), 0) } {
         0 => Ok(()),
         code => bail!("The desktop could not be shown ({code})"),
@@ -234,10 +226,8 @@ impl Drop for Watch {
 }
 
 unsafe extern "C" fn on_event(_event: u32, _data: *mut c_void, _length: usize, _context: *mut c_void) {
-    let listeners: Vec<Listener> = LISTENERS
-        .lock()
-        .map(|listeners| listeners.iter().map(|(_, listener)| listener.clone()).collect())
-        .unwrap_or_default();
+    let listeners: Vec<Listener> =
+        LISTENERS.lock().map(|listeners| listeners.iter().map(|(_, listener)| listener.clone()).collect()).unwrap_or_default();
     listeners.iter().for_each(|listener| listener());
 }
 

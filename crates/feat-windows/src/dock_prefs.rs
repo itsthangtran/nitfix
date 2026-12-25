@@ -10,11 +10,7 @@ use nitfix_platform::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{
-    fs,
-    path::{Path, PathBuf},
-    sync::Mutex,
-};
+use std::{fs, path::{Path, PathBuf}, sync::Mutex};
 
 const AUTOHIDE: &str = "autohide";
 const DELAY: &str = "autohide-delay";
@@ -202,8 +198,7 @@ mod tests {
 
     impl Sandbox {
         fn new(name: &str) -> Result<Self> {
-            let dir =
-                std::env::temp_dir().canonicalize()?.join(format!("nitfix-dock-prefs-{name}-{}", std::process::id()));
+            let dir = std::env::temp_dir().canonicalize()?.join(format!("nitfix-dock-prefs-{name}-{}", std::process::id()));
             fs::create_dir_all(&dir)?;
             Ok(Self { domain: Domain::app(dir.join("dock").to_string_lossy()), dir })
         }

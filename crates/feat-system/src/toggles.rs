@@ -33,12 +33,7 @@ pub fn features() -> Vec<Box<dyn Feature>> {
         toggle(FeatureId::DarkModeToggle, appearance::dark_mode, appearance::set_dark_mode, false),
         toggle(FeatureId::NightShiftToggle, night_shift::night_shift, night_shift::set_night_shift, true),
         toggle(FeatureId::TrueToneToggle, night_shift::true_tone, night_shift::set_true_tone, true),
-        toggle(
-            FeatureId::GrayscaleToggle,
-            accessibility_display::grayscale,
-            accessibility_display::set_grayscale,
-            false,
-        ),
+        toggle(FeatureId::GrayscaleToggle, accessibility_display::grayscale, accessibility_display::set_grayscale, false),
         toggle(FeatureId::MenuBarAutohideToggle, appearance::menu_bar_hides, appearance::set_menu_bar_hides, false),
         toggle(FeatureId::FunctionKeysToggle, function_keys::standard, function_keys::set_standard, false),
     ]

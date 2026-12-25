@@ -20,14 +20,7 @@ unsafe extern "C" {
     static __dso_handle: u8;
     fn os_log_create(subsystem: *const c_char, category: *const c_char) -> *mut c_void;
     fn os_log_type_enabled(log: *mut c_void, level: u8) -> bool;
-    fn _os_log_impl(
-        dso: *const c_void,
-        log: *mut c_void,
-        level: u8,
-        format: *const c_char,
-        buffer: *const u8,
-        size: u32,
-    );
+    fn _os_log_impl(dso: *const c_void, log: *mut c_void, level: u8, format: *const c_char, buffer: *const u8, size: u32);
 }
 
 // os_log only resolves format strings that live in this section.
@@ -61,13 +54,6 @@ fn write(level: Level, message: &dyn Display) {
     buffer[..4].copy_from_slice(&[0x02, 1, 0x22, 8]);
     buffer[4..].copy_from_slice(&(text.as_ptr() as usize).to_ne_bytes());
     unsafe {
-        _os_log_impl(
-            (&raw const __dso_handle).cast(),
-            log,
-            level as u8,
-            FORMAT.as_ptr().cast(),
-            buffer.as_ptr(),
-            buffer.len() as u32,
-        );
+        _os_log_impl((&raw const __dso_handle).cast(), log, level as u8, FORMAT.as_ptr().cast(), buffer.as_ptr(), buffer.len() as u32);
     }
 }

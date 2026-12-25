@@ -1,10 +1,7 @@
 //! `settings.json`, saved atomically. Anything unreadable is copied aside before it is replaced.
 
 use anyhow::{Context, Result};
-use nitfix_core::{
-    FeatureId,
-    settings::{Entry, Settings},
-};
+use nitfix_core::{FeatureId, settings::{Entry, Settings}};
 use nitfix_platform::log;
 use serde::Deserialize;
 use serde_json::{Map, Value};

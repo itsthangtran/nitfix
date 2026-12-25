@@ -20,8 +20,7 @@ pub const ROOT: Spec = Spec::new(|task| {
 .menu(|look| look.entry_if(look.place().and_then(Repository::find).is_some(), "arrow.up.to.line"));
 pub const GITHUB: Spec = Spec::new(github_run).menu(|look| {
     let single = look.container.is_some() || look.paths.len() == 1;
-    let github = single
-        && start(look).and_then(|path| Repository::find(&path)).and_then(|repository| repository.github()).is_some();
+    let github = single && start(look).and_then(|path| Repository::find(&path)).and_then(|repository| repository.github()).is_some();
     look.entry_if(github, "arrow.up.right.square")
 });
 
@@ -56,8 +55,7 @@ impl Repository {
             if !private.join("HEAD").is_file() {
                 continue;
             }
-            let common = fs::read_to_string(private.join("commondir"))
-                .map_or_else(|_| private.clone(), |text| private.join(text.trim()));
+            let common = fs::read_to_string(private.join("commondir")).map_or_else(|_| private.clone(), |text| private.join(text.trim()));
             return Some(Self { root: root.to_owned(), private, common });
         }
         None
@@ -73,9 +71,7 @@ impl Repository {
             }
         }
         let packed = fs::read_to_string(self.common.join("packed-refs")).unwrap_or_default();
-        let commit = packed.lines().find_map(|line| {
-            line.split_once(' ').filter(|(_, name)| *name == branch).map(|(commit, _)| commit.to_owned())
-        });
+        let commit = packed.lines().find_map(|line| line.split_once(' ').filter(|(_, name)| *name == branch).map(|(commit, _)| commit.to_owned()));
         commit.context("The repository has no commit yet")
     }
 
@@ -131,9 +127,7 @@ fn page(item: &Path) -> Result<String> {
     let name = repository.github().context("The repository has no origin or upstream remote on GitHub")?;
     let inside = item.strip_prefix(&repository.root)?;
     let kind = if folder { "tree" } else { "blob" };
-    Ok(format!("https://github.com/{name}/{kind}/{}/{}", repository.head()?, encode(inside))
-        .trim_end_matches('/')
-        .to_owned())
+    Ok(format!("https://github.com/{name}/{kind}/{}/{}", repository.head()?, encode(inside)).trim_end_matches('/').to_owned())
 }
 
 fn github_run(task: &Task) -> Result<Output> {
@@ -163,12 +157,7 @@ mod tests {
         ] {
             assert_eq!(github_name(url).as_deref(), Some("owner/repo"), "{url}");
         }
-        for url in [
-            "https://gitlab.com/owner/repo",
-            "git@github.com.evil.example:owner/repo",
-            "/local/repo",
-            "https://github.com/owner",
-        ] {
+        for url in ["https://gitlab.com/owner/repo", "git@github.com.evil.example:owner/repo", "/local/repo", "https://github.com/owner"] {
             assert_eq!(github_name(url), None, "{url}");
         }
     }

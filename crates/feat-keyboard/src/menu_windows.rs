@@ -1,9 +1,6 @@
 //! Opens and closes the windows of the Passwords, Weather and Now Playing menu bar items.
 
-use crate::{
-    elements::{self, MENU_BAR_AGENT},
-    util::{self, Request},
-};
+use crate::{elements::{self, MENU_BAR_AGENT}, util::{self, Request}};
 use anyhow::{Result, bail};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output};
 
@@ -28,15 +25,11 @@ impl Feature for MenuWindow {
 
     fn run(&mut self, invocation: &Invocation, _: &dyn Host) -> Result<Output> {
         let (bundle, identifiers, missing): (_, &[&str], _) = match self {
-            Self::Passwords => (
-                "com.apple.Passwords.MenuBarExtra",
-                &[],
-                "Turn on “Show Passwords in Menu Bar” in the settings of the Passwords app first",
-            ),
-            Self::Weather => ("com.apple.weather.menu", &[], "Turn on Weather in System Settings > Menu Bar first"),
-            Self::NowPlaying => {
-                (MENU_BAR_AGENT, &NOW_PLAYING, "Now Playing is not in the menu bar. It appears while something plays")
+            Self::Passwords => {
+                ("com.apple.Passwords.MenuBarExtra", &[], "Turn on “Show Passwords in Menu Bar” in the settings of the Passwords app first")
             }
+            Self::Weather => ("com.apple.weather.menu", &[], "Turn on Weather in System Settings > Menu Bar first"),
+            Self::NowPlaying => (MENU_BAR_AGENT, &NOW_PLAYING, "Now Playing is not in the menu bar. It appears while something plays"),
         };
         let Ok((pid, item)) = elements::menu_bar_item(bundle, identifiers) else { bail!(missing) };
         let open = elements::has_popover(pid, &item)?;

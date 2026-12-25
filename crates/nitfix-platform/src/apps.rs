@@ -9,11 +9,7 @@ use objc2_app_kit::{
     NSWorkspaceOpenConfiguration,
 };
 use objc2_foundation::{NSArray, NSBundle, NSError, NSString, NSURL};
-use std::{
-    path::{Path, PathBuf},
-    sync::mpsc,
-    time::Duration,
-};
+use std::{path::{Path, PathBuf}, sync::mpsc, time::Duration};
 
 const OPEN_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -60,8 +56,7 @@ pub fn find(bundle: &str) -> Vec<App> {
 }
 
 fn by_pid(pid: i32) -> Result<Retained<NSRunningApplication>> {
-    NSRunningApplication::runningApplicationWithProcessIdentifier(pid)
-        .ok_or_else(|| anyhow!("The app is no longer running"))
+    NSRunningApplication::runningApplicationWithProcessIdentifier(pid).ok_or_else(|| anyhow!("The app is no longer running"))
 }
 
 fn accepted(done: bool, action: &str) -> Result<()> {
@@ -132,21 +127,13 @@ pub fn launch(bundle: &str, activate: bool) -> Result<()> {
     let done = RcBlock::new(move |_: *mut NSRunningApplication, error: *mut NSError| {
         let _ = tx.send(message(error));
     });
-    NSWorkspace::sharedWorkspace().openApplicationAtURL_configuration_completionHandler(
-        &app,
-        &configuration,
-        Some(&done),
-    );
+    NSWorkspace::sharedWorkspace().openApplicationAtURL_configuration_completionHandler(&app, &configuration, Some(&done));
     settled(&rx)
 }
 
 /// Opens a web link, a deep link, or a settings pane in its default app.
 pub fn open_url(target: &str) -> Result<()> {
-    if NSWorkspace::sharedWorkspace().openURL(&*url(target)?) {
-        Ok(())
-    } else {
-        Err(anyhow!("No app can open {target}"))
-    }
+    if NSWorkspace::sharedWorkspace().openURL(&*url(target)?) { Ok(()) } else { Err(anyhow!("No app can open {target}")) }
 }
 
 pub fn open_url_with(target: &str, bundle: &str) -> Result<()> {
@@ -197,11 +184,7 @@ pub fn default_for_file(path: &Path) -> Option<String> {
 /// Every installed app able to open the file, best match first.
 pub fn handlers_for_file(path: &Path) -> Vec<PathBuf> {
     let Ok(url) = file_url(path) else { return Vec::new() };
-    NSWorkspace::sharedWorkspace()
-        .URLsForApplicationsToOpenURL(&url)
-        .iter()
-        .filter_map(|app| app.to_file_path())
-        .collect()
+    NSWorkspace::sharedWorkspace().URLsForApplicationsToOpenURL(&url).iter().filter_map(|app| app.to_file_path()).collect()
 }
 
 /// The system may ask the user to confirm a new browser or mail app.

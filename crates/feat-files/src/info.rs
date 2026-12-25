@@ -33,13 +33,12 @@ pub const SIZE: Spec = Spec::new(size_run).menu(size_menu);
 
 pub const CREATED: Spec =
     Spec::new(|task| copy_date(task, created)).menu(|look| date_row(look, "Created", "calendar.badge.plus", created));
-pub const MODIFIED: Spec = Spec::new(|task| copy_date(task, modified))
-    .menu(|look| date_row(look, "Modified", "calendar.badge.clock", modified));
-pub const ADDED: Spec = Spec::new(|task| copy_date(task, file_meta::date_added))
-    .menu(|look| date_row(look, "Added", "calendar", file_meta::date_added));
+pub const MODIFIED: Spec =
+    Spec::new(|task| copy_date(task, modified)).menu(|look| date_row(look, "Modified", "calendar.badge.clock", modified));
+pub const ADDED: Spec =
+    Spec::new(|task| copy_date(task, file_meta::date_added)).menu(|look| date_row(look, "Added", "calendar", file_meta::date_added));
 
-pub const BUNDLE_ID: Spec =
-    Spec::new(|task| copy(app_id(only(task)?)?)).menu(|look| app_row(look, "Bundle ID", |bundle| bundle.id));
+pub const BUNDLE_ID: Spec = Spec::new(|task| copy(app_id(only(task)?)?)).menu(|look| app_row(look, "Bundle ID", |bundle| bundle.id));
 pub const VERSION: Spec = Spec::new(|task| {
     let bundle = file_meta::bundle(only(task)?).context("This is not an app")?;
     copy(bundle.version.context("The app does not tell its version")?)
@@ -67,12 +66,7 @@ fn dimensions(path: &Path) -> Option<(i64, i64)> {
         return vision::image_size(path);
     }
     // Spotlight knows formats without a readable header, once it has indexed the file.
-    video::size(path).or_else(|| {
-        Some((
-            file_meta::spotlight_number(path, "kMDItemPixelWidth")?,
-            file_meta::spotlight_number(path, "kMDItemPixelHeight")?,
-        ))
-    })
+    video::size(path).or_else(|| Some((file_meta::spotlight_number(path, "kMDItemPixelWidth")?, file_meta::spotlight_number(path, "kMDItemPixelHeight")?)))
 }
 
 fn size_text((width, height): (i64, i64)) -> String {
@@ -137,9 +131,7 @@ fn size_menu(look: &Look) -> Vec<MenuEntry> {
         return Vec::new();
     }
     let paths: Vec<_> = look.paths.to_vec();
-    let quick = jobs::within(Duration::from_millis(30), move || {
-        total(&paths, Some(Instant::now() + Duration::from_millis(25)))
-    });
+    let quick = jobs::within(Duration::from_millis(30), move || total(&paths, Some(Instant::now() + Duration::from_millis(25))));
     let title = match quick.flatten() {
         Some(size) => format!("Size: {}", bytes_text(size)),
         None => "Calculate Size".to_owned(),

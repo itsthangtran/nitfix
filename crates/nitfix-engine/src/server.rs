@@ -11,10 +11,7 @@ use nitfix_platform::log;
 use std::{
     fs,
     io::{BufRead, BufReader, Read, Write},
-    os::unix::{
-        fs::PermissionsExt,
-        net::{UnixListener, UnixStream},
-    },
+    os::unix::{fs::PermissionsExt, net::{UnixListener, UnixStream}},
     path::{Path, PathBuf},
     sync::{
         Arc,
@@ -167,8 +164,7 @@ fn respond(request: Request, commands: &Sender<Command>) -> Response {
             if commands.send(Command::Request(request, reply)).is_err() {
                 return quitting();
             }
-            rx.recv_timeout(RUN_TIMEOUT)
-                .unwrap_or_else(|_| Response::Error { message: "Nitfix took too long to answer".into() })
+            rx.recv_timeout(RUN_TIMEOUT).unwrap_or_else(|_| Response::Error { message: "Nitfix took too long to answer".into() })
         }
     }
 }

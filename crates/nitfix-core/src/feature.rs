@@ -7,49 +7,23 @@ use std::{path::PathBuf, time::Duration};
 /// Facts about the Mac that features react to. Delivered on the engine thread.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Signal {
-    AppLaunched {
-        bundle: String,
-        pid: i32,
-    },
-    AppActivated {
-        bundle: String,
-        pid: i32,
-    },
-    AppDeactivated {
-        bundle: String,
-        pid: i32,
-    },
-    AppHidden {
-        bundle: String,
-        pid: i32,
-    },
-    AppTerminated {
-        bundle: String,
-        pid: i32,
-    },
-    VolumeMounted {
-        path: PathBuf,
-    },
+    AppLaunched { bundle: String, pid: i32 },
+    AppActivated { bundle: String, pid: i32 },
+    AppDeactivated { bundle: String, pid: i32 },
+    AppHidden { bundle: String, pid: i32 },
+    AppTerminated { bundle: String, pid: i32 },
+    VolumeMounted { path: PathBuf },
     WillSleep,
     DidWake,
     ScreenLocked,
     ScreenUnlocked,
-    PasteboardChanged {
-        count: i64,
-    },
+    PasteboardChanged { count: i64 },
     /// A path changed under a directory passed to `Host::watch`.
-    PathChanged {
-        path: PathBuf,
-    },
+    PathChanged { path: PathBuf },
     /// A `Host::wake_after` timer fired.
-    Timer {
-        token: u64,
-    },
+    Timer { token: u64 },
     /// Posted by this feature's own input filter.
-    Custom {
-        name: &'static str,
-        data: Value,
-    },
+    Custom { name: &'static str, data: Value },
 }
 
 /// A request to run a feature once.

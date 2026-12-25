@@ -7,7 +7,10 @@ use nitfix_core::{
     ipc::{Request, Response},
 };
 use serde_json::Value;
-use std::{fmt::Write as _, path::Path};
+use std::{
+    fmt::Write as _,
+    path::Path,
+};
 
 pub const USAGE: &str = "\
 Usage: nitfixctl <command>
@@ -46,14 +49,17 @@ pub fn parse(args: &[String], cwd: &Path) -> Result<Command> {
         ("enable", [slug]) => Request::Enable { id: feature(slug)?, on: true },
         ("disable", [slug]) => Request::Enable { id: feature(slug)?, on: false },
         ("set", [slug, options]) => Request::SetOptions { id: feature(slug)?, options: value("options", options)? },
-        ("hotkey", [slug, key]) => {
-            Request::SetHotkey { id: feature(slug)?, hotkey: (key != "none").then(|| hotkey::parse(key)).transpose()? }
-        }
+        ("hotkey", [slug, key]) => Request::SetHotkey {
+            id: feature(slug)?,
+            hotkey: (key != "none").then(|| hotkey::parse(key)).transpose()?,
+        },
         ("run", [slug, rest @ ..]) => Request::Run { id: feature(slug)?, invocation: invocation(rest, cwd)? },
         ("finder-menu", rest) => Request::FinderMenu { invocation: invocation(rest, cwd)? },
-        ("pick", [slug, arg, rest @ ..]) => {
-            Request::FinderPick { id: feature(slug)?, arg: value("argument", arg)?, invocation: invocation(rest, cwd)? }
-        }
+        ("pick", [slug, arg, rest @ ..]) => Request::FinderPick {
+            id: feature(slug)?,
+            arg: value("argument", arg)?,
+            invocation: invocation(rest, cwd)?,
+        },
         ("permissions", []) => Request::Permissions,
         _ => bail!("{USAGE}"),
     };
@@ -153,20 +159,7 @@ mod tests {
     #[test]
     fn run_collects_paths_and_options_in_any_order() {
         let slug = CATALOG[0].slug;
-        let got = request(&[
-            "run",
-            slug,
-            "a.txt",
-            "--text",
-            "hi",
-            "--args",
-            "{\"n\":1}",
-            "/abs",
-            "--container",
-            "dir",
-            "--",
-            "-odd",
-        ]);
+        let got = request(&["run", slug, "a.txt", "--text", "hi", "--args", "{\"n\":1}", "/abs", "--container", "dir", "--", "-odd"]);
         assert_eq!(
             got.unwrap(),
             json!({"op": "run", "id": slug, "invocation": {

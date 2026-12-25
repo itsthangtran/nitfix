@@ -78,11 +78,7 @@ impl Feature for ShortcutSounds {
             .flat_map(|slot| {
                 let sound = Control::Choice { default: "Tink".into(), choices: choices.clone() };
                 [
-                    OptionSpec {
-                        key: format!("shortcut-{slot}"),
-                        label: format!("Shortcut {slot}"),
-                        control: Control::Hotkey,
-                    },
+                    OptionSpec { key: format!("shortcut-{slot}"), label: format!("Shortcut {slot}"), control: Control::Hotkey },
                     OptionSpec { key: format!("sound-{slot}"), label: format!("Sound {slot}"), control: sound },
                 ]
             })
@@ -182,11 +178,7 @@ mod tests {
             "sound-4": "Glass",
         }));
         assert_eq!(rules.len(), 2);
-        let press = |key, shift, repeat| KeyEvent {
-            key: Key(key),
-            mods: Mods { command: true, shift, ..Mods::default() },
-            repeat,
-        };
+        let press = |key, shift, repeat| KeyEvent { key: Key(key), mods: Mods { command: true, shift, ..Mods::default() }, repeat };
         assert_eq!(sound_for(&rules, &press(1, false, false)), Some("Ping"));
         assert_eq!(sound_for(&rules, &press(1, false, true)), None);
         assert_eq!(sound_for(&rules, &press(1, true, false)), None);
@@ -196,11 +188,7 @@ mod tests {
     #[test]
     fn only_the_app_switcher_is_swallowed() {
         let mut filter = NoSwitcher::default();
-        let tab = |command, control, shift| KeyEvent {
-            key: TAB,
-            mods: Mods { command, control, shift, ..Mods::default() },
-            repeat: false,
-        };
+        let tab = |command, control, shift| KeyEvent { key: TAB, mods: Mods { command, control, shift, ..Mods::default() }, repeat: false };
         assert_eq!(filter.on_input(&Input::KeyDown(tab(false, false, false)), None), Verdict::Pass);
         assert_eq!(filter.on_input(&Input::KeyUp(tab(false, false, false)), None), Verdict::Pass);
         assert_eq!(filter.on_input(&Input::KeyDown(tab(false, true, false)), None), Verdict::Pass);

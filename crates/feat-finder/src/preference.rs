@@ -1,15 +1,9 @@
 //! Features that hold one Finder preference at a value while they are on.
 
-use crate::{
-    behavior::Part,
-    ctx::{Ctx, FINDER},
-};
+use crate::{behavior::Part, ctx::{Ctx, FINDER}};
 use anyhow::{Context, Result};
 use nitfix_core::{FeatureId, Host};
-use nitfix_platform::{
-    defaults::{self, Domain},
-    paths,
-};
+use nitfix_platform::{defaults::{self, Domain}, paths};
 use serde_json::{Value, json};
 use std::{fs, io::ErrorKind, path::PathBuf, sync::Arc};
 

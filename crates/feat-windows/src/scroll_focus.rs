@@ -32,9 +32,7 @@ impl InputFilter for ScrollFilter {
             return Verdict::Pass;
         }
         let scene = self.map.scene();
-        let Some(window) = scene.window_at(*at).filter(|window| front != Some(&*window.bundle)) else {
-            return Verdict::Pass;
-        };
+        let Some(window) = scene.window_at(*at).filter(|window| front != Some(&*window.bundle)) else { return Verdict::Pass };
         if self.last.is_none_or(|(id, at)| id != window.id || at.elapsed() >= PATIENCE) {
             self.last = Some((window.id, Instant::now()));
             (self.post)("focus", json!([window.pid, window.id]));
@@ -88,10 +86,7 @@ mod tests {
             last: None,
         };
         let mut scroll = |at, mods, momentum, front| {
-            assert_eq!(
-                filter.on_input(&Input::Scroll { dx: 0.0, dy: 3.0, at, mods, momentum }, Some(front)),
-                Verdict::Pass
-            );
+            assert_eq!(filter.on_input(&Input::Scroll { dx: 0.0, dy: 3.0, at, mods, momentum }, Some(front)), Verdict::Pass);
         };
         let (inside, plain) = ((50.0, 50.0), Mods::default());
         scroll(inside, plain, false, "notes");

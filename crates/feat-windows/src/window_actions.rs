@@ -1,6 +1,9 @@
 //! One-shot actions on many windows, and the jump to another Space.
 
-use crate::{common::background, desktop};
+use crate::{
+    common::background,
+    desktop,
+};
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Key, Mods, Output, Synth};
 use nitfix_platform::{
@@ -80,8 +83,7 @@ fn shown_apps() -> Vec<App> {
 
 fn isolate() -> Result<()> {
     let front = desktop::front_app()?;
-    let others: Vec<App> =
-        desktop::regular_apps().into_iter().filter(|app| app.pid != front.pid && !app.hidden).collect();
+    let others: Vec<App> = desktop::regular_apps().into_iter().filter(|app| app.pid != front.pid && !app.hidden).collect();
     desktop::for_each(&others, hide);
     minimize_except_front(&front);
     Ok(())
@@ -115,9 +117,7 @@ fn minimize_app_except_front() -> Result<()> {
 }
 
 fn unminimize_all() -> Result<()> {
-    desktop::for_each(&desktop::regular_apps(), |app| {
-        desktop::set_minimized(&desktop::minimized_windows(app.pid), false)
-    });
+    desktop::for_each(&desktop::regular_apps(), |app| desktop::set_minimized(&desktop::minimized_windows(app.pid), false));
     Ok(())
 }
 

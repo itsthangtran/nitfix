@@ -1,10 +1,6 @@
 //! Display sleep, the screen saver, and text dragging.
 
-use crate::{
-    app_prefs::Saved,
-    state,
-    support::{background, failure},
-};
+use crate::{app_prefs::Saved, state, support::{background, failure}};
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, Signal};
 use nitfix_platform::{apps, defaults::Domain, process};

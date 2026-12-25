@@ -2,10 +2,7 @@
 
 use crate::support::{flag, toggle};
 use anyhow::Result;
-use nitfix_core::{
-    Feature, FeatureId, Host, Invocation, Output,
-    settings::{Control, OptionSpec},
-};
+use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, settings::{Control, OptionSpec}};
 use nitfix_platform::defaults::{self, Domain};
 use serde_json::json;
 

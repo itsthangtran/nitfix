@@ -50,9 +50,7 @@ impl DockMap {
         let (wake, woken) = mpsc::channel();
         let tiles = Arc::new(Mutex::new(Arc::default()));
         let state = tiles.clone();
-        if let Err(error) =
-            std::thread::Builder::new().name("nitfix-dock".into()).spawn(move || refresh(&state, &woken))
-        {
+        if let Err(error) = std::thread::Builder::new().name("nitfix-dock".into()).spawn(move || refresh(&state, &woken)) {
             log::error(format_args!("the Dock cannot be tracked: {error}"));
         }
         let map = Arc::new(Self { tiles, wake, last_move: Mutex::new(None) });
@@ -70,10 +68,7 @@ impl DockMap {
     }
 
     pub fn signal(&self, signal: &Signal) {
-        if matches!(
-            signal,
-            Signal::AppLaunched { .. } | Signal::AppTerminated { .. } | Signal::AppActivated { .. } | Signal::DidWake
-        ) {
+        if matches!(signal, Signal::AppLaunched { .. } | Signal::AppTerminated { .. } | Signal::AppActivated { .. } | Signal::DidWake) {
             self.touch();
         }
     }

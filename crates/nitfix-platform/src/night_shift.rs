@@ -2,12 +2,7 @@
 
 use crate::private::symbol;
 use anyhow::{Context, Result, bail};
-use objc2::{
-    encode::{Encode, Encoding},
-    msg_send,
-    rc::Retained,
-    runtime::{AnyClass, AnyObject, Bool},
-};
+use objc2::{encode::{Encode, Encoding}, msg_send, rc::Retained, runtime::{AnyClass, AnyObject, Bool}};
 use std::ffi::CStr;
 
 const LIBRARY: &CStr = c"/System/Library/PrivateFrameworks/CoreBrightness.framework/CoreBrightness";
@@ -48,15 +43,7 @@ unsafe impl Encode for Schedule {
 unsafe impl Encode for Status {
     const ENCODING: Encoding = Encoding::Struct(
         "?",
-        &[
-            Bool::ENCODING,
-            Bool::ENCODING,
-            Bool::ENCODING,
-            i32::ENCODING,
-            Schedule::ENCODING,
-            u64::ENCODING,
-            Bool::ENCODING,
-        ],
+        &[Bool::ENCODING, Bool::ENCODING, Bool::ENCODING, i32::ENCODING, Schedule::ENCODING, u64::ENCODING, Bool::ENCODING],
     );
 }
 unsafe impl objc2::RefEncode for Status {
@@ -100,8 +87,7 @@ pub fn set_night_shift(on: bool) -> Result<()> {
 
 fn true_tone_client() -> Result<Retained<AnyObject>> {
     let client = client(c"CBTrueToneClient")?;
-    let (supported, available): (bool, bool) =
-        unsafe { (msg_send![&*client, supported], msg_send![&*client, available]) };
+    let (supported, available): (bool, bool) = unsafe { (msg_send![&*client, supported], msg_send![&*client, available]) };
     if !supported || !available {
         bail!("This display does not support True Tone");
     }

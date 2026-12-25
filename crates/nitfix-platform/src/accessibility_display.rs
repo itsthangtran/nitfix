@@ -2,11 +2,7 @@
 
 use crate::private::symbol;
 use anyhow::{Result, bail};
-use std::{
-    ffi::{CStr, c_void},
-    mem::transmute,
-    ptr::NonNull,
-};
+use std::{ffi::{CStr, c_void}, mem::transmute, ptr::NonNull};
 
 const UNIVERSAL_ACCESS: &CStr = c"/System/Library/PrivateFrameworks/UniversalAccess.framework/UniversalAccess";
 const LAUNCHER: &CStr = c"/usr/lib/libUniversalAccess.dylib";

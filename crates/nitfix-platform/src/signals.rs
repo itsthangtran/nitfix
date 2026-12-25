@@ -17,12 +17,11 @@ use objc2_core_foundation::{CFArray, CFString};
 use objc2_core_services::{
     ConstFSEventStreamRef, FSEventStreamContext, FSEventStreamCreate, FSEventStreamEventFlags, FSEventStreamEventId,
     FSEventStreamInvalidate, FSEventStreamRef, FSEventStreamRelease, FSEventStreamSetDispatchQueue, FSEventStreamStart,
-    FSEventStreamStop, kFSEventStreamCreateFlagFileEvents, kFSEventStreamCreateFlagNoDefer,
-    kFSEventStreamEventIdSinceNow,
+    FSEventStreamStop, kFSEventStreamCreateFlagFileEvents, kFSEventStreamCreateFlagNoDefer, kFSEventStreamEventIdSinceNow,
 };
 use objc2_foundation::{
-    NSDistributedNotificationCenter, NSNotification, NSNotificationCenter, NSNotificationName, NSObjectProtocol,
-    NSString, NSURL,
+    NSDistributedNotificationCenter, NSNotification, NSNotificationCenter, NSNotificationName, NSObjectProtocol, NSString,
+    NSURL,
 };
 use std::{
     ffi::{CStr, OsStr, c_char, c_void},
@@ -61,8 +60,7 @@ pub fn watch_workspace(sink: impl Fn(Signal) + Send + Sync + 'static) -> Workspa
     };
     for (name, build) in app_events {
         observe(&mut tokens, &center, name, &sink, move |notification| {
-            let app =
-                info(notification, unsafe { NSWorkspaceApplicationKey })?.downcast::<NSRunningApplication>().ok()?;
+            let app = info(notification, unsafe { NSWorkspaceApplicationKey })?.downcast::<NSRunningApplication>().ok()?;
             let app = apps::describe(&app);
             Some(build(app.bundle, app.pid))
         });
@@ -76,12 +74,8 @@ pub fn watch_workspace(sink: impl Fn(Signal) + Send + Sync + 'static) -> Workspa
         observe(&mut tokens, &center, NSWorkspaceDidWakeNotification, &sink, |_| Some(Signal::DidWake));
     }
     let distributed = NSDistributedNotificationCenter::defaultCenter().into_super();
-    observe(&mut tokens, &distributed, &NSString::from_str("com.apple.screenIsLocked"), &sink, |_| {
-        Some(Signal::ScreenLocked)
-    });
-    observe(&mut tokens, &distributed, &NSString::from_str("com.apple.screenIsUnlocked"), &sink, |_| {
-        Some(Signal::ScreenUnlocked)
-    });
+    observe(&mut tokens, &distributed, &NSString::from_str("com.apple.screenIsLocked"), &sink, |_| Some(Signal::ScreenLocked));
+    observe(&mut tokens, &distributed, &NSString::from_str("com.apple.screenIsUnlocked"), &sink, |_| Some(Signal::ScreenUnlocked));
     // Notification centers accept removal from any thread.
     Workspace { tokens: unsafe { AssertSend::new(tokens) } }
 }

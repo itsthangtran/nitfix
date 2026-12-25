@@ -1,23 +1,14 @@
 //! Hidden settings of Safari, TextEdit and Maps. Each app reads them when it starts, so the
 //! user is asked once whether to restart a running app.
 
-use crate::{
-    state,
-    support::{background, failure},
-};
+use crate::{state, support::{background, failure}};
 use anyhow::Result;
-use nitfix_core::{
-    Feature, FeatureId, Host, Signal,
-    settings::{Control, OptionSpec},
-};
+use nitfix_core::{Feature, FeatureId, Host, Signal, settings::{Control, OptionSpec}};
 use nitfix_platform::{apps, defaults::Domain, system_panes};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
-    sync::{
-        Arc,
-        atomic::{AtomicU64, Ordering},
-    },
+    sync::{Arc, atomic::{AtomicU64, Ordering}},
     thread::sleep,
     time::{Duration, Instant},
 };

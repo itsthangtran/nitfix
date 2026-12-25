@@ -23,10 +23,7 @@ fn api() -> Result<Api> {
     unsafe {
         Ok(Api {
             value: std::mem::transmute::<NonNull<c_void>, Value>(private::symbol(None, c"CGSGetSymbolicHotKeyValue")?),
-            is_enabled: std::mem::transmute::<NonNull<c_void>, IsEnabled>(private::symbol(
-                None,
-                c"CGSIsSymbolicHotKeyEnabled",
-            )?),
+            is_enabled: std::mem::transmute::<NonNull<c_void>, IsEnabled>(private::symbol(None, c"CGSIsSymbolicHotKeyEnabled")?),
         })
     }
 }
@@ -34,10 +31,7 @@ fn api() -> Result<Api> {
 impl Api {
     fn get(&self, id: i32) -> Option<Hotkey> {
         let (mut character, mut key, mut mods) = (0, 0, 0);
-        if unsafe { (self.value)(id, &mut character, &mut key, &mut mods) } != 0
-            || key == NO_KEY
-            || !unsafe { (self.is_enabled)(id) }
-        {
+        if unsafe { (self.value)(id, &mut character, &mut key, &mut mods) } != 0 || key == NO_KEY || !unsafe { (self.is_enabled)(id) } {
             return None;
         }
         Some(hotkey(key, mods))

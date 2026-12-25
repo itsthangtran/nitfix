@@ -6,8 +6,7 @@ use crate::{
 };
 use anyhow::Result;
 use nitfix_core::{
-    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Key, KeyEvent, Mods, Signal, Synth, Verdict,
-    settings::OptionSpec,
+    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Key, KeyEvent, Mods, Signal, Synth, Verdict, settings::OptionSpec,
 };
 use nitfix_platform::{apps, keymap, overlay, synth};
 use serde_json::{Value, json};
@@ -37,11 +36,7 @@ impl Allowed {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Event {
     /// The guarded letter with Command. `armed` is false for apps without the guard.
-    Press {
-        shift: bool,
-        repeat: bool,
-        armed: bool,
-    },
+    Press { shift: bool, repeat: bool, armed: bool },
     Release,
     /// Command+Tab.
     Switcher,
@@ -76,11 +71,7 @@ impl Gesture {
     fn step(&mut self, allowed: Allowed, event: Event) -> Effect {
         match event {
             Event::Press { repeat: true, .. } => {
-                if self.down {
-                    Effect::Swallow
-                } else {
-                    Effect::Pass
-                }
+                if self.down { Effect::Swallow } else { Effect::Pass }
             }
             Event::Press { armed, .. } if !armed || self.switching => Effect::Pass,
             Event::Press { shift: true, .. } => {
@@ -168,9 +159,7 @@ impl GuardFilter {
                 Some(Event::Press { shift: false, repeat: true, armed: true })
             }
             // Control and Option make other shortcuts, such as locking the screen.
-            Input::KeyDown(KeyEvent { key: pressed, mods, repeat })
-                if *pressed == key && mods.command && !mods.control && !mods.option =>
-            {
+            Input::KeyDown(KeyEvent { key: pressed, mods, repeat }) if *pressed == key && mods.command && !mods.control && !mods.option => {
                 Some(Event::Press { shift: mods.shift, repeat: *repeat, armed: self.scope.covers(front) })
             }
             Input::KeyDown(KeyEvent { key: TAB, mods, .. }) if mods.command => Some(Event::Switcher),
@@ -222,13 +211,8 @@ pub fn features() -> Vec<Box<dyn Feature>> {
     [(FeatureId::GuardCommandW, 'w'), (FeatureId::GuardCommandQ, 'q')]
         .into_iter()
         .map(|(id, letter)| {
-            Box::new(Guard {
-                id,
-                letter,
-                allowed: Allowed::parse("any"),
-                duration: Duration::from_secs(1),
-                gesture: Arc::default(),
-            }) as Box<dyn Feature>
+            Box::new(Guard { id, letter, allowed: Allowed::parse("any"), duration: Duration::from_secs(1), gesture: Arc::default() })
+                as Box<dyn Feature>
         })
         .collect()
 }
@@ -276,11 +260,8 @@ impl Feature for Guard {
                 }
                 let app = apps::frontmost().map(|app| app.name).unwrap_or_default();
                 let letter = self.letter.to_ascii_uppercase();
-                let message = if self.letter == 'q' {
-                    format!("Hold ⌘{letter} to quit {app}")
-                } else {
-                    format!("Hold ⌘{letter} to close the window")
-                };
+                let message =
+                    if self.letter == 'q' { format!("Hold ⌘{letter} to quit {app}") } else { format!("Hold ⌘{letter} to close the window") };
                 overlay::show_hold(message, self.duration);
                 host.wake_after(self.id, self.duration, number);
             }
@@ -316,8 +297,7 @@ impl Feature for Guard {
             number("hold-seconds", "Hold time", 1.0, (0.2, 5.0, 0.1), "s"),
         ];
         if self.letter == 'q' {
-            let scopes =
-                [("all", "All apps"), ("include", "Only the apps below"), ("exclude", "All apps but the ones below")];
+            let scopes = [("all", "All apps"), ("include", "Only the apps below"), ("exclude", "All apps but the ones below")];
             specs.push(choice("scope", "Use in", "all", &scopes));
             specs.push(app_list("apps", "Apps"));
         } else {
@@ -351,16 +331,10 @@ mod tests {
     #[test]
     fn two_presses_count_only_while_command_stays_down() {
         assert_eq!(run("double-press", &[PRESS, Event::Release, PRESS]).last(), Some(&Effect::Deliver));
-        assert_eq!(
-            run("double-press", &[PRESS, Event::Release, Event::CommandUp, PRESS]).last(),
-            Some(&Effect::Swallow)
-        );
+        assert_eq!(run("double-press", &[PRESS, Event::Release, Event::CommandUp, PRESS]).last(), Some(&Effect::Swallow));
         assert_eq!(run("hold", &[PRESS, Event::Release, PRESS]).last(), Some(&Effect::Hold(2)));
         // A third press starts over instead of quitting the next app.
-        assert_eq!(
-            run("double-press", &[PRESS, Event::Release, PRESS, Event::Release, PRESS]).last(),
-            Some(&Effect::Swallow)
-        );
+        assert_eq!(run("double-press", &[PRESS, Event::Release, PRESS, Event::Release, PRESS]).last(), Some(&Effect::Swallow));
     }
 
     #[test]
@@ -382,10 +356,7 @@ mod tests {
     fn the_app_switcher_and_unguarded_apps_get_the_plain_shortcut() {
         assert_eq!(run("any", &[Event::Switcher, PRESS, REPEAT]), [Effect::Pass; 3]);
         assert_eq!(run("any", &[Event::Switcher, Event::CommandUp, PRESS]).last(), Some(&Effect::Hold(1)));
-        assert_eq!(
-            run("any", &[Event::Press { shift: false, repeat: false, armed: false }, Event::Release]),
-            [Effect::Pass; 2]
-        );
+        assert_eq!(run("any", &[Event::Press { shift: false, repeat: false, armed: false }, Event::Release]), [Effect::Pass; 2]);
     }
 
     #[test]

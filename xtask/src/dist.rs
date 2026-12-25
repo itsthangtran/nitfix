@@ -11,7 +11,13 @@ use std::{
 };
 
 pub fn dist(workspace: &Workspace) -> Result<()> {
-    let app = bundle(workspace, &Options { release: true, identity: Some(AD_HOC.to_owned()) })?;
+    let app = bundle(
+        workspace,
+        &Options {
+            release: true,
+            identity: Some(AD_HOC.to_owned()),
+        },
+    )?;
     checksum(&archive(workspace, &app)?)
 }
 
@@ -20,12 +26,29 @@ pub fn notarize(workspace: &Workspace) -> Result<()> {
     let key = variable("APPLE_API_KEY_PATH")?;
     let key_id = variable("APPLE_API_KEY_ID")?;
     let issuer = variable("APPLE_API_ISSUER")?;
-    let identity = sign::identity(DEVELOPER_ID)?.context("no Developer ID Application identity in the keychain")?;
+    let identity = sign::identity(DEVELOPER_ID)?
+        .context("no Developer ID Application identity in the keychain")?;
 
-    let app = bundle(workspace, &Options { release: true, identity: Some(identity) })?;
+    let app = bundle(
+        workspace,
+        &Options {
+            release: true,
+            identity: Some(identity),
+        },
+    )?;
     let upload = archive(workspace, &app)?;
     run(Command::new("xcrun")
-        .args(["notarytool", "submit", "--wait", "--key", &key, "--key-id", &key_id, "--issuer", &issuer])
+        .args([
+            "notarytool",
+            "submit",
+            "--wait",
+            "--key",
+            &key,
+            "--key-id",
+            &key_id,
+            "--issuer",
+            &issuer,
+        ])
         .arg(&upload))?;
     run(Command::new("xcrun").args(["stapler", "staple"]).arg(&app))?;
     // The ticket is stapled to the app, so the uploaded zip is already out of date.
@@ -36,14 +59,22 @@ fn archive(workspace: &Workspace, app: &Path) -> Result<PathBuf> {
     let folder = workspace.build().join("dist");
     fs::create_dir_all(&folder)?;
     let zip = folder.join(format!("Nitfix-{}.zip", workspace.version()?));
-    run(Command::new("ditto").args(["-c", "-k", "--sequesterRsrc", "--keepParent"]).arg(app).arg(&zip))?;
+    run(Command::new("ditto")
+        .args(["-c", "-k", "--sequesterRsrc", "--keepParent"])
+        .arg(app)
+        .arg(&zip))?;
     Ok(zip)
 }
 
 fn checksum(zip: &Path) -> Result<()> {
     let folder = zip.parent().context("zip has no folder")?;
     let name = zip.file_name().context("zip has no name")?;
-    let line = capture(Command::new("shasum").args(["-a", "256"]).arg(name).current_dir(folder))?;
+    let line = capture(
+        Command::new("shasum")
+            .args(["-a", "256"])
+            .arg(name)
+            .current_dir(folder),
+    )?;
     fs::write(zip.with_extension("zip.sha256"), &line)?;
     println!("{}\n{}", zip.display(), line.trim_end());
     Ok(())

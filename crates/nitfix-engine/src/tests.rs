@@ -7,8 +7,8 @@ use crate::{
 };
 use anyhow::{Context, Result, bail};
 use nitfix_core::{
-    CATALOG, Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Invocation, Key, Kind, Mods, Output, Permission,
-    Signal, Verdict,
+    CATALOG, Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Invocation, Key, Kind, Mods, Output, Permission, Signal,
+    Verdict,
     ipc::{FeatureState, MenuEntry, Request, Response},
     settings::Hotkey,
 };
@@ -31,8 +31,7 @@ pub(crate) struct TempDir(PathBuf);
 impl TempDir {
     pub fn new() -> Result<Self> {
         static NEXT: AtomicU32 = AtomicU32::new(0);
-        let path =
-            PathBuf::from(format!("/tmp/nitfix-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+        let path = PathBuf::from(format!("/tmp/nitfix-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
         fs::create_dir_all(&path)?;
         Ok(Self(path))
     }
@@ -200,10 +199,7 @@ impl Feature for Probe {
             Some("post") => host.poster(self.id)("posted", json!(1)),
             _ => self.fake.note("run"),
         }
-        Ok(Output {
-            text: invocation.text.clone().or_else(|| Some(invocation.args.to_string())),
-            paths: invocation.paths.clone(),
-        })
+        Ok(Output { text: invocation.text.clone().or_else(|| Some(invocation.args.to_string())), paths: invocation.paths.clone() })
     }
 
     fn finder_entries(&mut self, invocation: &Invocation, host: &dyn Host) -> Vec<MenuEntry> {
@@ -237,9 +233,7 @@ impl Setup {
     /// Asks over the socket, so every earlier command has been handled.
     fn state(&self, id: FeatureId) -> Result<FeatureState> {
         match self.ask(&Request::List)? {
-            Response::Features { features } => {
-                features.into_iter().find(|state| state.id == id).context("feature is missing")
-            }
+            Response::Features { features } => features.into_iter().find(|state| state.id == id).context("feature is missing"),
             other => bail!("{other:?}"),
         }
     }
@@ -298,16 +292,11 @@ fn requests_over_the_socket_reach_the_feature() -> Result<()> {
     assert_eq!(fs::metadata(setup.dir.path().join("s"))?.permissions().mode() & 0o777, 0o600);
     let invocation = Invocation { paths: vec!["/a b".into()], text: Some("hi".into()), ..Invocation::default() };
     match setup.ask(&Request::Run { id: action, invocation })? {
-        Response::Output { output } => {
-            assert_eq!(output, Output { text: Some("hi".into()), paths: vec!["/a b".into()] })
-        }
+        Response::Output { output } => assert_eq!(output, Output { text: Some("hi".into()), paths: vec!["/a b".into()] }),
         other => bail!("{other:?}"),
     }
     let other = pick(Kind::Action, &[], 1);
-    assert!(is_error(
-        &setup.ask(&Request::Run { id: other, invocation: Invocation::default() })?,
-        "not part of this version"
-    ));
+    assert!(is_error(&setup.ask(&Request::Run { id: other, invocation: Invocation::default() })?, "not part of this version"));
     let mut stream = std::os::unix::net::UnixStream::connect(setup.dir.path().join("s"))?;
     std::io::Write::write_all(&mut stream, b"{\"op\":\"nonsense\"}\n")?;
     let mut reply = String::new();
@@ -372,10 +361,7 @@ fn a_panic_stops_one_feature_only() -> Result<()> {
     let setup = Setup::new(&[broken, action], enabled(broken, json!({"enable": "panic"})))?;
     let state = setup.state(broken)?;
     assert!(state.enabled && state.problem.is_some_and(|problem| problem.contains("internal error")));
-    let run = |text: &str| Request::Run {
-        id: action,
-        invocation: Invocation { text: Some(text.into()), ..Invocation::default() },
-    };
+    let run = |text: &str| Request::Run { id: action, invocation: Invocation { text: Some(text.into()), ..Invocation::default() } };
     assert!(is_error(&setup.ask(&run("panic"))?, "internal error"));
     assert!(setup.state(action)?.problem.is_some());
     assert!(matches!(setup.ask(&run("fine"))?, Response::Output { .. }));
@@ -437,10 +423,7 @@ fn hotkeys_run_actions_and_bad_ones_are_not_saved() -> Result<()> {
 fn a_disabled_action_still_gets_its_own_messages() -> Result<()> {
     let action = pick(Kind::Action, &[], 0);
     let setup = Setup::new(&[action], json!({}))?;
-    setup.ask(&Request::Run {
-        id: action,
-        invocation: Invocation { text: Some("post".into()), ..Invocation::default() },
-    })?;
+    setup.ask(&Request::Run { id: action, invocation: Invocation { text: Some("post".into()), ..Invocation::default() } })?;
     setup.fake.until("the message", |world| world.log == ["posted 1"])
 }
 
@@ -491,15 +474,12 @@ fn the_engine_answers_state_requests_of_behaviors() -> Result<()> {
     let (id, locked) = (pick(Kind::Behavior, &[], 0), pick(Kind::Behavior, &[Permission::Accessibility], 0));
     let action = pick(Kind::Action, &[], 0);
     let setup = Setup::new(&[id, locked, action], json!({}))?;
-    let ask =
-        |id, args: Value| setup.ask(&Request::Run { id, invocation: Invocation { args, ..Invocation::default() } });
+    let ask = |id, args: Value| setup.ask(&Request::Run { id, invocation: Invocation { args, ..Invocation::default() } });
     let text = |id, args| match ask(id, args)? {
         Response::Output { output } => output.text.context("no text"),
         other => bail!("{other:?}"),
     };
-    for (state, answer) in
-        [("get", "off"), ("off", "off"), ("on", "on"), ("on", "on"), ("get", "on"), ("toggle", "off"), ("toggle", "on")]
-    {
+    for (state, answer) in [("get", "off"), ("off", "off"), ("on", "on"), ("on", "on"), ("get", "on"), ("toggle", "off"), ("toggle", "on")] {
         assert_eq!(text(id, json!({ "state": state }))?, answer, "{state}");
     }
     assert_eq!(setup.fake.log(), ["enable", "disable", "enable"]);

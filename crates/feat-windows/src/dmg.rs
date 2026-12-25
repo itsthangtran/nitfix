@@ -38,8 +38,7 @@ impl Feature for InstallOffer {
     fn on_signal(&mut self, signal: &Signal, host: &dyn Host) -> Result<()> {
         if let Signal::VolumeMounted { path } = signal {
             let options = Options::load(host, self.id());
-            let after =
-                After { trash_image: options.flag("trash-image", false), open_app: options.flag("open-app", true) };
+            let after = After { trash_image: options.flag("trash-image", false), open_app: options.flag("open-app", true) };
             let volume = path.clone();
             background(self.id(), move || offer(&volume, after));
         }
@@ -70,9 +69,7 @@ fn content(volume: &Path) -> Result<Option<Content>> {
         path.extension().is_some_and(|own| extensions.iter().any(|extension| own.eq_ignore_ascii_case(extension)))
     };
     let stem = |path: &Path| path.file_stem().unwrap_or_default().to_string_lossy().to_lowercase();
-    found.retain(|path| {
-        !path.file_name().is_some_and(|name| name.to_string_lossy().starts_with('.')) && !path.is_symlink()
-    });
+    found.retain(|path| !path.file_name().is_some_and(|name| name.to_string_lossy().starts_with('.')) && !path.is_symlink());
     let label = volume.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
     let mut apps: Vec<&PathBuf> = found.iter().filter(|path| has(path, &["app"]) && path.is_dir()).collect();
     apps.retain(|path| !stem(path).starts_with("uninstall"));
@@ -133,11 +130,7 @@ fn install_and_clean(app: &Path, volume: &Path, image: &Path, after: After) -> R
     }
     let installed = match install(app, Path::new("/Applications"), copy, disk_image::trash) {
         // Accounts without admin rights have their own folder.
-        Err(error)
-            if error
-                .downcast_ref::<std::io::Error>()
-                .is_some_and(|error| error.kind() == ErrorKind::PermissionDenied) =>
-        {
+        Err(error) if error.downcast_ref::<std::io::Error>().is_some_and(|error| error.kind() == ErrorKind::PermissionDenied) => {
             let own = paths::home().join("Applications");
             fs::create_dir_all(&own)?;
             install(app, &own, copy, disk_image::trash)?
@@ -172,9 +165,7 @@ fn install(
     let target = folder.join(name);
     let staging = folder.join(format!(".nitfix-install-{}", std::process::id()));
     match fs::create_dir(&staging) {
-        Err(error) if error.kind() == ErrorKind::AlreadyExists => {
-            bail!("Another app is being installed. Try again in a moment.")
-        }
+        Err(error) if error.kind() == ErrorKind::AlreadyExists => bail!("Another app is being installed. Try again in a moment."),
         result => result?,
     }
     let draft = staging.join(name);
@@ -276,8 +267,7 @@ mod tests {
         }
 
         fn is_clean(&self) -> Result<bool> {
-            Ok(!fs::read_dir(self.at("Applications"))?
-                .any(|entry| entry.is_ok_and(|entry| entry.file_name().to_string_lossy().starts_with('.'))))
+            Ok(!fs::read_dir(self.at("Applications"))?.any(|entry| entry.is_ok_and(|entry| entry.file_name().to_string_lossy().starts_with('.'))))
         }
     }
 

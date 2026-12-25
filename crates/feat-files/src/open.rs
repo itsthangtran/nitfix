@@ -19,9 +19,7 @@ pub const NEW_WINDOW: Spec = Spec::new(|task| {
     finder_ui::open_windows(task.items()?)?;
     Ok(Output::default())
 })
-.menu(|look| {
-    look.entry_if(look.all(|fact| matches!(fact.form, Form::Folder) || is_linked_folder(fact)), "macwindow.badge.plus")
-});
+.menu(|look| look.entry_if(look.all(|fact| matches!(fact.form, Form::Folder) || is_linked_folder(fact)), "macwindow.badge.plus"));
 pub const FOLDER_WITH: Spec = Spec::new(|task| {
     let app = task.arg("app").context("Choose an app from the menu")?;
     let bundle = apps::bundle_id(Path::new(app)).with_context(|| format!("{app} is not an app"))?;
@@ -43,18 +41,14 @@ pub const TERMINAL: Spec = Spec::new(terminal_run).menu(terminal_menu).options(|
     vec![option("terminal", "Terminal", Control::Choice { default: "auto".into(), choices })]
 });
 pub const EMAIL: Spec = Spec::new(email_run).menu(|look| look.entry_if(look.has_items(), "envelope"));
-pub const AIRDROP: Spec =
-    Spec::new(airdrop_run).menu(|look| look.entry_if(look.has_items(), "dot.radiowaves.left.and.right"));
+pub const AIRDROP: Spec = Spec::new(airdrop_run).menu(|look| look.entry_if(look.has_items(), "dot.radiowaves.left.and.right"));
 pub const SHARE: Spec = Spec::new(share_run)
     .menu(|look| {
-        let hidden =
-            [("hide-airdrop", sharing::AIRDROP), ("hide-messages", sharing::MESSAGES), ("hide-mail", sharing::MAIL)];
-        let services = services(look)
-            .into_iter()
-            .filter(|service| !hidden.iter().any(|(key, id)| *id == service.id && flag(look.options, key, false)));
-        let rows = services
-            .map(|service| with_arg(look.row(service.title, "square.and.arrow.up"), json!({ "service": service.id })))
-            .collect();
+        let hidden = [("hide-airdrop", sharing::AIRDROP), ("hide-messages", sharing::MESSAGES), ("hide-mail", sharing::MAIL)];
+        let services = services(look).into_iter().filter(|service| {
+            !hidden.iter().any(|(key, id)| *id == service.id && flag(look.options, key, false))
+        });
+        let rows = services.map(|service| with_arg(look.row(service.title, "square.and.arrow.up"), json!({ "service": service.id }))).collect();
         look.submenu("square.and.arrow.up", rows)
     })
     .options(|_| {
@@ -68,9 +62,7 @@ pub const SHARE: Spec = Spec::new(share_run)
 pub const INLINE_SHARE: Spec = Spec::new(share_run)
     .menu(|look| {
         let services = services(look).into_iter().filter(|service| inline_shown(look.options, &service.id));
-        services
-            .map(|service| with_arg(look.row(service.title, "square.and.arrow.up"), json!({ "service": service.id })))
-            .collect()
+        services.map(|service| with_arg(look.row(service.title, "square.and.arrow.up"), json!({ "service": service.id }))).collect()
     })
     .options(|_| {
         let known = KNOWN_SERVICES.lock().unwrap_or_else(PoisonError::into_inner);
@@ -89,10 +81,7 @@ pub const SHORTCUT: Spec = Spec::new(shortcut_run)
         }
         refresh_shortcuts(None);
         let shortcuts = SHORTCUTS.lock().unwrap_or_else(PoisonError::into_inner);
-        let rows = shortcuts
-            .list
-            .iter()
-            .map(|(id, title)| with_arg(look.row(title.as_str(), "square.stack.3d.up"), json!({ "shortcut": id })));
+        let rows = shortcuts.list.iter().map(|(id, title)| with_arg(look.row(title.as_str(), "square.stack.3d.up"), json!({ "shortcut": id })));
         look.submenu("square.stack.3d.up", rows.collect())
     })
     .start(|_, _| refresh_shortcuts(None));
@@ -100,10 +89,7 @@ pub const SHORTCUT: Spec = Spec::new(shortcut_run)
 pub const SHORTCUT_SERVICE: Spec = Spec::new(shortcut_run)
     .options(|_| {
         let shortcuts = SHORTCUTS.lock().unwrap_or_else(PoisonError::into_inner);
-        let choices = [("ask".to_owned(), "Ask each time".to_owned())]
-            .into_iter()
-            .chain(shortcuts.list.iter().cloned())
-            .collect();
+        let choices = [("ask".to_owned(), "Ask each time".to_owned())].into_iter().chain(shortcuts.list.iter().cloned()).collect();
         vec![option("shortcut", "Shortcut", Control::Choice { default: "ask".into(), choices })]
     })
     .start(|_, refresh| refresh_shortcuts(Some(refresh)));
@@ -128,9 +114,7 @@ fn app_name(app: &Path) -> String {
 }
 
 fn folder_with_menu(look: &Look) -> Vec<MenuEntry> {
-    let Some(fact) = look.facts.first().filter(|_| look.all(|fact| fact.form == Form::Folder)) else {
-        return Vec::new();
-    };
+    let Some(fact) = look.facts.first().filter(|_| look.all(|fact| fact.form == Form::Folder)) else { return Vec::new() };
     let mut names = BTreeSet::new();
     let rows = apps::handlers_for_file(&fact.path)
         .into_iter()
@@ -142,8 +126,7 @@ fn folder_with_menu(look: &Look) -> Vec<MenuEntry> {
 
 /// The saved apps, or every known code editor on this Mac until the user saves a list.
 fn chosen_apps(options: &Value) -> Vec<(String, PathBuf)> {
-    let bundles =
-        list(options, "apps").unwrap_or_else(|| kinds::code_editors().iter().map(|id| (*id).to_owned()).collect());
+    let bundles = list(options, "apps").unwrap_or_else(|| kinds::code_editors().iter().map(|id| (*id).to_owned()).collect());
     bundles.into_iter().filter_map(|bundle| apps::locate(&bundle).map(|app| (bundle, app))).collect()
 }
 
@@ -154,15 +137,10 @@ fn in_app_menu(look: &Look) -> Vec<MenuEntry> {
     }
     // Reads only the first bytes of a few files, and only when an editor could show up.
     let editable = look.container.is_some()
-        || look
-            .facts
-            .iter()
-            .take(20)
-            .all(|fact| fact.form == Form::Folder || is_linked_folder(fact) || kinds::is_text(fact));
+        || look.facts.iter().take(20).all(|fact| fact.form == Form::Folder || is_linked_folder(fact) || kinds::is_text(fact));
     // One file of each type answers for the rest.
     let mut seen = BTreeSet::new();
-    let samples =
-        look.facts.iter().filter(|fact| seen.insert((fact.form == Form::Folder, fact.extension.clone()))).take(10);
+    let samples = look.facts.iter().filter(|fact| seen.insert((fact.form == Form::Folder, fact.extension.clone()))).take(10);
     let handlers: Vec<Vec<PathBuf>> = samples.map(|fact| apps::handlers_for_file(&fact.path)).collect();
     chosen
         .into_iter()
@@ -170,9 +148,7 @@ fn in_app_menu(look: &Look) -> Vec<MenuEntry> {
             let editor = editable && kinds::code_editors().contains(&bundle.as_str());
             editor || (!handlers.is_empty() && handlers.iter().all(|apps| apps.contains(app)))
         })
-        .map(|(bundle, app)| {
-            with_arg(look.row(format!("Open in {}", app_name(&app)), "arrow.up.forward.app"), json!({ "app": bundle }))
-        })
+        .map(|(bundle, app)| with_arg(look.row(format!("Open in {}", app_name(&app)), "arrow.up.forward.app"), json!({ "app": bundle })))
         .collect()
 }
 
@@ -222,12 +198,7 @@ impl Terminal {
 
 /// The chosen one, else the first that runs, else the first installed. Apple's Terminal is last
 /// on the list, so an app the user installed wins.
-fn pick_terminal<'a>(
-    terminals: &'a [Terminal],
-    wanted: Option<&str>,
-    running: &dyn Fn(&Path) -> bool,
-    locate: &dyn Fn(&Terminal) -> Option<PathBuf>,
-) -> Option<(&'a Terminal, PathBuf)> {
+fn pick_terminal<'a>(terminals: &'a [Terminal], wanted: Option<&str>, running: &dyn Fn(&Path) -> bool, locate: &dyn Fn(&Terminal) -> Option<PathBuf>) -> Option<(&'a Terminal, PathBuf)> {
     let installed: Vec<_> = terminals.iter().filter_map(|terminal| Some((terminal, locate(terminal)?))).collect();
     let chosen = installed
         .iter()
@@ -239,22 +210,14 @@ fn pick_terminal<'a>(
 
 fn terminal(options: &Value) -> Option<(&'static Terminal, PathBuf)> {
     let running: Vec<PathBuf> = apps::running().into_iter().filter_map(|app| app.path).collect();
-    pick_terminal(
-        &TERMINALS,
-        text(options, "terminal"),
-        &|app| running.iter().any(|path| path == app),
-        &Terminal::locate,
-    )
+    pick_terminal(&TERMINALS, text(options, "terminal"), &|app| running.iter().any(|path| path == app), &Terminal::locate)
 }
 
 fn terminal_menu(look: &Look) -> Vec<MenuEntry> {
     if look.container.is_none() && !look.all(|fact| fact.form == Form::Folder || is_linked_folder(fact)) {
         return Vec::new();
     }
-    terminal(look.options)
-        .map(|(terminal, _)| look.row(format!("Open in {}", terminal.name), "terminal"))
-        .into_iter()
-        .collect()
+    terminal(look.options).map(|(terminal, _)| look.row(format!("Open in {}", terminal.name), "terminal")).into_iter().collect()
 }
 
 fn terminal_run(task: &Task) -> Result<Output> {
@@ -268,11 +231,7 @@ fn terminal_run(task: &Task) -> Result<Output> {
             Launch::Document => vec!["-a".as_ref(), app.as_os_str(), folder.as_os_str()],
             Launch::Arguments(words) => {
                 let words = words.iter().map(AsRef::as_ref);
-                ["-n".as_ref(), "-a".as_ref(), app.as_os_str(), "--args".as_ref()]
-                    .into_iter()
-                    .chain(words)
-                    .chain([folder.as_os_str()])
-                    .collect()
+                ["-n".as_ref(), "-a".as_ref(), app.as_os_str(), "--args".as_ref()].into_iter().chain(words).chain([folder.as_os_str()]).collect()
             }
         };
         process::run("/usr/bin/open", &args, Duration::from_secs(30))?;
@@ -317,10 +276,7 @@ fn email_run(task: &Task) -> Result<Output> {
     match mail_route(&app, apps::default_for_scheme("https").as_deref(), items) {
         MailRoute::Open => apps::open_paths(items, Some(&app))?,
         MailRoute::Script => {
-            let paths = items
-                .iter()
-                .map(|path| path.to_str().context("This path cannot be sent to Mail"))
-                .collect::<Result<Vec<_>>>()?;
+            let paths = items.iter().map(|path| path.to_str().context("This path cannot be sent to Mail")).collect::<Result<Vec<_>>>()?;
             process::osascript(MAIL_WITH_FILES, &paths, Duration::from_secs(60))?;
         }
         MailRoute::Refused => {
@@ -334,9 +290,7 @@ fn email_run(task: &Task) -> Result<Output> {
 fn airdrop_run(task: &Task) -> Result<Output> {
     let items = task.items()?;
     if share_menu::is_excluded(sharing::AIRDROP)? {
-        bail!(
-            "AirDrop is turned off in the Share menu. Turn it on again in “Trim the system Share menu”, or in System Settings > General > Login Items & Extensions."
-        );
+        bail!("AirDrop is turned off in the Share menu. Turn it on again in “Trim the system Share menu”, or in System Settings > General > Login Items & Extensions.");
     }
     sharing::airdrop(items)?;
     Ok(Output::default())
@@ -364,9 +318,7 @@ fn load_services(signature: Signature, paths: &[PathBuf]) -> Vec<sharing::Servic
 }
 
 fn warm_services() {
-    for (folder, sample) in
-        [(false, "/etc/hosts"), (true, "/Applications"), (false, "/System/Library/CoreServices/DefaultDesktop.heic")]
-    {
+    for (folder, sample) in [(false, "/etc/hosts"), (true, "/Applications"), (false, "/System/Library/CoreServices/DefaultDesktop.heic")] {
         if Path::new(sample).exists() {
             load_services([(folder, extension(Path::new(sample)))].into(), &[sample.into()]);
         }
@@ -377,8 +329,7 @@ fn services(look: &Look) -> Vec<sharing::Service> {
     if !look.has_items() {
         return Vec::new();
     }
-    let signature: Signature =
-        look.facts.iter().map(|fact| (fact.form == Form::Folder, fact.extension.clone())).collect();
+    let signature: Signature = look.facts.iter().map(|fact| (fact.form == Form::Folder, fact.extension.clone())).collect();
     if let Some((at, found)) = SERVICES.lock().unwrap_or_else(PoisonError::into_inner).get(&signature)
         && at.elapsed() < SERVICES_AGE
     {
@@ -386,12 +337,8 @@ fn services(look: &Look) -> Vec<sharing::Service> {
     }
     // One file of each type is enough to ask about. A late answer serves the next menu.
     let mut seen = Signature::new();
-    let samples: Vec<_> = look
-        .facts
-        .iter()
-        .filter(|fact| seen.insert((fact.form == Form::Folder, fact.extension.clone())))
-        .map(|fact| fact.path.clone())
-        .collect();
+    let samples: Vec<_> =
+        look.facts.iter().filter(|fact| seen.insert((fact.form == Form::Folder, fact.extension.clone()))).map(|fact| fact.path.clone()).collect();
     let wanted = signature.clone();
     jobs::within(Duration::from_millis(40), move || load_services(signature, &samples)).unwrap_or_else(|| {
         // The other share item of this menu must not wait again.
@@ -447,8 +394,7 @@ fn refresh_shortcuts(refresh: Option<Refresh>) {
 }
 
 fn read_shortcuts() -> Result<Vec<(String, String)>> {
-    process::run("/usr/bin/shortcuts", &["list", "--show-identifiers"], Duration::from_secs(20))
-        .map(|text| parse_shortcuts(&text))
+    process::run("/usr/bin/shortcuts", &["list", "--show-identifiers"], Duration::from_secs(20)).map(|text| parse_shortcuts(&text))
 }
 
 /// Lines such as `Resize Image (0A1B…)`.
@@ -472,9 +418,7 @@ fn shortcut_run(task: &Task) -> Result<Output> {
             }
             let titles: Vec<_> = list.iter().map(|(_, title)| title.clone()).collect();
             let message = format!("Choose the shortcut that gets {}.", count(items.len(), "item"));
-            let Some(index) = panels::choose("Run Shortcut", &message, "Run", &titles)? else {
-                return Ok(Output::default());
-            };
+            let Some(index) = panels::choose("Run Shortcut", &message, "Run", &titles)? else { return Ok(Output::default()) };
             list[index].0.clone()
         }
     };
@@ -483,8 +427,7 @@ fn shortcut_run(task: &Task) -> Result<Output> {
         args.extend(["--input-path".as_ref(), item.as_os_str()]);
     }
     // A shortcut may ask questions, so it gets plenty of time.
-    process::run("/usr/bin/shortcuts", &args, Duration::from_secs(3600))
-        .map_err(|error| anyhow!("The shortcut did not finish: {error:#}"))?;
+    process::run("/usr/bin/shortcuts", &args, Duration::from_secs(3600)).map_err(|error| anyhow!("The shortcut did not finish: {error:#}"))?;
     Ok(Output::default())
 }
 
@@ -503,11 +446,8 @@ fn find_urls(text: &str) -> Result<Vec<String>> {
 }
 
 fn is_url(text: &str) -> bool {
-    let Some((scheme, rest)) = text.split_once("://") else {
-        return text.starts_with("mailto:") && !text.contains(char::is_whitespace);
-    };
-    let valid = scheme.starts_with(|c: char| c.is_ascii_alphabetic())
-        && scheme.chars().all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c));
+    let Some((scheme, rest)) = text.split_once("://") else { return text.starts_with("mailto:") && !text.contains(char::is_whitespace) };
+    let valid = scheme.starts_with(|c: char| c.is_ascii_alphabetic()) && scheme.chars().all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c));
     valid && !rest.is_empty() && !text.contains(char::is_whitespace)
 }
 
@@ -531,20 +471,14 @@ mod tests {
     #[test]
     fn shortcut_names_may_hold_parentheses() {
         let id = "01234567-89AB-CDEF-0123-456789ABCDEF";
-        assert_eq!(
-            parse_shortcuts(&format!("Resize (small) ({id})\nbroken line\n")),
-            [(id.to_owned(), "Resize (small)".to_owned())]
-        );
+        assert_eq!(parse_shortcuts(&format!("Resize (small) ({id})\nbroken line\n")), [(id.to_owned(), "Resize (small)".to_owned())]);
     }
 
     #[test]
     fn a_running_terminal_wins_unless_one_is_chosen() {
-        let installed = |terminal: &Terminal| {
-            ["Ghostty", "Warp", "Terminal"].contains(&terminal.name).then(|| PathBuf::from(terminal.name))
-        };
+        let installed = |terminal: &Terminal| ["Ghostty", "Warp", "Terminal"].contains(&terminal.name).then(|| PathBuf::from(terminal.name));
         let pick = |wanted, running: &'static str| {
-            pick_terminal(&TERMINALS, wanted, &|app| app == Path::new(running), &installed)
-                .map(|(terminal, _)| terminal.name)
+            pick_terminal(&TERMINALS, wanted, &|app| app == Path::new(running), &installed).map(|(terminal, _)| terminal.name)
         };
         assert_eq!(pick(None, "Terminal"), Some("Terminal"));
         assert_eq!(pick(None, ""), Some("Ghostty"));

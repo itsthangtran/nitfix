@@ -8,10 +8,7 @@ use objc2_core_foundation::{CFRetained, CFString, CFType};
 use objc2_core_graphics::{CGEventSource, CGEventSourceStateID};
 use objc2_foundation::{NSArray, NSNumber};
 use serde_json::{Value, json};
-use std::{
-    ffi::{CStr, c_char, c_void},
-    ptr::NonNull,
-};
+use std::{ffi::{CStr, c_char, c_void}, ptr::NonNull};
 
 /// HID usages as `hidutil` writes them: page 7 in the high word.
 pub const CAPS_LOCK: u64 = 0x7_0000_0039;
@@ -49,9 +46,7 @@ pub struct Mapping {
 
 fn client() -> Result<CFRetained<CFType>> {
     let raw = unsafe { IOHIDEventSystemClientCreateSimpleClient(std::ptr::null()) };
-    NonNull::new(raw)
-        .map(|raw| unsafe { CFRetained::from_raw(raw) })
-        .ok_or_else(|| anyhow!("Keyboard settings are not available"))
+    NonNull::new(raw).map(|raw| unsafe { CFRetained::from_raw(raw) }).ok_or_else(|| anyhow!("Keyboard settings are not available"))
 }
 
 fn set_property(key: &str, value: &Value) -> Result<()> {
@@ -115,8 +110,7 @@ const CORE_BRIGHTNESS: &CStr = c"/System/Library/PrivateFrameworks/CoreBrightnes
 
 fn backlight_client() -> Result<Retained<AnyObject>> {
     private::symbol(Some(CORE_BRIGHTNESS), c"OBJC_CLASS_$_KeyboardBrightnessClient")?;
-    let class =
-        AnyClass::get(c"KeyboardBrightnessClient").ok_or_else(|| anyhow!("The keyboard backlight is not available"))?;
+    let class = AnyClass::get(c"KeyboardBrightnessClient").ok_or_else(|| anyhow!("The keyboard backlight is not available"))?;
     let client: Option<Retained<AnyObject>> = unsafe { msg_send![class, new] };
     client.ok_or_else(|| anyhow!("The keyboard backlight is not available"))
 }
@@ -125,11 +119,7 @@ fn backlight_client() -> Result<Retained<AnyObject>> {
 pub fn adjust_backlight(change: f32) -> Result<f32> {
     let client = backlight_client()?;
     let ids: Option<Retained<NSArray<NSNumber>>> = unsafe { msg_send![&client, copyKeyboardBacklightIDs] };
-    let built_in = ids
-        .iter()
-        .flat_map(|ids| ids.iter())
-        .map(|id| id.as_u64())
-        .find(|id| unsafe { msg_send![&client, isKeyboardBuiltIn: *id] });
+    let built_in = ids.iter().flat_map(|ids| ids.iter()).map(|id| id.as_u64()).find(|id| unsafe { msg_send![&client, isKeyboardBuiltIn: *id] });
     let Some(id) = built_in else { bail!("This Mac has no built-in keyboard backlight") };
     let current: f32 = unsafe { msg_send![&client, brightnessForKeyboard: id] };
     let next = (current + change).clamp(0.0, 1.0);

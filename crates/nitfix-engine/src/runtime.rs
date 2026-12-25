@@ -32,11 +32,7 @@ pub(crate) type OnChange = Box<dyn Fn(Snapshot) + Send + Sync>;
 pub(crate) enum Command {
     Request(Request, Reply),
     /// Sends the entries of one feature at a time, so a late reader still gets a partial menu.
-    Menu {
-        invocation: Invocation,
-        deadline: Instant,
-        sink: Sender<Vec<MenuEntry>>,
-    },
+    Menu { invocation: Invocation, deadline: Instant, sink: Sender<Vec<MenuEntry>> },
     /// For every running feature.
     Signal(Signal),
     /// For one feature.
@@ -232,8 +228,7 @@ impl Runtime {
                     .map(|output| Response::Output { output })
             }
             Request::Permissions => {
-                let (granted, missing) =
-                    permissions::ALL.iter().partition(|permission| self.host.system.granted(**permission));
+                let (granted, missing) = permissions::ALL.iter().partition(|permission| self.host.system.granted(**permission));
                 Ok(Response::Permissions { granted, missing })
             }
         };
@@ -349,9 +344,7 @@ impl Runtime {
                 let on = if wanted == "toggle" { !self.is_enabled(index) } else { wanted == "on" };
                 self.enable(id, on)?;
                 match &self.slots[index].run {
-                    Run::Waiting(missing) => {
-                        bail!("{} is on but not working yet. {}", id.descriptor().title, needs_text(missing))
-                    }
+                    Run::Waiting(missing) => bail!("{} is on but not working yet. {}", id.descriptor().title, needs_text(missing)),
                     Run::Failed(problem) => bail!("{} is on but not working. {problem}", id.descriptor().title),
                     Run::Off | Run::Running => on,
                 }
@@ -530,20 +523,16 @@ impl Runtime {
     /// Starts and stops event sources to match what features need right now.
     fn reconcile(&mut self) {
         self.sync_tap();
-        let running =
-            |slot: &Slot, kinds: &[Kind]| slot.run == Run::Running && kinds.contains(&slot.id.descriptor().kind);
-        let workspace =
-            self.tap.is_some() || self.slots.iter().any(|slot| running(slot, &[Kind::Behavior, Kind::Action]));
+        let running = |slot: &Slot, kinds: &[Kind]| slot.run == Run::Running && kinds.contains(&slot.id.descriptor().kind);
+        let workspace = self.tap.is_some() || self.slots.iter().any(|slot| running(slot, &[Kind::Behavior, Kind::Action]));
         if workspace != self.workspace.is_some() {
             self.workspace = workspace.then(|| self.host.system.workspace(Box::new(self.signal_sink())));
             if self.tap.is_some() {
                 self.host.change_filters(Change::Front(self.host.system.frontmost()));
             }
         }
-        let pasteboard = self
-            .slots
-            .iter()
-            .any(|slot| running(slot, &[Kind::Behavior]) && slot.id.descriptor().group == Group::Clipboard);
+        let pasteboard =
+            self.slots.iter().any(|slot| running(slot, &[Kind::Behavior]) && slot.id.descriptor().group == Group::Clipboard);
         if pasteboard != self.pasteboard.is_some() {
             self.pasteboard = None;
             if pasteboard {
@@ -664,14 +653,7 @@ impl Runtime {
                     Run::Waiting(missing) => Some(needs_text(missing)),
                     Run::Failed(problem) => Some(problem.clone()),
                 };
-                FeatureState {
-                    id: slot.id,
-                    enabled: entry.enabled,
-                    hotkey: entry.hotkey,
-                    options: entry.options,
-                    specs,
-                    problem,
-                }
+                FeatureState { id: slot.id, enabled: entry.enabled, hotkey: entry.hotkey, options: entry.options, specs, problem }
             })
             .collect()
     }

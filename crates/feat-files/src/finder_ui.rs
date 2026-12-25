@@ -26,10 +26,7 @@ end repeat
 ";
 
 fn script(body: &str, items: &[PathBuf]) -> Result<String> {
-    let items = items
-        .iter()
-        .map(|path| path.to_str().context("This path cannot be sent to Finder"))
-        .collect::<Result<Vec<_>>>()?;
+    let items = items.iter().map(|path| path.to_str().context("This path cannot be sent to Finder")).collect::<Result<Vec<_>>>()?;
     Ok(osascript(&format!("{FILES}tell application \"Finder\"\n{body}\nend tell\nend run"), &items, TIMEOUT)?)
 }
 
@@ -79,9 +76,7 @@ fn is_selected(item: &Path) -> bool {
 fn is_editing() -> bool {
     let Some(finder) = apps::find(FINDER).into_iter().next() else { return false };
     let focused = ax::Element::app(finder.pid).element("AXFocusedUIElement");
-    focused
-        .and_then(|element| element.string("AXRole"))
-        .is_ok_and(|role| matches!(role.as_str(), "AXTextField" | "AXTextArea"))
+    focused.and_then(|element| element.string("AXRole")).is_ok_and(|role| matches!(role.as_str(), "AXTextField" | "AXTextArea"))
 }
 
 /// Selects a new item and opens its name for editing.
@@ -117,11 +112,7 @@ pub fn file_id(item: &Path) -> Result<(u64, u64)> {
 }
 
 fn find(dir: &Path, id: (u64, u64)) -> Option<PathBuf> {
-    fs::read_dir(dir)
-        .ok()?
-        .flatten()
-        .map(|entry| entry.path())
-        .find(|path| file_id(path).is_ok_and(|other| other == id))
+    fs::read_dir(dir).ok()?.flatten().map(|entry| entry.path()).find(|path| file_id(path).is_ok_and(|other| other == id))
 }
 
 pub fn open_windows(folders: &[PathBuf]) -> Result<()> {
@@ -154,10 +145,7 @@ fn from_url(url: &str) -> Option<PathBuf> {
     let mut bytes = Vec::with_capacity(text.len());
     let mut rest = text.as_bytes();
     while let Some((first, tail)) = rest.split_first() {
-        let code = tail
-            .get(..2)
-            .filter(|_| *first == b'%')
-            .and_then(|digits| u8::from_str_radix(str::from_utf8(digits).ok()?, 16).ok());
+        let code = tail.get(..2).filter(|_| *first == b'%').and_then(|digits| u8::from_str_radix(str::from_utf8(digits).ok()?, 16).ok());
         bytes.push(code.unwrap_or(*first));
         rest = if code.is_some() { &tail[2..] } else { tail };
     }

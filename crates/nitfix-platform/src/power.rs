@@ -16,11 +16,7 @@ unsafe extern "C" {
 pub struct Awake(u32);
 
 pub fn keep_awake(display_on: bool) -> Result<Awake> {
-    let kind = CFString::from_static_str(if display_on {
-        "PreventUserIdleDisplaySleep"
-    } else {
-        "PreventUserIdleSystemSleep"
-    });
+    let kind = CFString::from_static_str(if display_on { "PreventUserIdleDisplaySleep" } else { "PreventUserIdleSystemSleep" });
     let name = CFString::from_static_str("Nitfix keeps this Mac awake");
     let mut id = 0;
     match unsafe { IOPMAssertionCreateWithName(&*kind, LEVEL_ON, &*name, &mut id) } {

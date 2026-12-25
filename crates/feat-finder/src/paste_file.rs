@@ -14,17 +14,11 @@ use nitfix_core::{
 };
 use nitfix_platform::{finder_events as events, log, pasteboard};
 use serde_json::Value;
-use std::{
-    fs,
-    io::ErrorKind,
-    path::{Path, PathBuf},
-    sync::Arc,
-};
+use std::{fs, io::ErrorKind, path::{Path, PathBuf}, sync::Arc};
 
 const PLACES: &[Focus] = &[Focus::Files, Focus::Desktop];
 /// Best quality first.
-const IMAGES: [&str; 6] =
-    ["public.png", "public.tiff", "public.heic", "public.jpeg", "com.compuserve.gif", "org.webmproject.webp"];
+const IMAGES: [&str; 6] = ["public.png", "public.tiff", "public.heic", "public.jpeg", "com.compuserve.gif", "org.webmproject.webp"];
 const FILE_TYPES: [&str; 5] = [
     "public.file-url",
     "NSFilenamesPboardType",
@@ -69,8 +63,7 @@ fn choose(types: &[String], text: Option<&str>) -> Content {
     let words = text.is_some_and(|text| !text.trim().is_empty());
     let address = text.is_some_and(|text| {
         let text = text.trim();
-        (text.starts_with("https://") || text.starts_with("http://") || text.starts_with("data:"))
-            && !text.contains(char::is_whitespace)
+        (text.starts_with("https://") || text.starts_with("http://") || text.starts_with("data:")) && !text.contains(char::is_whitespace)
     });
     match IMAGES.iter().find(|kind| has(kind)) {
         Some(kind) if !words || address => Content::Image(kind),
@@ -81,8 +74,7 @@ fn choose(types: &[String], text: Option<&str>) -> Content {
 
 /// Gives the saved file its suggested name, unless someone renamed, moved or replaced it.
 fn rename(path: &Path, name: &str) -> Result<PathBuf> {
-    let (Some(folder), Some(extension)) = (path.parent(), path.extension().and_then(|extension| extension.to_str()))
-    else {
+    let (Some(folder), Some(extension)) = (path.parent(), path.extension().and_then(|extension| extension.to_str())) else {
         return Ok(path.into());
     };
     for number in 1.. {
@@ -99,7 +91,11 @@ fn rename(path: &Path, name: &str) -> Result<PathBuf> {
 fn name_later(path: PathBuf, text: Option<String>) -> Result<()> {
     std::thread::Builder::new().name("nitfix-finder-naming".into()).spawn(move || {
         let subject = text.as_deref().map_or(Subject::Image(&path), Subject::Text);
-        let Some(name) = suggest_name(&subject) else { return };
+        let name = match suggest_name(&subject) {
+            Ok(Some(name)) => name,
+            Ok(None) => return,
+            Err(problem) => return log::error(format_args!("no name was suggested: {problem:#}")),
+        };
         let was_selected = events::selection().is_ok_and(|found| found == [path.clone()]);
         if (was_selected && view::focus() == Focus::Text) || fs::symlink_metadata(&path).is_err() {
             return;
@@ -211,10 +207,7 @@ mod tests {
     #[test]
     fn images_and_text_are_told_apart() {
         assert_eq!(choose(&types(&["public.tiff", "public.png"]), None), Content::Image("public.png"));
-        assert_eq!(
-            choose(&types(&["public.tiff", "public.html"]), Some("https://a.example/b.png")),
-            Content::Image("public.tiff")
-        );
+        assert_eq!(choose(&types(&["public.tiff", "public.html"]), Some("https://a.example/b.png")), Content::Image("public.tiff"));
         assert_eq!(choose(&types(&["public.tiff", "public.utf8-plain-text"]), Some("1\t2")), Content::Text);
         assert_eq!(choose(&types(&["public.utf8-plain-text"]), Some("https://a.example")), Content::Text);
     }

@@ -33,7 +33,13 @@ impl Workspace {
         let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Cargo.toml");
         let json = capture(
             Command::new(cargo_path())
-                .args(["metadata", "--no-deps", "--format-version", "1", "--manifest-path"])
+                .args([
+                    "metadata",
+                    "--no-deps",
+                    "--format-version",
+                    "1",
+                    "--manifest-path",
+                ])
                 .arg(manifest),
         )?;
         serde_json::from_str(&json).context("read cargo metadata")
@@ -44,7 +50,10 @@ impl Workspace {
     }
 
     pub fn version(&self) -> Result<&str> {
-        let app = self.packages.iter().find(|package| package.name == "nitfix-app");
+        let app = self
+            .packages
+            .iter()
+            .find(|package| package.name == "nitfix-app");
         Ok(&app.context("nitfix-app is not in the workspace")?.version)
     }
 }
@@ -60,7 +69,9 @@ pub fn cargo(workspace: &Workspace) -> Command {
 }
 
 pub fn run(command: &mut Command) -> Result<()> {
-    let status = command.status().with_context(|| format!("start {}", name(command)))?;
+    let status = command
+        .status()
+        .with_context(|| format!("start {}", name(command)))?;
     if !status.success() {
         bail!("{} failed: {status}", name(command));
     }
@@ -68,7 +79,10 @@ pub fn run(command: &mut Command) -> Result<()> {
 }
 
 pub fn capture(command: &mut Command) -> Result<String> {
-    let output = command.stderr(Stdio::inherit()).output().with_context(|| format!("start {}", name(command)))?;
+    let output = command
+        .stderr(Stdio::inherit())
+        .output()
+        .with_context(|| format!("start {}", name(command)))?;
     if !output.status.success() {
         bail!("{} failed: {}", name(command), output.status);
     }
@@ -77,7 +91,10 @@ pub fn capture(command: &mut Command) -> Result<String> {
 
 /// Program and first argument only: later arguments can hold credentials.
 fn name(command: &Command) -> String {
-    let program = Path::new(command.get_program()).file_name().unwrap_or(command.get_program()).to_string_lossy();
+    let program = Path::new(command.get_program())
+        .file_name()
+        .unwrap_or(command.get_program())
+        .to_string_lossy();
     match command.get_args().next() {
         Some(first) => format!("{program} {}", first.to_string_lossy()),
         None => program.into_owned(),

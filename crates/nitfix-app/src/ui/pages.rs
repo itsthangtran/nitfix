@@ -31,20 +31,11 @@ pub(super) fn general(s: &State, k: &Kit) -> El {
         .build(k);
     let mut rows = vec![line("launch-at-login", setting(title("Launch at login", k), login, switch, k))];
     if waiting {
-        let open = Button::new("Open Login Items")
-            .on_press(|s: &mut State| s.send(Command::OpenLoginSettings))
-            .build(k)
-            .key("open-login-items");
-        rows.push(line(
-            "approval",
-            setting(title("Approval needed", k), "Turn on Nitfix under Open at Login.", open, k),
-        ));
+        let open = Button::new("Open Login Items").on_press(|s: &mut State| s.send(Command::OpenLoginSettings)).build(k).key("open-login-items");
+        rows.push(line("approval", setting(title("Approval needed", k), "Turn on Nitfix under Open at Login.", open, k)));
     }
     let version = text(env!("CARGO_PKG_VERSION")).font(k.ty.ui).color(k.c.text_muted);
-    rows.push(line(
-        "version",
-        setting(title("Version", k), "Nitfix is free and open source under the MIT license.", version, k),
-    ));
+    rows.push(line("version", setting(title("Version", k), "Nitfix is free and open source under the MIT license.", version, k)));
     let link = Button::new("Open GitHub")
         .on_press(|s: &mut State, tx: &mut Tx| {
             if let Err(error) = tx.open_url(REPOSITORY) {
@@ -53,10 +44,7 @@ pub(super) fn general(s: &State, k: &Kit) -> El {
         })
         .build(k)
         .key("open-github");
-    rows.push(line(
-        "source",
-        setting(title("Source code and issues", k), REPOSITORY.trim_start_matches("https://"), link, k),
-    ));
+    rows.push(line("source", setting(title("Source code and issues", k), REPOSITORY.trim_start_matches("https://"), link, k)));
     let enabled = s.features.iter().filter(|state| state.enabled).count();
     let intro = match enabled {
         0 => "Every feature starts turned off. Pick a group on the left, or search for what bothers you.".to_owned(),

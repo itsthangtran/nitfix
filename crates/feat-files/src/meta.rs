@@ -21,9 +21,8 @@ pub const LOCK: Spec = Spec::new(|task| each(task, |path| file_meta::set_locked(
     .menu(|look| look.entry_if(look.has_items() && !look.all(|fact| file_meta::is_locked(&fact.metadata)), "lock"));
 pub const UNLOCK: Spec = Spec::new(|task| each(task, |path| file_meta::set_locked(path, false)))
     .menu(|look| look.entry_if(look.facts.iter().any(|fact| file_meta::is_locked(&fact.metadata)), "lock.open"));
-pub const UNQUARANTINE: Spec = Spec::new(|task| each(task, file_meta::unquarantine)).menu(|look| {
-    look.entry_if(look.facts.iter().any(|fact| file_meta::is_quarantined(&fact.path)), "checkmark.shield")
-});
+pub const UNQUARANTINE: Spec = Spec::new(|task| each(task, file_meta::unquarantine))
+    .menu(|look| look.entry_if(look.facts.iter().any(|fact| file_meta::is_quarantined(&fact.path)), "checkmark.shield"));
 pub const EXECUTABLE: Spec = Spec::new(|task| each(task, make_executable)).menu(|look| {
     let plain = look.all(|fact| {
         fact.form == Form::File && fact.metadata.permissions().mode() & 0o111 == 0 && !never_runs(&fact.extension)
@@ -38,20 +37,17 @@ pub const COLOR: Spec = Spec::new(color_run).menu(|look| {
     let none = with_arg(look.row("None", "folder"), json!({ "color": "None" }));
     look.submenu("paintpalette", rows.into_iter().chain([none]).collect())
 });
-pub const QR: Spec = Spec::new(qr_run).menu(|look| {
-    look.entry_if(look.all(|fact| fact.form == Form::File && kinds::is_image(&fact.extension)), "qrcode.viewfinder")
-});
-pub const PRINT: Spec = Spec::new(print_run)
-    .menu(|look| look.entry_if(look.all(|fact| fact.form == Form::File && prints(&fact.extension)), "printer"));
+pub const QR: Spec = Spec::new(qr_run)
+    .menu(|look| look.entry_if(look.all(|fact| fact.form == Form::File && kinds::is_image(&fact.extension)), "qrcode.viewfinder"));
+pub const PRINT: Spec = Spec::new(print_run).menu(|look| look.entry_if(look.all(|fact| fact.form == Form::File && prints(&fact.extension)), "printer"));
 pub const REMOVE_LOCATION: Spec = Spec::new(|task| strip_all(task, false)).menu(|look| {
     // Reads headers only, and of a few files.
     let located = look.all(|fact| fact.form == Form::File && kinds::is_strippable(&fact.extension))
         && look.facts.iter().take(20).any(|fact| has_location(&fact.path));
     look.entry_if(located, "location.slash")
 });
-pub const REMOVE_METADATA: Spec = Spec::new(|task| strip_all(task, true)).menu(|look| {
-    look.entry_if(look.all(|fact| fact.form == Form::File && kinds::is_strippable(&fact.extension)), "eraser")
-});
+pub const REMOVE_METADATA: Spec = Spec::new(|task| strip_all(task, true))
+    .menu(|look| look.entry_if(look.all(|fact| fact.form == Form::File && kinds::is_strippable(&fact.extension)), "eraser"));
 
 /// Shades that stay readable once mixed with the light and dark parts of the icon.
 const COLORS: [(&str, (f64, f64, f64)); 8] = [
@@ -88,9 +84,7 @@ fn make_executable(path: &Path) -> Result<()> {
 }
 
 fn parse_hex(text: &str) -> Option<(f64, f64, f64)> {
-    let digits = text
-        .strip_prefix('#')
-        .filter(|digits| digits.len() == 6 && digits.bytes().all(|digit| digit.is_ascii_hexdigit()))?;
+    let digits = text.strip_prefix('#').filter(|digits| digits.len() == 6 && digits.bytes().all(|digit| digit.is_ascii_hexdigit()))?;
     let part = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).ok().map(|value| f64::from(value) / 255.0);
     Some((part(0)?, part(2)?, part(4)?))
 }
@@ -148,11 +142,7 @@ fn print_run(task: &Task) -> Result<Output> {
 }
 
 fn has_location(path: &Path) -> bool {
-    if extension(path) == "jxl" {
-        fs::read(path).is_ok_and(|bytes| jxl::has_location(&bytes))
-    } else {
-        vision::has_location(path)
-    }
+    if extension(path) == "jxl" { fs::read(path).is_ok_and(|bytes| jxl::has_location(&bytes)) } else { vision::has_location(path) }
 }
 
 fn strip_all(task: &Task, everything: bool) -> Result<Output> {

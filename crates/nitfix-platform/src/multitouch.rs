@@ -78,27 +78,15 @@ fn api() -> Result<&'static Api> {
         let find = |name| private::symbol(Some(LIBRARY), name);
         unsafe {
             Ok(Api {
-                list: std::mem::transmute::<NonNull<c_void>, unsafe extern "C" fn() -> *mut CFArray>(find(
-                    c"MTDeviceCreateList",
-                )?),
-                register: std::mem::transmute::<NonNull<c_void>, unsafe extern "C" fn(Device, Callback)>(find(
-                    c"MTRegisterContactFrameCallback",
-                )?),
-                unregister: std::mem::transmute::<NonNull<c_void>, unsafe extern "C" fn(Device, Callback)>(find(
-                    c"MTUnregisterContactFrameCallback",
-                )?),
-                start: std::mem::transmute::<NonNull<c_void>, unsafe extern "C" fn(Device, i32) -> i32>(find(
-                    c"MTDeviceStart",
-                )?),
-                stop: std::mem::transmute::<NonNull<c_void>, unsafe extern "C" fn(Device) -> i32>(find(
-                    c"MTDeviceStop",
-                )?),
+                list: std::mem::transmute::<NonNull<c_void>, unsafe extern "C" fn() -> *mut CFArray>(find(c"MTDeviceCreateList")?),
+                register: std::mem::transmute::<NonNull<c_void>, unsafe extern "C" fn(Device, Callback)>(find(c"MTRegisterContactFrameCallback")?),
+                unregister: std::mem::transmute::<NonNull<c_void>, unsafe extern "C" fn(Device, Callback)>(find(c"MTUnregisterContactFrameCallback")?),
+                start: std::mem::transmute::<NonNull<c_void>, unsafe extern "C" fn(Device, i32) -> i32>(find(c"MTDeviceStart")?),
+                stop: std::mem::transmute::<NonNull<c_void>, unsafe extern "C" fn(Device) -> i32>(find(c"MTDeviceStop")?),
             })
         }
     };
-    API.get_or_init(|| load().ok())
-        .as_ref()
-        .ok_or_else(|| anyhow!("Trackpad gestures are not available on this macOS version"))
+    API.get_or_init(|| load().ok()).as_ref().ok_or_else(|| anyhow!("Trackpad gestures are not available on this macOS version"))
 }
 
 type Sink = Box<dyn Fn(&Frame) + Send + Sync>;

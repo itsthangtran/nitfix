@@ -41,10 +41,7 @@ impl Remap {
                 rule(F2, PLAIN, "rename", FILES_AND_DESKTOP),
             ],
             Self::DeleteToTrash => {
-                vec![
-                    rule(DELETE, PLAIN, "trash", FILES_AND_DESKTOP),
-                    rule(FORWARD_DELETE, PLAIN, "trash", FILES_AND_DESKTOP),
-                ]
+                vec![rule(DELETE, PLAIN, "trash", FILES_AND_DESKTOP), rule(FORWARD_DELETE, PLAIN, "trash", FILES_AND_DESKTOP)]
             }
             Self::EscapeToParent => vec![rule(ESCAPE, PLAIN, "parent", FILES)],
         }
@@ -68,11 +65,7 @@ impl Part for Remap {
         if let Self::DeleteToTrash = self {
             ctx.claim_delete(self.id())?;
         }
-        host.add_filter(
-            self.id(),
-            FilterSlot::Normal,
-            Box::new(KeyFilter::new(ctx, self.rules(), host.poster(self.id()))),
-        );
+        host.add_filter(self.id(), FilterSlot::Normal, Box::new(KeyFilter::new(ctx, self.rules(), host.poster(self.id()))));
         Ok(())
     }
 
@@ -102,10 +95,7 @@ impl Part for Remap {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        behavior::tests::{down, recorder},
-        ctx::{FINDER, lock},
-    };
+    use crate::{behavior::tests::{down, recorder}, ctx::{FINDER, lock}};
     use nitfix_core::{InputFilter, Verdict};
 
     fn press(remap: &Remap, focus: Focus, key: Key, mods: Mods) -> Option<&'static str> {

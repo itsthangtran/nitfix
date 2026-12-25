@@ -10,19 +10,12 @@ use anyhow::Result;
 use nitfix_core::{FeatureId, FilterSlot, Host, Input, InputFilter, Mods, Signal, Verdict};
 use nitfix_platform::{apps, pasteboard};
 use std::{
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::{Arc, atomic::{AtomicBool, Ordering}},
     time::Duration,
 };
 
-const FORKLIFT: [&str; 4] = [
-    "com.binarynights.ForkLift",
-    "com.binarynights.ForkLift2",
-    "com.binarynights.ForkLift-3",
-    "com.binarynights.ForkLift-4",
-];
+const FORKLIFT: [&str; 4] =
+    ["com.binarynights.ForkLift", "com.binarynights.ForkLift2", "com.binarynights.ForkLift-3", "com.binarynights.ForkLift-4"];
 const PLACES: &[Focus] = &[Focus::Files, Focus::Desktop];
 const CHECK: Duration = Duration::from_millis(100);
 /// Checks for the copy to arrive. A large selection takes Finder a moment.
@@ -33,13 +26,8 @@ const CHECKS: u8 = 30;
 enum Stage {
     #[default]
     Idle,
-    Copying {
-        before: i64,
-        checks: u8,
-    },
-    Cut {
-        count: i64,
-    },
+    Copying { before: i64, checks: u8 },
+    Cut { count: i64 },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -62,9 +50,7 @@ fn step(stage: Stage, event: Event, count: i64) -> (Stage, Vec<Effect>) {
         (_, Event::Cut) => (Stage::Copying { before: count, checks: CHECKS }, vec![Effect::Copy, Effect::CheckLater]),
         (Stage::Copying { before, .. }, Event::Check) if count != before => (Stage::Cut { count }, Vec::new()),
         (Stage::Copying { checks: 0, .. }, Event::Check) => (Stage::Idle, Vec::new()),
-        (Stage::Copying { before, checks }, Event::Check) => {
-            (Stage::Copying { before, checks: checks - 1 }, vec![Effect::CheckLater])
-        }
+        (Stage::Copying { before, checks }, Event::Check) => (Stage::Copying { before, checks: checks - 1 }, vec![Effect::CheckLater]),
         (stage, Event::Check) => (stage, Vec::new()),
         (Stage::Copying { before, .. }, Event::Paste) if count != before => (Stage::Idle, vec![Effect::Move]),
         (Stage::Cut { count: cut }, Event::Paste) if count == cut => (Stage::Idle, vec![Effect::Move]),
@@ -152,9 +138,7 @@ fn filter(ctx: &Arc<Ctx>, post: Poster, armed: Arc<AtomicBool>) -> CutFilter {
 
 /// ForkLift has no cached focus, so its text fields are recognized here.
 fn forklift_ready() -> bool {
-    apps::frontmost()
-        .is_some_and(|app| FORKLIFT.contains(&app.bundle.as_str()) && view::types_text(&app.bundle) == Some(false))
-        && !view::launcher_open()
+    apps::frontmost().is_some_and(|app| FORKLIFT.contains(&app.bundle.as_str()) && view::types_text(&app.bundle) == Some(false)) && !view::launcher_open()
 }
 
 impl Part for CutPaste {
@@ -165,11 +149,7 @@ impl Part for CutPaste {
     fn start(&mut self, ctx: &Arc<Ctx>, host: &dyn Host) -> Result<()> {
         self.stage = Stage::Idle;
         self.armed.store(false, Ordering::Relaxed);
-        host.add_filter(
-            self.id(),
-            FilterSlot::Normal,
-            Box::new(filter(ctx, host.poster(self.id()), self.armed.clone())),
-        );
+        host.add_filter(self.id(), FilterSlot::Normal, Box::new(filter(ctx, host.poster(self.id()), self.armed.clone())));
         Ok(())
     }
 
@@ -199,8 +179,8 @@ impl Part for CutPaste {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::behavior::tests::{down, recorder, up};
     use crate::ctx::FINDER;
+    use crate::behavior::tests::{down, recorder, up};
 
     #[test]
     fn a_cut_moves_once_and_then_pastes_normally() {

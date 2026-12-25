@@ -1,25 +1,14 @@
 //! Trackpad gestures: middle click, and volume or brightness by sliding.
 
-use crate::{
-    lock,
-    steps::{CHECK, Level, Stepper},
-    util,
-};
+use crate::{lock, steps::{CHECK, Level, Stepper}, util};
 use anyhow::Result;
 use nitfix_core::{
     Feature, FeatureId, FilterSlot, Host, Input, InputFilter, MouseButton, Signal, Verdict, settings::OptionSpec,
 };
-use nitfix_platform::{
-    cursor, hid,
-    multitouch::{self, Finger},
-    synth,
-};
+use nitfix_platform::{cursor, hid, multitouch::{self, Finger}, synth};
 use serde_json::{Value, json};
 use std::{
-    sync::{
-        Arc, Mutex,
-        atomic::{AtomicBool, AtomicUsize, Ordering},
-    },
+    sync::{Arc, Mutex, atomic::{AtomicBool, AtomicUsize, Ordering}},
     time::Duration,
 };
 
@@ -145,8 +134,7 @@ impl Feature for MiddleClick {
         let filter: Box<dyn InputFilter>;
         if util::text(&options, "gesture", "tap") == "click" {
             let fingers = Arc::new(AtomicUsize::new(0));
-            filter =
-                Box::new(ClickSwap { wanted, used: clicked.clone(), fingers: fingers.clone(), held: Vec::new(), post });
+            filter = Box::new(ClickSwap { wanted, used: clicked.clone(), fingers: fingers.clone(), held: Vec::new(), post });
             self.watch = Some(multitouch::watch(move |frame| {
                 fingers.store(frame.fingers.len(), Ordering::Release);
                 if frame.fingers.is_empty() {
@@ -436,8 +424,7 @@ mod tests {
 
     #[test]
     fn a_click_needs_all_fingers_up_before_the_next_one() {
-        let (used, fingers, count) =
-            (Arc::new(AtomicBool::new(false)), Arc::new(AtomicUsize::new(3)), Arc::new(AtomicUsize::new(0)));
+        let (used, fingers, count) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicUsize::new(3)), Arc::new(AtomicUsize::new(0)));
         let clicks = count.clone();
         let post: Post = Box::new(move |_, _| {
             clicks.fetch_add(1, Ordering::Relaxed);
@@ -458,8 +445,7 @@ mod tests {
 
     /// Total steps while one finger moves in small moves.
     fn slide(slide: &mut Slide, x: f32, from: f32, to: f32, shift: bool) -> i32 {
-        let total =
-            (0..=100).map(|step| slide.frame(&[at(1, x, from + (to - from) * step as f32 / 100.0)], shift)).sum();
+        let total = (0..=100).map(|step| slide.frame(&[at(1, x, from + (to - from) * step as f32 / 100.0)], shift)).sum();
         slide.frame(&[], shift);
         total
     }

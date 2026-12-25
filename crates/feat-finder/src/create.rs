@@ -28,9 +28,7 @@ pub fn new_file(folder: &Path, stem: &str, extension: &str, bytes: &[u8]) -> Res
         let mut file = match OpenOptions::new().write(true).create_new(true).open(&path) {
             Ok(file) => file,
             Err(taken) if taken.kind() == ErrorKind::AlreadyExists => continue,
-            Err(problem) => {
-                return Err(problem).with_context(|| format!("No file could be created in {}", folder.display()));
-            }
+            Err(problem) => return Err(problem).with_context(|| format!("No file could be created in {}", folder.display())),
         };
         if let Err(problem) = file.write_all(bytes) {
             drop(file);
@@ -45,17 +43,13 @@ pub fn new_file(folder: &Path, stem: &str, extension: &str, bytes: &[u8]) -> Res
 /// Selects a file Finder may not have noticed yet. False when it never shows up there.
 pub fn show(path: &Path) -> bool {
     let wanted = [path.to_path_buf()];
-    let shown =
-        || events::select(&wanted).is_ok() && events::selection().is_ok_and(|found| same_files(&found, &wanted));
+    let shown = || events::select(&wanted).is_ok() && events::selection().is_ok_and(|found| same_files(&found, &wanted));
     poll(Duration::from_secs(4), || shown().then_some(())).is_some()
 }
 
 /// Finder reports `/private/tmp` for `/tmp`, so spelling is not enough.
 fn same_files(a: &[PathBuf], b: &[PathBuf]) -> bool {
-    a.len() == b.len()
-        && a.iter()
-            .zip(b)
-            .all(|(a, b)| a == b || fs::canonicalize(a).ok().is_some_and(|a| Some(a) == fs::canonicalize(b).ok()))
+    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| a == b || fs::canonicalize(a).ok().is_some_and(|a| Some(a) == fs::canonicalize(b).ok()))
 }
 
 #[cfg(test)]

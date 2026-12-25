@@ -1,0 +1,23 @@
+{
+  "commit": "4d5ba7a5f8e0a9223e2d32d483fe2bf05d3d8bde",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.new-text-file",
+    "right click empty area of finder-menu.new-text-file in Finder and click New Text File",
+    "type notes and Return, because the name is already being edited",
+    "list finder-menu.new-text-file: notes.txt, old.md",
+    "right click empty area of finder-menu.new-text-file in Finder and click New Text File",
+    "type second and Return, because the name is already being edited",
+    "list finder-menu.new-text-file: notes.txt, old.md, second.md",
+    "right click old.md: no New Text File row",
+    "right click empty area of finder-menu.new-text-file: no New Text File row",
+    "turned finder-menu.new-text-file off first, so Finder's menu is back to normal"
+  ],
+  "observed": "an empty Untitled.txt was created with its name open for typing; the options changed it to Draft.md; no row on a file",
+  "artifacts": [
+    "verification/scripts/finder-menu/move-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

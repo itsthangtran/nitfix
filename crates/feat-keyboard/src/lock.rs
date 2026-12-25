@@ -8,8 +8,8 @@
 use crate::util::{self, Request};
 use anyhow::{Result, bail};
 use nitfix_core::{
-    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Invocation, Key, Mods, MouseButton, Output, Signal,
-    Verdict, settings::OptionSpec,
+    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Invocation, Key, Mods, MouseButton, Output, Signal, Verdict,
+    settings::OptionSpec,
 };
 use nitfix_platform::{Rect, apps, cursor, log, shield, symbolic_hotkeys, tap};
 use serde_json::Value;
@@ -45,15 +45,7 @@ struct InputLock {
 
 impl InputLock {
     fn new(deadline: Instant) -> Self {
-        Self {
-            deadline,
-            presses: 0,
-            last_press: None,
-            keys: Vec::new(),
-            mods: Vec::new(),
-            buttons: Vec::new(),
-            done: false,
-        }
+        Self { deadline, presses: 0, last_press: None, keys: Vec::new(), mods: Vec::new(), buttons: Vec::new(), done: false }
     }
 
     /// Passes everything once `done`.
@@ -83,9 +75,7 @@ impl InputLock {
                 true
             }
             Input::MouseUp { button, .. } => take(&mut self.buttons, *button),
-            Input::MediaKey { .. } | Input::MouseMoved { .. } | Input::MouseDragged { .. } | Input::Scroll { .. } => {
-                true
-            }
+            Input::MediaKey { .. } | Input::MouseMoved { .. } | Input::MouseDragged { .. } | Input::Scroll { .. } => true,
         };
         if consumed && !self.done { Verdict::Consume } else { Verdict::Pass }
     }
@@ -180,10 +170,7 @@ impl LockMode {
             bail!("Input is already locked");
         }
         if tap::secure_input() {
-            bail!(
-                "{} uses Secure Keyboard Entry, so the way out could not be seen. Close its password field first",
-                secure_app()
-            );
+            bail!("{} uses Secure Keyboard Entry, so the way out could not be seen. Close its password field first", secure_app());
         }
         let options = host.options(self.id());
         let minutes = util::number(&options, "limit", self.default_minutes(), 1.0, 480.0);
@@ -191,21 +178,14 @@ impl LockMode {
         let gestures = shield::block_gestures().inspect_err(|error| log::error(format_args!("{error:#}"))).ok();
         let layout = shield::layout();
         let shield = self.cover(limit)?;
-        if self.black
-            && let Err(error) = cursor::hide("cleaning-mode")
-        {
+        if self.black && let Err(error) = cursor::hide("cleaning-mode") {
             log::error(format_args!("{error:#}"));
         }
         let started = Instant::now();
         let deadline = started + limit;
-        self.session =
-            Some(Session { started, deadline, shield, layout, _pointer: cursor::freeze(), _gestures: gestures });
+        self.session = Some(Session { started, deadline, shield, layout, _pointer: cursor::freeze(), _gestures: gestures });
         ACTIVE.store(true, Ordering::Release);
-        host.add_filter(
-            self.id(),
-            FilterSlot::Early,
-            Box::new(Filter { lock: InputLock::new(deadline), post: host.poster(self.id()) }),
-        );
+        host.add_filter(self.id(), FilterSlot::Early, Box::new(Filter { lock: InputLock::new(deadline), post: host.poster(self.id()) }));
         host.wake_after(self.id(), TICK, 1);
         Ok(())
     }
@@ -321,10 +301,7 @@ mod tests {
         /// Presses and releases Command.
         fn command(&mut self, millis: u64, key: Key) -> [Verdict; 2] {
             let down = Mods { command: true, ..Mods::default() };
-            [
-                self.after(millis, &Input::ModsChanged { key, mods: down }),
-                self.after(50, &Input::ModsChanged { key, mods: Mods::default() }),
-            ]
+            [self.after(millis, &Input::ModsChanged { key, mods: down }), self.after(50, &Input::ModsChanged { key, mods: Mods::default() })]
         }
     }
 
@@ -338,10 +315,7 @@ mod tests {
     fn six_quick_command_presses_unlock_with_either_key() {
         let mut bench = Bench::new();
         for press in 0..5 {
-            assert_eq!(
-                bench.command(1900, if press % 2 == 0 { LEFT_COMMAND } else { RIGHT_COMMAND }),
-                [Verdict::Consume, Verdict::Consume]
-            );
+            assert_eq!(bench.command(1900, if press % 2 == 0 { LEFT_COMMAND } else { RIGHT_COMMAND }), [Verdict::Consume, Verdict::Consume]);
         }
         assert_eq!(bench.after(0, &Input::KeyUp(key(3))), Verdict::Pass);
         bench.command(100, LEFT_COMMAND);

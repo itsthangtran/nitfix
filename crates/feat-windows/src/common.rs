@@ -149,9 +149,7 @@ mod tests {
 
     #[test]
     fn options_fall_back_when_missing_or_of_another_type() {
-        let options = Options::from(
-            json!({"flag": "yes", "count": 5, "mode": "", "apps": ["com.a", "", 3, {"bundle": "com.b"}]}),
-        );
+        let options = Options::from(json!({"flag": "yes", "count": 5, "mode": "", "apps": ["com.a", "", 3, {"bundle": "com.b"}]}));
         assert!(options.flag("flag", true));
         assert_eq!(options.number("count", 1.0), 5.0);
         assert_eq!(options.text("mode", "hide"), "hide");
