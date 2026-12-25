@@ -2,20 +2,19 @@
 //! screen, and a menu bar icon that shows one state.
 
 use crate::{log, main_thread, pasteboard};
-use block2::RcBlock;
 use objc2::{
     AllocAnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send,
     rc::Retained,
-    runtime::{AnyObject, Bool, NSObject},
+    runtime::{AnyObject, NSObject},
     sel,
 };
 use objc2_app_kit::{
-    NSApplication, NSAutoresizingMaskOptions, NSBackingStoreType, NSBezierPath, NSButton, NSColor, NSEvent, NSFont,
-    NSImage, NSImageResizingMode, NSImageScaling, NSImageView, NSPanel, NSScreen, NSStatusBar, NSStatusItem,
-    NSTextAlignment, NSTextField, NSTextView, NSView, NSVisualEffectBlendingMode, NSVisualEffectMaterial,
-    NSVisualEffectState, NSVisualEffectView, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
+    NSApplication, NSAutoresizingMaskOptions, NSBackingStoreType, NSButton, NSColor, NSEvent, NSFont, NSImage,
+    NSImageScaling, NSImageView, NSPanel, NSScreen, NSStatusBar, NSStatusItem, NSTextAlignment, NSTextField,
+    NSTextView, NSView, NSVisualEffectBlendingMode, NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView,
+    NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
 };
-use objc2_foundation::{NSEdgeInsets, NSPoint, NSRect, NSSize, NSString};
+use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 use std::{
     cell::{Cell, RefCell},
     time::Duration,
@@ -275,21 +274,6 @@ pub fn show_message(icon: &str, message: &str) {
     });
 }
 
-/// Cuts the blur behind the window too, which a corner radius does not.
-fn pill() -> Retained<NSImage> {
-    let radius = HUD_HEIGHT / 2.0;
-    let draw = RcBlock::new(move |frame: NSRect| {
-        NSColor::blackColor().set();
-        NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(frame, radius, radius).fill();
-        Bool::YES
-    });
-    let size = NSSize::new(HUD_HEIGHT + 1.0, HUD_HEIGHT);
-    let image = NSImage::imageWithSize_flipped_drawingHandler(size, false, &draw);
-    image.setCapInsets(NSEdgeInsets { top: 0.0, left: radius, bottom: 0.0, right: radius });
-    image.setResizingMode(NSImageResizingMode::Stretch);
-    image
-}
-
 fn hud(main: MainThreadMarker) -> Hud {
     let frame = rect(0.0, 0.0, 240.0, HUD_HEIGHT);
     let window = NSPanel::initWithContentRect_styleMask_backing_defer(
@@ -314,7 +298,15 @@ fn hud(main: MainThreadMarker) -> Hud {
     glass.setMaterial(NSVisualEffectMaterial::HUDWindow);
     glass.setBlendingMode(NSVisualEffectBlendingMode::BehindWindow);
     glass.setState(NSVisualEffectState::Active);
-    glass.setMaskImage(Some(&pill()));
+    glass.setWantsLayer(true);
+    // Rounded corners without linking QuartzCore.
+    if let Some(layer) = unsafe { msg_send![&glass, layer] } {
+        let layer: Retained<NSObject> = layer;
+        unsafe {
+            let _: () = msg_send![&layer, setCornerRadius: HUD_HEIGHT / 2.0];
+            let _: () = msg_send![&layer, setMasksToBounds: true];
+        }
+    }
     let icon = NSImageView::initWithFrame(NSImageView::alloc(main), rect(18.0, (HUD_HEIGHT - 24.0) / 2.0, 24.0, 24.0));
     icon.setImageScaling(NSImageScaling::ScaleProportionallyUpOrDown);
     icon.setContentTintColor(Some(&NSColor::labelColor()));
