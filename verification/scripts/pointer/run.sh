@@ -54,7 +54,8 @@ if wants hide-idle-pointer; then
   finish
 fi
 
-if wants center-pointer-on-wake; then
+# Only when asked for: a guest that stays locked has to restart.
+if [[ " $ONLY " == *" center-pointer-on-wake "* ]]; then
   begin center-pointer-on-wake
   is_locked() { ioreg -n Root -d1 -a | grep -A1 CGSSessionScreenIsLocked | grep -q true; }
   # Locks with Control+Command+Q and unlocks by typing the password of the guest.
