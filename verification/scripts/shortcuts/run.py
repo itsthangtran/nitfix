@@ -1,5 +1,5 @@
 """Runs every Nitfix action from a real shortcut with `shortcuts run`. Arguments limit it to those slugs."""
-import glob, json, os, plistlib, re, shutil, subprocess, sys, time
+import base64, glob, json, os, plistlib, re, shutil, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "../system"))
@@ -58,14 +58,9 @@ def spec():
     for direction in ("Next", "Previous"):
         made[f"nf-switch-space-{direction.lower()}"] = [
             {"action": "SwitchSpace", "args": {"direction": pick(direction)}, "returns": False}]
-    # The question whether a shortcut may run comes with its first Nitfix action and takes the front, so these ask
-    # something harmless first and give the test time to bring an app forward.
-    wait, ask = {"action": "is.workflow.actions.delay", "args": {"WFDelayTime": 7}}, {"action": "GetKeepAwake", "args": {}}
-    for slug in ("toggle-passwords-window", "toggle-weather-window", "toggle-now-playing-window", "toggle-hidden-files",
-                 "toggle-finder", "toggle-terminal", "isolate-window"):
-        once = {"action": CASES[slug][0], "args": {}, "returns": False}
-        made[f"nf-{slug}-twice"] = [ask, wait, once, wait, once]
-        made[f"nf-{slug}-later"] = [ask, wait, once]
+    for slug in ("export-app-settings", "get-latest-screenshots"):
+        encode = {"action": "is.workflow.actions.base64encode", "args": {"WFInput": "previous", "WFEncodeMode": "Encode", "WFBase64LineBreakMode": "None"}}
+        made[f"nf-{slug}"].append(encode)
     # Text a person or another action may give.
     made["nf-typed-id"] = [{"action": "SetAutoQuit", "args": {"change": " ON "}}]
     made["nf-typed-wrong"] = [{"action": "SetAutoQuit", "args": {"change": "Banana"}}]
@@ -88,7 +83,7 @@ def install():
         sys.exit(f"The shortcuts were not made: {made}")
 
 
-def allow():
+def allow(by_keys=False):
     """Answers "Allow this shortcut to run actions from Nitfix?", which Shortcuts asks at every run here."""
     box = next((row for row in windows("Shortcuts") if row[1] == "Privacy"), None)
     if box is None: return None
@@ -97,6 +92,11 @@ def allow():
     x, y, w, h = box[3:]
     time.sleep(0.3)
     sharing = h > 150
+    if by_keys:  # For a question that another window covers.
+        key("tab")
+        key("space")
+        time.sleep(0.5)
+        return "running"
     if sharing: click(x + w * 0.5, y + h - 20)
     else: click(x + w * 0.75, y + h * 0.7)
     time.sleep(0.5)
@@ -105,7 +105,7 @@ def allow():
 
 class Run:
     """A running shortcut."""
-    def __init__(self, name, given=None):
+    def __init__(self, name, given=None, by_keys=False):
         self.name, self.path = name, f"{WORK}/out-{name}"
         shutil.rmtree(self.path, ignore_errors=True)
         if os.path.exists(self.path): os.remove(self.path)
@@ -117,7 +117,7 @@ class Run:
         # An action that waits for a selection must not be disturbed later, so answer the questions first.
         end = time.time() + (10 if given else 6)
         while self.process.poll() is None and time.time() < end:
-            if allow() == ("sharing" if given else "running"): break
+            if allow(by_keys) == ("sharing" if given else "running"): break
 
     def end(self, seconds=25):
         try:
@@ -129,7 +129,7 @@ class Run:
         if self.process.returncode: return f"ERROR {said}"
         if os.path.isfile(self.path):
             with open(self.path, "rb") as file: data = file.read()
-            return data.decode(errors="replace").strip() if len(data) < 4000 else f"{len(data)} bytes"
+            return data.decode(errors="replace").strip() if len(data) < 4000 or b"\n" not in data[:4000] else f"{len(data)} bytes"
         if os.path.isdir(self.path): return ",".join(sorted(os.listdir(self.path)))
         return said or ",".join(map(os.path.basename, glob.glob(f"{self.path}*")))
 
@@ -169,9 +169,8 @@ def two_state(slug, read, feature, inverted=False):
 
 
 def nitfix_on(slug): return lambda: state(slug) == "on"
-def same_file(one, other):
-    if not (os.path.isfile(one) and os.path.isfile(other)): return False
-    with open(one, "rb") as a, open(other, "rb") as b: return a.read() == b.read()
+def same_file(encoded, path):
+    with open(path, "rb") as file: return base64.b64encode(file.read()).decode() == "".join(encoded.split())
 
 
 os.makedirs(WORK, exist_ok=True)
@@ -232,15 +231,14 @@ if wanted("set-media-keys-target") or wanted("get-media-keys-target"):
 for slug, bundle in (("toggle-finder", "com.apple.finder"), ("toggle-terminal", "com.apple.Terminal")):
     if wanted(slug):
         with Case(f"intent.{slug}") as case:
-            case.step(f"shortcuts run nf-{slug}-twice: wait 7 seconds, the action, 7 seconds, the action again")
-            run = Run(f"{slug}-twice")
             sh("open", "-a", "TextEdit")
             case.check("before: TextEdit is in front", until(lambda: front() == "com.apple.TextEdit", 5), front())
-            case.check(f"{bundle} is in front", until(lambda: front() == bundle, 12), front())
+            finishes(case, slug)
+            case.check(f"{bundle} is in front", until(lambda: front() == bundle, 8), front())
+            time.sleep(1)
             case.shot()
-            case.check("the second time hides it", until(lambda: front() != bundle, 12), front())
-            said = run.end()
-            case.check("finishes", said == "", said)
+            finishes(case, slug)
+            case.check("a second run hides it", until(lambda: front() == "com.apple.TextEdit", 6), front())
 
 if wanted("isolate-window"):
     with Case("intent.isolate-window") as case:
@@ -249,12 +247,10 @@ if wanted("isolate-window"):
         small = lambda: osa('tell application "TextEdit" to count (windows whose miniaturized is true)')
         shown = lambda: osa('tell application "System Events" to get visible of process "Finder"')
         case.check("before: Finder shows and no window is minimized", (small(), shown()) == ("0", "true"), (small(), shown()))
-        case.step("shortcuts run nf-isolate-window-later: wait 7 seconds with TextEdit in front, then the action")
-        run = Run("isolate-window-later")
         sh("open", "-a", "TextEdit")
         case.check("before: TextEdit is in front", until(lambda: front() == "com.apple.TextEdit", 5), front())
-        said = run.end()
-        case.check("finishes", said == "", said)
+        time.sleep(1)
+        finishes(case, "isolate-window")
         case.check("one of two TextEdit windows is minimized", until(lambda: small() == "1", 5), small())
         case.equal("Finder is visible", shown(), "false")
         case.shot()
@@ -282,14 +278,11 @@ if wanted("toggle-hidden-files"):
         time.sleep(1.5)
         listed = lambda: ".secret" in helper.ui("dump", "com.apple.finder", check=False)
         case.check("before: the hidden file is not in the window", not listed())
-        case.step("shortcuts run nf-toggle-hidden-files-twice: wait 7 seconds, the action, 7 seconds, the action again")
-        run = Run("toggle-hidden-files-twice")
-        osa('tell application "Finder" to activate')
-        case.check("the hidden file is in the window", until(listed, 14))
+        finishes(case, "toggle-hidden-files")
+        case.check("the hidden file is in the window", until(listed, 6))
         case.shot()
-        case.check("the second time hides it again", until(lambda: not listed(), 14))
-        said = run.end()
-        case.check("finishes", said == "", said)
+        finishes(case, "toggle-hidden-files")
+        case.check("a second run hides it again", until(lambda: not listed(), 6))
 
 if wanted("set-folder-color"):
     with Case("intent.set-folder-color") as case:
@@ -313,7 +306,7 @@ if wanted("export-app-settings"):
         if case.check("one file is in Downloads", len(made) == 1, (said, made)):
             path = f"{downloads}/{made[0]}"
             with open(path, "rb") as file: case.check("it holds TextEdit's settings", b"NitfixProbe" in file.read())
-            case.check("the shortcut received that file", same_file(f"{WORK}/out-export-app-settings", path), said)
+            case.check("the shortcut received that file", same_file(said, path), said[:80])
             os.remove(path)
         sh("defaults", "delete", "com.apple.TextEdit", "NitfixProbe")
 
@@ -329,7 +322,7 @@ if wanted("get-latest-screenshots"):
             time.sleep(1)
             said = go(case, "get-latest-screenshots")
             path = f"{desktop}/{made[0]}"
-            case.check("the shortcut received that picture", same_file(f"{WORK}/out-get-latest-screenshots", path), said)
+            case.check("the shortcut received that picture", same_file(said, path), said[:80])
             os.remove(path)
 
 if wanted("set-default-browser"):
@@ -513,7 +506,7 @@ def play():
     sh("open", "-a", "QuickTime Player", speech)
     until(lambda: front() == "com.apple.QuickTimePlayerX", 15)
     time.sleep(2)
-    key("play")
+    key("space")
     time.sleep(3)
 
 
@@ -530,15 +523,15 @@ for slug, (prepare, owner) in WINDOWS.items():
             time.sleep(4)
             opened = lambda: [row for row in windows() if row[0].startswith(owner) and row[2] in (25, 101) and row[6] >= 100]
             case.check("before: closed", not opened(), opened())
-            # One shortcut that runs the action twice, since the window can cover the question of a second run.
-            case.step(f"shortcuts run nf-{slug}-twice: wait 7 seconds, the action, 7 seconds, the action again")
-            run = Run(f"{slug}-twice")
-            case.check("the window opened", bool(until(opened, 14)), opened())
+            finishes(case, slug)
+            case.check("the window opened", bool(until(opened, 6)), opened())
             time.sleep(1)
             case.shot()
+            case.step(f"shortcuts run nf-{slug} again, allowed with Tab and Space")
+            run = Run(slug, by_keys=True)
             said = run.end()
             case.check("finishes", said == "", said)
-            case.check("the second time closed it", until(lambda: not opened(), 12), opened())
+            case.check("a second run closes it", until(lambda: not opened(), 6), opened())
         for name in ("QuickTime Player", "WeatherMenu", "PasswordsMenuBarExtra"): sh("killall", name)
 
 if wanted("cycle-audio-output"):

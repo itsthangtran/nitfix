@@ -5,7 +5,7 @@ OUT = os.environ.get("OUT", "/tmp/nitfix/out")
 CG = ctypes.CDLL("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
 SKY = ctypes.CDLL("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight")
 FLAGS = {"shift": 0x20000, "ctrl": 0x40000, "opt": 0x80000, "cmd": 0x100000}
-CODES = {"k": 40, "a": 0, "c": 8, "n": 45, "d": 2, "q": 12, "return": 36, "escape": 53, "delete": 51, "3": 20, "f1": 122, "play": 49}
+CODES = {"k": 40, "a": 0, "c": 8, "n": 45, "d": 2, "q": 12, "return": 36, "escape": 53, "delete": 51, "3": 20, "f1": 122, "space": 49, "tab": 48}
 
 
 class Point(ctypes.Structure):

@@ -3,7 +3,7 @@
 
 Shortcuts files need an Apple signature, so this writes the library's database directly.
 usage: make.py <spec.json>   spec: {"name": [{"action": "GetKeepAwake", "args": {...}}, ...]}
-"input" as an argument value stands for the shortcut's input. Prints the identifier of each shortcut as JSON.
+"input" as an argument value stands for the shortcut's input and "previous" for the result of the action before. Prints the identifier of each shortcut as JSON.
 """
 import json, os, plistlib, sqlite3, sys, time, uuid
 
@@ -12,15 +12,18 @@ DB = os.path.expanduser("~/Library/Shortcuts/Shortcuts.sqlite")
 INPUT = {"Value": {"Type": "ExtensionInput"}, "WFSerializationType": "WFTextTokenAttachment"}
 
 
-def step(entry):
+def step(entry, previous=None):
     name = entry["action"]
-    args = {key: INPUT if value == "input" else value for key, value in entry.get("args", {}).items()}
+    before = {"Value": {"OutputName": "Result", "OutputUUID": previous, "Type": "ActionOutput"},
+              "WFSerializationType": "WFTextTokenAttachment"}
+    special = {"input": INPUT, "previous": before}
+    args = {key: special.get(value, value) if isinstance(value, str) else value for key, value in entry.get("args", {}).items()}
+    args["UUID"] = str(uuid.uuid4()).upper()
     if name.startswith("is.workflow"):
         return {"WFWorkflowActionIdentifier": name, "WFWorkflowActionParameters": args}
     bundle, app = entry.get("bundle", APP), entry.get("app", "Nitfix")
     args["AppIntentDescriptor"] = {
         "AppIntentIdentifier": name, "BundleIdentifier": bundle, "Name": app, "TeamIdentifier": "0000000000"}
-    args["UUID"] = str(uuid.uuid4()).upper()
     return {"WFWorkflowActionIdentifier": f"{bundle}.{name}", "WFWorkflowActionParameters": args}
 
 
@@ -55,7 +58,9 @@ def main():
     with db:
         db.execute("DELETE FROM ZSHORTCUT WHERE ZNAME LIKE 'nf-%'")
         for name, entries in json.load(open(sys.argv[1])).items():
-            steps = [step(entry) for entry in entries]
+            steps = []
+            for entry in entries:
+                steps.append(step(entry, steps[-1]["WFWorkflowActionParameters"]["UUID"] if steps else None))
             if entries[-1].get("returns", True):
                 steps = finish(steps)
             made[name] = str(uuid.uuid4()).upper()
