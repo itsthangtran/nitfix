@@ -97,7 +97,7 @@ int main(int count, char **words) { @autoreleasepool {
             usleep(MAX(word(3).intValue, 100) * 1000);
         }
     } else if ([command isEqual:@"type"]) { // lower case letters of the US layout
-        NSString *letters = @"asdfhgzxcv?bqweryt123465=97-80]ou[ip?lj'k;";
+        NSString *letters = @"asdfhgzxcv?bqweryt123465=97-80]ou[ip?lj'k;\\,/nm.";
         for (NSUInteger i = 0; i < word(2).length; i++) {
             int code = (int)[letters rangeOfString:[word(2) substringWithRange:NSMakeRange(i, 1)]].location;
             key(code, YES, 0);

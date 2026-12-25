@@ -5,7 +5,7 @@ GROUP=keyboard
 SPOTLIGHT='^(Siri[^|]*|Spotlight)\|[^|]*\|23\|[0-9]{3,}\|'
 spotlight_tree() { "$UI" tree com.apple.campo 7; "$UI" tree com.apple.Spotlight 7; }
 
-# tab <slug> <key code> <key> <text only this tab shows>
+# tab <slug> <key code> <key> <what the search field of this tab says>
 tab() {
   begin "$1"
   nitfixctl enable "$1"; nitfixctl hotkey "$1" "cmd+ctrl+alt+$3"
@@ -13,7 +13,7 @@ tab() {
   "$UI" key "$2" cmd+ctrl+alt
   check "The shortcut opened Spotlight" within 6 window "$SPOTLIGHT"
   sleep 1.8; spotlight_tree >"$OUT/$1.txt"; screencapture -x "$OUT/$1.png"
-  check "It showed the tab with “$4”" has "$4" "$(cat "$OUT/$1.txt")"
+  check "It showed the tab with “$4”" grep -q "SpotlightSearchField PlaceholderValue=$4 " "$OUT/$1.txt"
   "$UI" key "$2" cmd+ctrl+alt
   check "The shortcut closed it again" within 5 not window "$SPOTLIGHT"
   off "$1"; "$UI" key "$2" cmd+ctrl+alt; sleep 1.5
@@ -50,10 +50,11 @@ if wants shortcut-sounds; then
   nitfixctl set shortcut-sounds '{"shortcut-1":{"key":0,"mods":{"command":true}},"sound-1":"Submarine"}'; nitfixctl enable shortcut-sounds
   "$UI" type abc
   check "No sound played while typing" not playing Submarine
+  "$UI" listen >"$OUT/sound-keys.txt" & listener=$!; sleep 0.7
   "$UI" key 0 cmd
   check "Command+A opened the sound Submarine" within 2 playing Submarine
-  "$UI" type x; sleep 0.5
-  check "TextEdit still got Command+A: typing replaced the whole text" same "$(typed)" x
+  kill $listener
+  check "Apps still got Command+A" has "down 0 100000" "$(cat "$OUT/sound-keys.txt")"
   nitfixctl run shortcut-sounds --args '{"preview":"Glass"}' >/dev/null
   check "Preview played Glass" within 2 playing Glass
   nitfixctl disable shortcut-sounds; sleep 2; "$UI" key 0 cmd; sleep 0.4

@@ -1,0 +1,13 @@
+{
+  "commit": "a34ee7a",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "hotkey hides Finder",
+    "hotkey shows it"
+  ],
+  "observed": "hotkey hides Finder [no]; hotkey shows it [com.apple.finder]",
+  "artifacts": [
+    "verification/scripts/finder/actions.sh"
+  ]
+}

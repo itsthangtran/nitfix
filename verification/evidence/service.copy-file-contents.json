@@ -1,0 +1,16 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.copy-file-contents",
+    "select a.txt in Finder and click Finder > Services > Copy File Contents",
+    "turn service.copy-file-contents off: the service no longer does anything"
+  ],
+  "observed": "the clipboard held 'text of a.txt\\n'",
+  "artifacts": [
+    "verification/scripts/services/finder-services.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

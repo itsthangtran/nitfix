@@ -12,14 +12,14 @@ use nitfix_core::{
 };
 use nitfix_platform::{
     apps::{self, App},
-    dock::{self, Tile},
+    dock::Tile,
     keymap, synth,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, MutexGuard},
     time::{Duration, Instant},
 };
 
@@ -110,17 +110,39 @@ struct Press {
     act: Act,
 }
 
-struct ClickFilter {
+/// Shared by the filter, which sees the button, and the engine, whose timer ends a long press.
+#[derive(Default)]
+struct Grip {
+    press: Option<Press>,
+    /// The Dock got its press back from the engine, so the release has to go the same way: the
+    /// real one could overtake the press and leave the button stuck.
+    returned: Option<MouseButton>,
+}
+
+type Sender = fn(&[Synth]);
+
+/// Gives a press that turned out long back to the Dock, unless it ended meanwhile.
+fn give_back(grip: &Mutex<Grip>, number: u64, send: impl Fn(&[Synth])) {
+    let mut grip = lock(grip);
+    if let Some(press) = grip.press.take_if(|press| press.number == number) {
+        // Sent while the filter waits for the lock, so its release always comes second.
+        send(&[Synth::Press { button: press.button, at: press.at }]);
+        grip.returned = Some(press.button);
+    }
+}
+
+struct ClickFilter<S = Sender> {
     kind: Kind,
     map: Arc<DockMap>,
-    press: Arc<Mutex<Option<Press>>>,
+    grip: Arc<Mutex<Grip>>,
+    send: S,
     count: u64,
     /// The release of a replaced press.
     swallow: Option<MouseButton>,
     post: Box<dyn Fn(&'static str, Value) + Send + Sync>,
 }
 
-impl ClickFilter {
+impl<S: Fn(&[Synth])> ClickFilter<S> {
     fn down(&mut self, button: MouseButton, at: (f64, f64), mods: Mods, front: Option<&str>) -> Verdict {
         let tiles = self.map.tiles();
         let Some(item) = tiles.at(at) else { return Verdict::Pass };
@@ -139,41 +161,50 @@ impl ClickFilter {
                 if button == MouseButton::Left {
                     (self.post)("pressed", json!(self.count));
                 }
-                *lock(&self.press) = Some(Press { number: self.count, button, at, act });
+                lock(&self.grip).press = Some(Press { number: self.count, button, at, act });
                 Verdict::Consume
             }
         }
     }
 }
 
-fn lock(press: &Mutex<Option<Press>>) -> std::sync::MutexGuard<'_, Option<Press>> {
-    press.lock().unwrap_or_else(|broken| broken.into_inner())
+fn lock(grip: &Mutex<Grip>) -> MutexGuard<'_, Grip> {
+    grip.lock().unwrap_or_else(|broken| broken.into_inner())
 }
 
-impl InputFilter for ClickFilter {
+impl<S: Fn(&[Synth]) + Send> InputFilter for ClickFilter<S> {
     fn on_input(&mut self, input: &Input, front: Option<&str>) -> Verdict {
         self.map.observe(input);
         match input {
-            Input::MouseDown { button, at, mods, .. } => self.down(*button, *at, *mods, front),
+            Input::MouseDown { button, at, mods, .. } => {
+                *lock(&self.grip) = Grip::default();
+                self.down(*button, *at, *mods, front)
+            }
             Input::MouseDragged { button, at } => {
-                let mut press = lock(&self.press);
-                let Some(held) = press.as_ref().filter(|held| held.button == *button) else { return Verdict::Pass };
+                let mut grip = lock(&self.grip);
+                let Some(held) = grip.press.as_ref().filter(|held| held.button == *button) else {
+                    return Verdict::Pass;
+                };
                 if (at.0 - held.at.0).hypot(at.1 - held.at.1) < SLACK {
                     return Verdict::Consume;
                 }
-                // Moving or removing a tile stays the Dock's business.
-                if let Some(held) = press.take().filter(|held| held.button == MouseButton::Left) {
-                    (self.post)("give-back", json!(held.at));
-                }
-                Verdict::Consume
+                // Moving or removing a tile stays the Dock's business. The press goes out in place of
+                // this event, so it always comes before the real release.
+                let at = held.at;
+                grip.press = None;
+                Verdict::Replace(vec![Synth::Press { button: *button, at }])
             }
-            Input::MouseUp { button, .. } => {
+            Input::MouseUp { button, at, .. } => {
                 self.map.touch();
                 if self.swallow.take_if(|swallow| swallow == button).is_some() {
                     return Verdict::Consume;
                 }
-                let press = lock(&self.press).take_if(|press| press.button == *button);
-                let Some(press) = press else { return Verdict::Pass };
+                let mut grip = lock(&self.grip);
+                if grip.returned.take_if(|returned| returned == button).is_some() {
+                    (self.send)(&[Synth::Release { button: *button, at: *at }]);
+                    return Verdict::Consume;
+                }
+                let Some(press) = grip.press.take_if(|press| press.button == *button) else { return Verdict::Pass };
                 (self.post)("act", json!([press.act, press.at]));
                 Verdict::Consume
             }
@@ -185,7 +216,7 @@ impl InputFilter for ClickFilter {
 pub struct DockClick {
     id: FeatureId,
     map: Option<Arc<DockMap>>,
-    press: Arc<Mutex<Option<Press>>>,
+    grip: Arc<Mutex<Grip>>,
     action: AppAction,
     restore_all: bool,
 }
@@ -199,7 +230,7 @@ pub fn features() -> Vec<Box<dyn Feature>> {
     ]
     .into_iter()
     .map(|id| {
-        Box::new(DockClick { id, map: None, press: Arc::default(), action: AppAction::Hide, restore_all: false })
+        Box::new(DockClick { id, map: None, grip: Arc::default(), action: AppAction::Hide, restore_all: false })
             as Box<dyn Feature>
     })
     .collect()
@@ -215,7 +246,7 @@ impl Feature for DockClick {
         let default = if self.id == FeatureId::DockMiddleClick { AppAction::Quit } else { AppAction::Hide };
         self.action = serde_json::from_value(options.get("action").clone()).unwrap_or(default);
         self.restore_all = options.flag("unminimize-all", false);
-        *lock(&self.press) = None;
+        lock(&self.grip).press = None;
         let kind = match self.id {
             FeatureId::DockClickActiveApp => Kind::Active { restore_all: self.restore_all },
             FeatureId::DockMiddleClick => Kind::Middle { quits: self.action == AppAction::Quit },
@@ -226,15 +257,22 @@ impl Feature for DockClick {
             keymap::refresh();
         }
         let map = self.map.get_or_insert_with(DockMap::shared).clone();
-        let filter =
-            ClickFilter { kind, map, press: self.press.clone(), count: 0, swallow: None, post: host.poster(self.id) };
+        let filter = ClickFilter {
+            kind,
+            map,
+            grip: self.grip.clone(),
+            send: synth::post as Sender,
+            count: 0,
+            swallow: None,
+            post: host.poster(self.id),
+        };
         host.add_filter(self.id, FilterSlot::Normal, Box::new(filter));
         Ok(())
     }
 
     fn disable(&mut self, _host: &dyn Host) -> Result<()> {
         self.map = None;
-        *lock(&self.press) = None;
+        *lock(&self.grip) = Grip::default();
         Ok(())
     }
 
@@ -246,13 +284,7 @@ impl Feature for DockClick {
             Signal::Custom { name: "pressed", data } => {
                 host.wake_after(self.id, LONG_PRESS, data.as_u64().unwrap_or_default())
             }
-            Signal::Timer { token } => {
-                let held = lock(&self.press).take_if(|press| press.number == *token);
-                if let Some(held) = held {
-                    dock::press_down(held.at);
-                }
-            }
-            Signal::Custom { name: "give-back", data } => dock::press_down(serde_json::from_value(data.clone())?),
+            Signal::Timer { token } => give_back(&self.grip, *token, synth::post),
             Signal::Custom { name: "act", data } => {
                 let (act, at): (Act, (f64, f64)) = serde_json::from_value(data.clone())?;
                 let (action, restore_all, map) = (self.action, self.restore_all, self.map.clone());
@@ -402,5 +434,62 @@ mod tests {
         let smart = Tile::Folder { path: "/Users/me/Recent.savedSearch".into() };
         assert_eq!(left(Kind::Folder, &smart, NONE, "mail"), Decision::Pass);
         assert_eq!(left(Kind::Folder, &Tile::Other, NONE, "mail"), Decision::Pass);
+    }
+
+    /// What reaches the Dock, in order: filter verdicts and events sent past the filter.
+    fn play(steps: &[(&str, f64)]) -> Vec<Synth> {
+        let sent = Mutex::new(Vec::new());
+        let send = |events: &[Synth]| sent.lock().expect("events").extend_from_slice(events);
+        let grip = Arc::new(Mutex::new(Grip::default()));
+        let mut filter = ClickFilter {
+            kind: ACTIVE,
+            map: DockMap::fixed(),
+            grip: grip.clone(),
+            send,
+            count: 0,
+            swallow: None,
+            post: Box::new(|_, _| {}),
+        };
+        let button = MouseButton::Left;
+        for (step, dx) in steps {
+            let at = (AT.0 + dx, AT.1);
+            let input = match *step {
+                "down" => Input::MouseDown { button, at, mods: NONE, clicks: 1 },
+                "drag" => Input::MouseDragged { button, at },
+                "up" => Input::MouseUp { button, at, mods: NONE },
+                _ => {
+                    give_back(&grip, 1, send);
+                    continue;
+                }
+            };
+            match (filter.on_input(&input, Some("notes")), *step) {
+                (Verdict::Replace(events), _) => send(&events),
+                // As if a tile had been under the pointer.
+                (_, "down") => {
+                    lock(&grip).press = Some(Press { number: 1, button, at, act: Act::Active("notes".into()) })
+                }
+                (Verdict::Pass, "up") => send(&[Synth::Release { button, at }]),
+                _ => {}
+            }
+        }
+        sent.into_inner().expect("events")
+    }
+
+    #[test]
+    fn a_press_given_back_to_the_dock_is_always_released_after_it() {
+        let button = MouseButton::Left;
+        let press = Synth::Press { button, at: AT };
+        let release = |dx: f64| Synth::Release { button, at: (AT.0 + dx, AT.1) };
+        assert_eq!(play(&[("down", 0.0), ("drag", 9.0), ("drag", 30.0), ("up", 30.0)]), [press.clone(), release(30.0)]);
+        assert_eq!(play(&[("down", 0.0), ("timer", 0.0), ("up", 0.0)]), [press.clone(), release(0.0)]);
+        assert_eq!(play(&[("down", 0.0), ("timer", 0.0), ("drag", 30.0), ("up", 30.0)]), [press, release(30.0)]);
+    }
+
+    #[test]
+    fn a_timer_after_the_release_or_the_drag_sends_nothing_more() {
+        assert_eq!(play(&[("down", 0.0), ("up", 0.0), ("timer", 0.0)]), []);
+        assert_eq!(play(&[("down", 0.0), ("drag", 9.0), ("timer", 0.0), ("up", 9.0)]).len(), 2);
+        // The next press must not inherit anything.
+        assert_eq!(play(&[("down", 0.0), ("timer", 0.0), ("down", 0.0), ("up", 0.0)]).len(), 1);
     }
 }

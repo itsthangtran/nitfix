@@ -1,0 +1,16 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.copy-folder-tree",
+    "select root in Finder and click Finder > Services > Copy Folder Tree",
+    "turn service.copy-folder-tree off: the service no longer does anything"
+  ],
+  "observed": "the clipboard held 'root/\\n├── z/\\n│   └── b.txt\\n└── a.txt'",
+  "artifacts": [
+    "verification/scripts/services/finder-services.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

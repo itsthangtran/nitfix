@@ -328,6 +328,7 @@ impl Runtime {
 
     fn enable(&mut self, id: FeatureId, on: bool) -> Result<()> {
         let index = self.find(id)?;
+        let was_on = self.is_enabled(index) || self.slots[index].run != Run::Off;
         self.save(id, |entry| entry.enabled = on)?;
         if on {
             if self.slots[index].run != Run::Running {
@@ -335,9 +336,9 @@ impl Runtime {
             }
             return Ok(());
         }
-        let was_running = self.slots[index].run == Run::Running;
         self.set_run(index, Run::Off);
-        if was_running { self.restore(index) } else { Ok(()) }
+        // Also when it is not running: an earlier session may have ended without restoring.
+        if was_on { self.restore(index) } else { Ok(()) }
     }
 
     /// Answers `args.state` for a behavior with the state of its switch.
@@ -439,6 +440,9 @@ impl Runtime {
             return self.switch(index, state);
         }
         if descriptor.kind == Kind::Behavior && self.slots[index].run != Run::Running {
+            bail!("Turn on {} first", descriptor.title);
+        }
+        if matches!(descriptor.kind, Kind::Service | Kind::FinderItem) && !self.is_enabled(index) {
             bail!("Turn on {} first", descriptor.title);
         }
         // macOS asks for these two itself the first time they are used.

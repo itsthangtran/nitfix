@@ -12,7 +12,7 @@ use process::{Workspace, cargo, run};
 
 const USAGE: &str = "cargo xtask <command>
 
-  bundle [--release] [--sign <identity>]  Build build/Nitfix.app
+  bundle [--release] [--sign <identity>]  Build build/Nitfix.app, with nitfixctl unless --release
   dist                                    Zip an ad-hoc signed release into build/dist
   notarize                                Zip a Developer ID signed, notarized release into build/dist
   check                                   Format, lint, test and boundary checks
@@ -42,7 +42,16 @@ fn main() -> Result<()> {
 
 fn check(workspace: &Workspace) -> Result<()> {
     run(cargo(workspace).args(["fmt", "--all", "--check"]))?;
-    run(cargo(workspace).args(["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]))?;
+    run(cargo(workspace).args([
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--features",
+        "nitfix-app/control",
+        "--",
+        "-D",
+        "warnings",
+    ]))?;
     run(cargo(workspace).args(["test", "--workspace"]))?;
     boundaries::check(workspace)
 }

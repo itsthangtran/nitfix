@@ -1,0 +1,16 @@
+{
+  "commit": "a34ee7a",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "nothing replaced",
+    "arrived with a number",
+    "package whole",
+    "original",
+    "Option+Shift+Command+M and the picker"
+  ],
+  "observed": "nothing replaced [old]; arrived with a number [a]; package whole [yes]; original [yes]; Option+Shift+Command+M and the picker [b.txt,deep yes]",
+  "artifacts": [
+    "verification/scripts/finder/transfer.sh"
+  ]
+}

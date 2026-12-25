@@ -16,6 +16,8 @@ fn main() {
             ("no-results", |s| s.search_for("zzzz")),
             ("options", |s| s.reveal(sample::OPTIONS)),
             ("permissions", |s| s.show(Page::Permissions)),
+            ("inspector", sample::inspect),
+            ("inspector-idle", |s| s.show(Page::ShortcutInspector)),
             ("general", |s| s.show(Page::General)),
             ("shortcuts", |s| s.show(Page::Group(Group::Shortcuts))),
         ],

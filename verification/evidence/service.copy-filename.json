@@ -1,0 +1,16 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.copy-filename",
+    "select a.txt, b.txt in Finder and click Finder > Services > Copy Filename",
+    "turn service.copy-filename off: the service no longer does anything"
+  ],
+  "observed": "the clipboard held 'a.txt\\nb.txt'",
+  "artifacts": [
+    "verification/scripts/services/finder-services.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

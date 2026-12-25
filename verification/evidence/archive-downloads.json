@@ -1,0 +1,17 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "put old.pdf and tagged.pdf (tag Nitfix Ignore) in Downloads, move the clock 40 days on, then add new.pdf",
+    "turn on archive-downloads with {'folder': '/Users/admin/Documents/verify/archive-downloads/Archive'}",
+    "wait for the first check and list both folders",
+    "turn it off, move the clock 40 days on again: nothing moves"
+  ],
+  "observed": "after 40 days old.pdf moved to the archive folder; the tagged file and a new one stayed",
+  "artifacts": [
+    "verification/scripts/files/downloads-and-disks.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}
