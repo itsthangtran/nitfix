@@ -382,16 +382,20 @@ if wanted("safari-delete-navigation"):
     with Case("safari-delete-navigation") as case:
         for name, body in (("one", '<title>one</title>first'), ("two", '<title>two</title>second')):
             with open(f"/tmp/nitfix/{name}.html", "w") as file: file.write(body)
+        # Safari asks before it follows a script from one local file to another, so a server on this machine has them.
+        server = subprocess.Popen([sys.executable, "-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "/tmp/nitfix"],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        until(lambda: "second" in sh("curl", "-s", "-m", "2", "http://127.0.0.1:8765/two.html"), 15)
 
         def back():
             """Opens two pages in one tab and presses Delete. Returns the page that shows then."""
             sh("killall", "Safari")
             time.sleep(1.5)
-            sh("open", "-F", "-a", "Safari", "/tmp/nitfix/one.html")
+            sh("open", "-F", "-a", "Safari", "http://127.0.0.1:8765/one.html")
             page = lambda: osa('tell application "Safari" to get name of front document')
             until(lambda: page() == "one", 15)
             time.sleep(1)
-            osa('tell application "Safari"\nactivate\nset URL of front document to "file:///tmp/nitfix/two.html"\nend tell')
+            osa('tell application "Safari"\nactivate\nset URL of front document to "http://127.0.0.1:8765/two.html"\nend tell')
             until(lambda: page() == "two", 15)
             time.sleep(1)
             before = page()
@@ -416,6 +420,7 @@ if wanted("safari-delete-navigation"):
         off = back()
         case.check("turned off again: Delete stays on the second page", off == ("two", "two"), off)
         sh("killall", "Safari")
+        server.kill()
 
 if wanted("maps-language"):
     with Case("maps-language") as case:
