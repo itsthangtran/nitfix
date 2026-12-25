@@ -355,7 +355,10 @@ fn run() -> anyhow::Result<()> {
         Err(error) => eprintln!("nitfix: could not record the first launch: {error:#}"),
     }
 
-    let result = app.try_run().map_err(anyhow::Error::msg);
+    // Every normal quit ends the process inside `try_run`: Command+Q, logout, a quit Apple event and
+    // the menu. This hook is the last code that runs then. The call below covers failed starts.
+    let last = engine.clone();
+    let result = app.on_display_close(move || last.shutdown()).try_run().map_err(anyhow::Error::msg);
     engine.shutdown();
     result
 }
