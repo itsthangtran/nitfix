@@ -268,7 +268,14 @@ def identical(slug):
         d.expect(f"alert {text}", wanted in text)
         d.answer("OK")
     d.ctl("disable", slug)
-    d.step(f"turn {slug} off")
+    d.service("Are Files Identical?", [a, b])
+    time.sleep(2)
+    d.shot("service-off")
+    text = d.ui("texts", d.ALERTS, check=False)
+    print(f"  shown with the service off: {text or 'nothing'}", flush=True)
+    d.expect(f"no comparison with the service off: {text}", '"Identical"' not in text)
+    d.clear_alerts()
+    d.step(f"turn {slug} off and click it again: no comparison")
     return "an alert said Identical for equal contents and Not identical for others"
 
 
@@ -281,8 +288,13 @@ def compare(slug):
     d.until("the grouped result", lambda: "Identical: 2 files" in shown() and "Unique: 1 file" in shown())
     d.shot("service-compare")
     d.ui("key", 13, "cmd")
+    d.until("the window to close", lambda: "Identical: 2 files" not in shown())
     d.ctl("disable", slug)
-    d.step(f"turn {slug} off")
+    d.service("Are Files Identical? (Interactive)", paths)
+    time.sleep(3)
+    d.clear_alerts()
+    d.expect("no comparison window with the service off", "Identical: 2 files" not in shown())
+    d.step(f"turn {slug} off and click it again: no window opens")
     return "the comparison window grouped two identical files and listed one unique file"
 
 

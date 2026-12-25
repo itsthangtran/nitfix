@@ -2,6 +2,7 @@
 import json, subprocess, time
 
 import drive as d
+import mail_account
 import shortcut
 from items import absent, off, on, pick, rows
 
@@ -145,6 +146,37 @@ def inline_share(slug):
     return "Notes was a row of its own and opened its share window; the options swapped it for Mail"
 
 
+def email(slug):
+    mail_account.account()
+    f = d.fresh(slug)
+    note, photo, saved = d.write(f / "note.txt", "hello"), f / "photo.png", d.write(f / "saved.eml", "From: a@example.com\nSubject: Saved\n\nhello\n")
+    d.ui("image", photo, 60, 40)
+    on(slug)
+    pick(["Email"], [note, photo])
+    mail_account.attached(["note.txt", "photo.png"], "email-files")
+    pick(["Email"], [saved])
+    mail_account.attached(["saved.eml"], "email-saved-message")
+    off(slug, "Email", [note])
+    return "Mail opened one new message with both files attached; a saved .eml message was attached too, not opened"
+
+
+def email_service(slug):
+    mail_account.account()
+    f = d.fresh(slug)
+    note = d.write(f / "note.txt", "hello")
+    on(slug)
+    d.service("Email", [note])
+    d.step("select note.txt and click Finder > Services > Email")
+    mail_account.attached(["note.txt"], "email-service")
+    d.ctl("disable", slug)
+    d.service("Email", [note])
+    time.sleep(4)
+    d.clear_alerts()
+    d.expect("Mail stays closed", subprocess.run(["pgrep", "-x", "Mail"], capture_output=True).returncode)
+    d.step("turn it off: Mail does not open")
+    return "Mail opened a new message with the selected file attached"
+
+
 def run_shortcut(slug):
     shortcut.install()
     f = d.fresh(slug)
@@ -229,4 +261,6 @@ d.run_cases({
     "finder-menu.share": share,
     "finder-menu.open-in-app": in_app,
     "finder-menu.run-shortcut": run_shortcut,
+    "finder-menu.email": email,
+    "service.email": email_service,
 }, ME)

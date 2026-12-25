@@ -1,0 +1,17 @@
+{
+  "commit": "b8be43d16b4bcf6459536bc2fbb34d928dea92bf",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.email",
+    "select note.txt and click Finder > Services > Email",
+    "Mail shows one new message with note.txt attached",
+    "turn it off: Mail does not open"
+  ],
+  "observed": "Mail opened a new message with the selected file attached",
+  "artifacts": [
+    "verification/scripts/finder-menu/open-elsewhere.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

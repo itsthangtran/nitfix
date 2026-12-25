@@ -1,0 +1,20 @@
+{
+  "commit": "b8be43d16b4bcf6459536bc2fbb34d928dea92bf",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.email",
+    "right click note.txt, photo.png in Finder and click Email",
+    "Mail shows one new message with note.txt, photo.png attached",
+    "right click saved.eml in Finder and click Email",
+    "Mail shows one new message with saved.eml attached",
+    "right click note.txt: no Email row",
+    "turned finder-menu.email off first, so Finder's menu is back to normal"
+  ],
+  "observed": "Mail opened one new message with both files attached; a saved .eml message was attached too, not opened",
+  "artifacts": [
+    "verification/scripts/finder-menu/open-elsewhere.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

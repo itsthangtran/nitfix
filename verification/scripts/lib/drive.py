@@ -190,7 +190,9 @@ def item_id(path):
 
 def alert(seconds=8):
     """The labels of the open alert."""
-    return until("an alert", lambda: json.loads(ui("texts", ALERTS)), seconds)
+    labels = until("an alert", lambda: json.loads(ui("texts", ALERTS)), seconds)
+    time.sleep(0.6)  # it still grows into place
+    return labels
 
 
 def no_alert(seconds=1.0):
