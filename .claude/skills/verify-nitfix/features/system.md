@@ -12,6 +12,7 @@ verification/scripts/system/evidence.py toggles verification/scripts/toggles/run
 
 - Ask macOS for the state, not the setting Nitfix wrote: the Dock for hot corners, `ioreg` for function keys, MediaAccessibility for grayscale.
 - Screenshots do not show the grayscale filter.
+- The VM cannot prove anything about Full Disk Access. SIP is off there, so macOS does not enforce it: with every grant denied, protected files stay readable and `nitfixctl permissions` still says granted.
 - Hot corners need a real push: many small pointer steps into the corner. Mission Control is up when WindowManager has a "Spaces Bar" window.
 - Text drags: macOS 27.3 lifts selected text while the button rests, even without movement. After such a drag TextEdit can hang, also with Nitfix off, and the drag survives killing TextEdit. A click elsewhere clears it. `block-text-drag` is tried with several hold times.
 - Desktop widgets: look for Notification Center windows below layer 0. They hide and come back in about a second.
