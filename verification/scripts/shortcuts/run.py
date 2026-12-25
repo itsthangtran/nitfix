@@ -215,7 +215,10 @@ if any(map(wanted, ("get-mic-mute", "set-mic-mute", "cycle-audio-input"))):
             case.check("macOS uses it", until(lambda: media("input") == other, 5), media("input"))
             case.equal("the next run goes back", go(case, "cycle-audio-input"), first)
             case.check("macOS uses that", until(lambda: media("input") == first, 5), media("input"))
-    devices.communicate("done\n", timeout=90)
+    # Its timer keeps the pipe open, so wait for the shell and not for the end of its output.
+    devices.stdin.write("done\n")
+    devices.stdin.flush()
+    devices.wait(90)
 
 two_state("grayscale", lambda: default("com.apple.universalaccess", "grayscale") == "1", "grayscale-toggle")
 
@@ -446,16 +449,13 @@ rep.drawInRect({origin: {x: 520, y: 40}, size: {width: 300, height: 300}}); imag
 $.NSBitmapImageRep.imageRepWithData(image.TIFFRepresentation).representationUsingTypeProperties(4, $())
   .writeToFileAtomically('PATH', true)"""
 
-# English and Spanish are downloaded when they are missing.
+# Downloads English and Spanish.
 LANGUAGES = r""". LIB; sheet() { drive tree "System Settings" 20 | grep "$1"; }; missing() { sheet '|Download||\(en_US\|es_ES\)|'; }
 open "x-apple.systempreferences:com.apple.Localization-Settings.extension"; sleep 5
 drive press "System Settings" "Translation Languages"; until_true 15 eval 'sheet "|es_ES|\|=Spanish" >/dev/null'
 for id in en_US es_ES; do missing | grep -q $id && { echo "downloading $id"; drive press "System Settings" $id; sleep 2; }; done
 until_true 150 eval 'sheet "=Spanish\|=English (US)" >/dev/null && ! sheet "|\(en_US\|es_ES\)|" >/dev/null'
 sheet '=English (US)\|=Spanish' | cut -c1-120; killall "System Settings" """
-if wanted("capture-translate-text"):
-    print("languages:", sh("bash", "-c", LANGUAGES.replace("LIB", f"{HERE}/../media/lib.sh"), timeout=200))
-
 if any(map(wanted, ("pick-color", "capture-text", "capture-translate-text", "scan-code-interactive"))):
     print("board:", jxa(BOARD.replace("PATH", f"{WORK}/board.png")))
     sh("open", "-a", "Preview", f"{WORK}/board.png")
@@ -482,7 +482,10 @@ if any(map(wanted, ("pick-color", "capture-text", "capture-translate-text", "sca
                     continue
                 act()
                 said = run.end(seconds)
-                break
+                if "is not downloaded" not in said: break
+                print("languages:", sh("bash", "-c", LANGUAGES.replace("LIB", f"{HERE}/../media/lib.sh"), timeout=150))
+                sh("open", "-a", "Preview")
+                time.sleep(2)
             case.check(f"returns what was selected: {said[:80]}", test(said), said)
 
     def sample():
@@ -552,9 +555,13 @@ def play():
         sound.setparams((1, 2, 8000, 0, "NONE", ""))
         sound.writeframes((b"\0\0" * 10 + b"\0\4" * 10) * 400 * 600)
     sh("open", "-a", "QuickTime Player", path)
-    until(lambda: front() == "com.apple.QuickTimePlayerX", 60)
+    until(lambda: windows("QuickTime Player"), 60)
     time.sleep(2)
-    key("space")
+    playing = lambda: "QuickTime" in sh("pmset", "-g", "assertions")
+    for _ in range(3):
+        if until(playing, 4): break
+        key("space")
+    print("   playing:", playing(), "front", front())
     time.sleep(3)
 
 
@@ -578,7 +585,15 @@ for slug, (prepare, owner) in WINDOWS.items():
             case.check("and stays open", bool(opened()), opened())
             # The open window of the first two covers the question, so Tab and Space answer it.
             case.step(f"shortcuts run nf-{slug} again")
+            before_answer = []
+            def watch():
+                asked = until(lambda: any(row[1] == "Privacy" for row in windows("Shortcuts")), 8)
+                before_answer.append((bool(asked), bool(opened())))
+            watcher = threading.Thread(target=watch)
+            watcher.start()
             run = Run(slug, by_keys=owner != "MenuBarAgent")
+            watcher.join()
+            print("   the question showed, the window was still open:", before_answer)
             said = run.end()
             case.check("finishes", said == "", said)
             case.check("a second run closes it", until(lambda: not opened(), 6), opened())

@@ -23,5 +23,6 @@ macOS may ask for permissions again after the update. To check the download, run
 ## Known limits
 
 - macOS may ask each time whether a shortcut may run Nitfix actions.
+- That question closes an open Weather or Now Playing window, so their Shortcuts actions can open the window but not close it.
 - Features that need a trackpad, a real keyboard, AirDrop or Apple Intelligence are untested, because testing happened in virtual machines.
 - Cut and paste in ForkLift is untested.

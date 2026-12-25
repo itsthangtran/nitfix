@@ -2335,7 +2335,7 @@ group = "shortcuts"
 title = "Get Microphone Mute State"
 detail = "Returns whether the microphone is muted."
 kind = "intent"
-lane = "hardware"
+lane = "vm"
 
 [[feature]]
 id = "intent.set-mic-mute"
@@ -2343,7 +2343,7 @@ group = "shortcuts"
 title = "Set Microphone Mute State"
 detail = "Mutes, unmutes, or toggles the microphone."
 kind = "intent"
-lane = "hardware"
+lane = "vm"
 
 [[feature]]
 id = "intent.toggle-finder"
