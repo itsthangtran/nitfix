@@ -42,6 +42,7 @@ pub mod permissions;
 pub mod power;
 mod private;
 pub mod process;
+pub mod recent_items;
 pub mod result_panel;
 pub mod screens;
 pub mod screenshot_panel;

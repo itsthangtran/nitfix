@@ -1,0 +1,13 @@
+{
+  "commit": "f91ffe4",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "set the hotkey of sleep-displays to Control-Option-Shift-Command-K",
+    "press the hotkey"
+  ],
+  "observed": "before: the display is awake; the display sleeps",
+  "artifacts": [
+    "verification/scripts/toggles/run.py"
+  ]
+}
