@@ -91,7 +91,11 @@ fn rename(path: &Path, name: &str) -> Result<PathBuf> {
 fn name_later(path: PathBuf, text: Option<String>) -> Result<()> {
     std::thread::Builder::new().name("nitfix-finder-naming".into()).spawn(move || {
         let subject = text.as_deref().map_or(Subject::Image(&path), Subject::Text);
-        let Some(name) = suggest_name(&subject) else { return };
+        let name = match suggest_name(&subject) {
+            Ok(Some(name)) => name,
+            Ok(None) => return,
+            Err(problem) => return log::error(format_args!("no name was suggested: {problem:#}")),
+        };
         let was_selected = events::selection().is_ok_and(|found| found == [path.clone()]);
         if (was_selected && view::focus() == Focus::Text) || fs::symlink_metadata(&path).is_err() {
             return;
