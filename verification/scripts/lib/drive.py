@@ -42,7 +42,7 @@ def until(what, look, seconds=8):
             found = look()
             if found:
                 return found
-        except (Failed, OSError) as error:
+        except (Failed, OSError, LookupError, TypeError) as error:
             problem = error
         if time.time() > end:
             raise Failed(f"timed out: {what}" + (f" ({problem})" if problem else ""))

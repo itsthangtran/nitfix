@@ -180,7 +180,7 @@ def in_mission(title):
 
 
 def hover(title):
-    x, y = center(in_mission(title)["frame"])
+    x, y = center(until(f"{title} in Mission Control", lambda: in_mission(title))["frame"])
     desk("move", x, y)
     time.sleep(0.4)
 
