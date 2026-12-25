@@ -12,7 +12,7 @@ This is an early release. Settings marks a feature **Experimental** until someon
 
 ## Install
 
-1. Download `Nitfix.zip` from the [latest release](https://github.com/itsthangtran/nitfix/releases/latest) and open it.
+1. Download `Nitfix-0.1.0.zip` from the [latest release](https://github.com/itsthangtran/nitfix/releases/latest) and open it.
 2. Move Nitfix to the Applications folder.
 3. Open Nitfix. macOS blocks it, because this release is not notarized by Apple.
 4. Open System Settings > Privacy & Security, scroll to the message about Nitfix and click **Open Anyway**.
