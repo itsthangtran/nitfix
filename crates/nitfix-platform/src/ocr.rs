@@ -17,7 +17,9 @@ fn perform(image: &[u8], request: &VNRequest) -> Result<()> {
         &NSData::with_bytes(image),
         &NSDictionary::new(),
     );
-    handler.performRequests_error(&NSArray::from_slice(&[request])).map_err(|error| anyhow!("{}", error.localizedDescription()))
+    handler
+        .performRequests_error(&NSArray::from_slice(&[request]))
+        .map_err(|error| anyhow!("{}", error.localizedDescription()))
 }
 
 /// One line of text per line in the picture. Empty when there is none.
@@ -37,7 +39,8 @@ pub fn text(image: &[u8]) -> Result<String> {
 pub fn to_png(image: &[u8]) -> Option<Vec<u8>> {
     autoreleasepool(|_| {
         let picture = NSBitmapImageRep::imageRepWithData(&NSData::with_bytes(image))?;
-        let png = unsafe { picture.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) }?;
+        let png =
+            unsafe { picture.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) }?;
         Some(png.to_vec())
     })
 }

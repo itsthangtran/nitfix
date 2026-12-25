@@ -6,13 +6,19 @@ use objc2::{AllocAnyThread, rc::autoreleasepool, runtime::Bool};
 use objc2_core_foundation::{CFBoolean, CFDictionary, CFNumber, CFRetained, CFString, CFType, CFURL, kCFNull};
 use objc2_foundation::{NSArray, NSData, NSDictionary, NSURL};
 use objc2_image_io::{
-    CGImageDestination, CGImageMetadata, CGImageMetadataTag, CGImageSource, CGMutableImageMetadata, kCGImageDestinationMergeMetadata,
-    kCGImageDestinationMetadata, kCGImagePropertyExifAuxDictionary, kCGImagePropertyExifDictionary, kCGImagePropertyGPSDictionary,
-    kCGImagePropertyIPTCDictionary, kCGImagePropertyMakerAppleDictionary, kCGImagePropertyOrientation, kCGImagePropertyPNGDictionary,
+    CGImageDestination, CGImageMetadata, CGImageMetadataTag, CGImageSource, CGMutableImageMetadata,
+    kCGImageDestinationMergeMetadata, kCGImageDestinationMetadata, kCGImagePropertyExifAuxDictionary,
+    kCGImagePropertyExifDictionary, kCGImagePropertyGPSDictionary, kCGImagePropertyIPTCDictionary,
+    kCGImagePropertyMakerAppleDictionary, kCGImagePropertyOrientation, kCGImagePropertyPNGDictionary,
     kCGImagePropertyPixelHeight, kCGImagePropertyPixelWidth, kCGImagePropertyTIFFDictionary,
 };
 use objc2_vision::{VNDetectBarcodesRequest, VNImageRequestHandler, VNRequest};
-use std::{path::Path, ptr, ptr::NonNull, sync::{Arc, Mutex}};
+use std::{
+    path::Path,
+    ptr,
+    ptr::NonNull,
+    sync::{Arc, Mutex},
+};
 
 /// Contents of every QR code and barcode in an image, top to bottom as the system finds them.
 pub fn barcodes(image: &Path) -> Result<Vec<String>> {
@@ -29,7 +35,11 @@ pub fn barcodes(image: &Path) -> Result<Vec<String>> {
 pub fn barcodes_in(image: &[u8]) -> Result<Vec<String>> {
     autoreleasepool(|_| {
         let image = NSData::with_bytes(image);
-        read_barcodes(&VNImageRequestHandler::initWithData_options(VNImageRequestHandler::alloc(), &image, &NSDictionary::new()))
+        read_barcodes(&VNImageRequestHandler::initWithData_options(
+            VNImageRequestHandler::alloc(),
+            &image,
+            &NSDictionary::new(),
+        ))
     })
 }
 
@@ -70,8 +80,11 @@ fn number(properties: &Properties, key: &CFString) -> Option<i64> {
 pub fn image_size(path: &Path) -> Option<(i64, i64)> {
     autoreleasepool(|_| {
         let properties = properties(&*source(path)?, 0)?;
-        let (width, height) = unsafe { (number(&properties, kCGImagePropertyPixelWidth)?, number(&properties, kCGImagePropertyPixelHeight)?) };
-        let sideways = number(&properties, unsafe { kCGImagePropertyOrientation }).is_some_and(|orientation| orientation >= 5);
+        let (width, height) = unsafe {
+            (number(&properties, kCGImagePropertyPixelWidth)?, number(&properties, kCGImagePropertyPixelHeight)?)
+        };
+        let sideways =
+            number(&properties, unsafe { kCGImagePropertyOrientation }).is_some_and(|orientation| orientation >= 5);
         Some(if sideways { (height, width) } else { (width, height) })
     })
 }
@@ -82,8 +95,9 @@ pub fn has_location(path: &Path) -> bool {
 }
 
 fn located(source: &CGImageSource) -> bool {
-    (0..unsafe { source.count() })
-        .any(|index| properties(source, index).is_some_and(|all| all.get(unsafe { kCGImagePropertyGPSDictionary }).is_some()))
+    (0..unsafe { source.count() }).any(|index| {
+        properties(source, index).is_some_and(|all| all.get(unsafe { kCGImagePropertyGPSDictionary }).is_some())
+    })
 }
 
 /// Writes a copy of `from` without its location, or without any metadata except orientation.
@@ -125,7 +139,8 @@ pub fn write_stripped(from: &Path, to: &Path, everything: bool) -> Result<()> {
 }
 
 fn cleared(source: &CGImageSource, index: usize, everything: bool) -> CFRetained<Properties> {
-    let orientation = properties(source, index).and_then(|all| number(&all, unsafe { kCGImagePropertyOrientation })).unwrap_or(1);
+    let orientation =
+        properties(source, index).and_then(|all| number(&all, unsafe { kCGImagePropertyOrientation })).unwrap_or(1);
     let orientation = CFNumber::new_i64(orientation);
     let mut keys = vec![unsafe { kCGImagePropertyGPSDictionary }];
     if everything {
@@ -152,14 +167,17 @@ fn cleared(source: &CGImageSource, index: usize, everything: bool) -> CFRetained
 fn copy_with_metadata(source: &CGImageSource, output: &CGImageDestination, everything: bool) -> bool {
     let metadata = if everything {
         let empty = unsafe { CGMutableImageMetadata::new() };
-        let orientation = properties(source, 0).and_then(|all| number(&all, unsafe { kCGImagePropertyOrientation })).unwrap_or(1);
+        let orientation =
+            properties(source, 0).and_then(|all| number(&all, unsafe { kCGImagePropertyOrientation })).unwrap_or(1);
         let value = CFString::from_str(&orientation.to_string());
         if !unsafe { empty.set_value_with_path(None, &CFString::from_str("tiff:Orientation"), &value) } {
             return false;
         }
         empty
     } else {
-        let Some(kept) = unsafe { source.metadata_at_index(0, None) }.and_then(|all| without_location(&all)) else { return false };
+        let Some(kept) = unsafe { source.metadata_at_index(0, None) }.and_then(|all| without_location(&all)) else {
+            return false;
+        };
         kept
     };
     let metadata: &CFType = &metadata;
@@ -212,15 +230,22 @@ mod tests {
         let source = source(&plain).context("bitmap")?;
         let to = dir.join(kind);
         let url = CFURL::from_file_path(&to).context("url")?;
-        let output = unsafe { CGImageDestination::with_url(&url, &CFString::from_str(&format!("public.{kind}")), 1, None) }.context("destination")?;
+        let output =
+            unsafe { CGImageDestination::with_url(&url, &CFString::from_str(&format!("public.{kind}")), 1, None) }
+                .context("destination")?;
         let (latitude, longitude, turned) = (CFNumber::new_f64(10.5), CFNumber::new_f64(5.5), CFNumber::new_i64(6));
         let (north, east) = (CFString::from_str("N"), CFString::from_str("E"));
         let keys = ["Latitude", "Longitude", "LatitudeRef", "LongitudeRef"].map(CFString::from_str);
-        let place = CFDictionary::<CFString, CFType>::from_slices(&keys.each_ref().map(|key| &**key), &[&latitude, &longitude, &north, &east]);
+        let place = CFDictionary::<CFString, CFType>::from_slices(
+            &keys.each_ref().map(|key| &**key),
+            &[&latitude, &longitude, &north, &east],
+        );
         let model = CFString::from_str("Camera");
         let camera = CFDictionary::<CFString, CFType>::from_slices(&[&*CFString::from_str("Model")], &[&*model]);
-        let keys = unsafe { [kCGImagePropertyGPSDictionary, kCGImagePropertyTIFFDictionary, kCGImagePropertyOrientation] };
-        let options = CFDictionary::<CFString, CFType>::from_slices(&keys, &[place.as_opaque(), camera.as_opaque(), &turned]);
+        let keys =
+            unsafe { [kCGImagePropertyGPSDictionary, kCGImagePropertyTIFFDictionary, kCGImagePropertyOrientation] };
+        let options =
+            CFDictionary::<CFString, CFType>::from_slices(&keys, &[place.as_opaque(), camera.as_opaque(), &turned]);
         unsafe { output.add_image_from_source(&source, 0, Some(options.as_opaque())) };
         assert!(unsafe { output.finalize() });
         Ok(to)

@@ -2,10 +2,10 @@
 
 use anyhow::{Result, bail};
 use nitfix_core::{
-    FeatureId, Host, Invocation, Output,
+    FeatureId, Host, Invocation, Kind, Output,
     settings::{Control, OptionSpec},
 };
-use nitfix_platform::{apps, log};
+use nitfix_platform::{apps, log, panels};
 use serde_json::Value;
 use std::path::Path;
 
@@ -130,11 +130,15 @@ pub fn state(on: bool) -> Output {
     Output { text: Some(if on { "on" } else { "off" }.into()), ..Output::default() }
 }
 
-/// Runs work that may wait for other apps or the person on its own thread.
+/// Runs work that may wait for other apps or the person on its own thread. The person asked for an
+/// action, so its failure is shown; a behavior only writes a log line.
 pub fn background(id: FeatureId, work: impl FnOnce() -> Result<()> + Send + 'static) {
     let started = std::thread::Builder::new().name(id.slug().into()).spawn(move || {
         if let Err(error) = work() {
             log::error(format_args!("{}: {error:#}", id.slug()));
+            if id.descriptor().kind == Kind::Action {
+                panels::failure(&format!("{} did not work", id.descriptor().title), &error);
+            }
         }
     });
     if let Err(error) = started {
@@ -149,7 +153,9 @@ mod tests {
 
     #[test]
     fn options_fall_back_when_missing_or_of_another_type() {
-        let options = Options::from(json!({"flag": "yes", "count": 5, "mode": "", "apps": ["com.a", "", 3, {"bundle": "com.b"}]}));
+        let options = Options::from(
+            json!({"flag": "yes", "count": 5, "mode": "", "apps": ["com.a", "", 3, {"bundle": "com.b"}]}),
+        );
         assert!(options.flag("flag", true));
         assert_eq!(options.number("count", 1.0), 5.0);
         assert_eq!(options.text("mode", "hide"), "hide");

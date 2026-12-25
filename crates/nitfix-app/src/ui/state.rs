@@ -16,6 +16,8 @@ use std::{
 /// What the window asks the app to do. State changes at once; the engine's next snapshot corrects it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Command {
+    /// Files that the person opened with this app.
+    ImportSettings(Vec<PathBuf>),
     Enable(FeatureId, bool),
     SetOptions(FeatureId, Value),
     SetHotkey(FeatureId, Option<Hotkey>),
@@ -25,7 +27,10 @@ pub enum Command {
     OpenLoginSettings,
     ShowWindow,
     /// Reads the app's bundle id and answers with [`State::add_app`].
-    ReadApp { slot: Slot, path: PathBuf },
+    ReadApp {
+        slot: Slot,
+        path: PathBuf,
+    },
     /// Looks up display names and answers with [`State::name_apps`].
     NameApps(Vec<String>),
 }
@@ -150,6 +155,10 @@ impl State {
         self.send(Command::ShowWindow);
     }
 
+    pub fn open_files(&mut self, paths: &[PathBuf], _tx: &mut Tx) {
+        self.send(Command::ImportSettings(paths.to_vec()));
+    }
+
     /// Shows a feature on its own page with its options open.
     pub fn reveal(&mut self, id: FeatureId) {
         self.show(Page::Group(id.descriptor().group));
@@ -211,7 +220,10 @@ impl State {
     /// Appends to a list option, or replaces a single one.
     pub(super) fn add_item(&mut self, slot: &Slot, item: String) {
         let Some(state) = self.feature(slot.0) else { return };
-        let list = state.specs.iter().any(|spec| spec.key == slot.1 && matches!(spec.control, Control::AppList | Control::FolderList));
+        let list = state
+            .specs
+            .iter()
+            .any(|spec| spec.key == slot.1 && matches!(spec.control, Control::AppList | Control::FolderList));
         if !list {
             return self.set_option(slot, item.into());
         }

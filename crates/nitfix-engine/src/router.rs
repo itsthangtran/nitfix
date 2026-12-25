@@ -8,7 +8,11 @@ use std::{
 };
 
 pub(crate) enum Change {
-    Add { id: FeatureId, slot: FilterSlot, filter: Box<dyn InputFilter> },
+    Add {
+        id: FeatureId,
+        slot: FilterSlot,
+        filter: Box<dyn InputFilter>,
+    },
     Remove(FeatureId),
     /// Bundle id of the active app.
     Front(Option<String>),

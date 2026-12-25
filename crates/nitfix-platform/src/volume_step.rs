@@ -18,19 +18,21 @@ const SUBTYPE: i16 = 8;
 /// Presses a key by its `NX_KEYTYPE` code. `quarter` moves a quarter of a normal step, as
 /// Option+Shift does. The shared tap lets these events through.
 pub fn press(code: u8, quarter: bool) {
-    let flags = if quarter { NSEventModifierFlags::Shift | NSEventModifierFlags::Option } else { NSEventModifierFlags(0) };
+    let flags =
+        if quarter { NSEventModifierFlags::Shift | NSEventModifierFlags::Option } else { NSEventModifierFlags(0) };
     for state in [0x0A, 0x0B] {
-        let event = NSEvent::otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2(
-            NSEventType::SystemDefined,
-            CGPoint { x: 0.0, y: 0.0 },
-            flags,
-            0.0,
-            0,
-            None,
-            SUBTYPE,
-            (isize::from(code) << 16) | (state << 8),
-            -1,
-        );
+        let event =
+            NSEvent::otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2(
+                NSEventType::SystemDefined,
+                CGPoint { x: 0.0, y: 0.0 },
+                flags,
+                0.0,
+                0,
+                None,
+                SUBTYPE,
+                (isize::from(code) << 16) | (state << 8),
+                -1,
+            );
         if let Some(event) = event.and_then(|event| event.CGEvent()) {
             CGEvent::set_integer_value_field(Some(&event), CGEventField::EventSourceUserData, synth::MAGIC);
             CGEvent::post(CGEventTapLocation::SessionEventTap, Some(&event));

@@ -14,6 +14,6 @@ struct ExportAppSettings: AppIntent {
 
     func perform() async throws -> some IntentResult & ReturnsValue<[IntentFile]> {
         let apps = JSONValue.array(apps.map { .string($0.id) })
-        return .result(value: try await Nitfix.run("export-app-settings", args: .object(["apps": apps])).files)
+        return .result(value: try await Nitfix.answer("export-app-settings", args: ["apps": apps]).files)
     }
 }

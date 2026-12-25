@@ -1,9 +1,18 @@
 //! Output mute, the volume limit after wake, and stepping through sound devices.
 
-use crate::{levels, options::{self, Request, on_off}};
+use crate::{
+    levels,
+    options::{self, Request, on_off},
+};
 use anyhow::{Context, Result};
-use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, Signal, settings::{Control, OptionSpec}};
-use nitfix_platform::{audio::{self, Direction}, result_panel};
+use nitfix_core::{
+    Feature, FeatureId, Host, Invocation, Output, Signal,
+    settings::{Control, OptionSpec},
+};
+use nitfix_platform::{
+    audio::{self, Direction},
+    result_panel,
+};
 use std::time::Duration;
 
 const TIMER: u64 = 1;
@@ -23,7 +32,8 @@ impl Feature for ToggleMute {
         let now = levels::is_muted(&device, Direction::Output);
         let Some(target) = request.target(now) else { return Ok(on_off(now)) };
         levels::set_muted(&device, Direction::Output, target)?;
-        let (icon, text) = if target { ("speaker.slash.fill", "Sound muted") } else { ("speaker.wave.2.fill", "Sound on") };
+        let (icon, text) =
+            if target { ("speaker.slash.fill", "Sound muted") } else { ("speaker.wave.2.fill", "Sound on") };
         result_panel::show_message(icon, text);
         Ok(on_off(target))
     }

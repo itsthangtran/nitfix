@@ -1,8 +1,8 @@
 //! Items that put text on the clipboard, and Cut, Paste and Paste Here.
 
 use crate::{
-    compare::read_pieces, destinations, files,
-    kinds,
+    compare::read_pieces,
+    destinations, files, kinds,
     tool::{Form, Look, Spec, Task, count, made, name, option, said, text, with_arg},
 };
 use anyhow::{Context, Result, bail};
@@ -38,9 +38,8 @@ pub const CHECKSUM_SERVICE: Spec = CHECKSUM.options(|_| {
     vec![option("algorithm", "Checksum", Control::Choice { default: "ask".into(), choices })]
 });
 pub const CUT: Spec = Spec::new(cut_run).menu(|look| look.entry_if(look.has_items(), "scissors"));
-pub const PASTE: Spec = Spec::new(|task| paste(&task.folder()?, true)).menu(|look| {
-    look.entry_if(look.folder().is_some() && pending().is_some(), "arrow.right.doc.on.clipboard")
-});
+pub const PASTE: Spec = Spec::new(|task| paste(&task.folder()?, true))
+    .menu(|look| look.entry_if(look.folder().is_some() && pending().is_some(), "arrow.right.doc.on.clipboard"));
 pub const PASTE_HERE: Spec = Spec::new(|task| paste(&task.place()?, false))
     .menu(|look| look.entry_if(look.has_items() && !pasteboard::paths().is_empty(), "doc.on.clipboard.fill"));
 
@@ -151,11 +150,19 @@ fn checksum_run(task: &Task) -> Result<Output> {
     let items = task.items()?;
     let wanted = task.arg("algorithm").or_else(|| text(&task.options, "algorithm")).filter(|id| *id != "ask");
     let kind = match wanted {
-        Some(id) => CHECKSUMS.iter().find(|(known, ..)| *known == id).with_context(|| format!("{id} is not a known checksum"))?.2,
+        Some(id) => {
+            CHECKSUMS
+                .iter()
+                .find(|(known, ..)| *known == id)
+                .with_context(|| format!("{id} is not a known checksum"))?
+                .2
+        }
         None => {
             let titles = CHECKSUMS.map(|(_, title, _)| title.to_owned());
             let message = format!("Choose the checksum to copy for {}.", count(items.len(), "file"));
-            let Some(index) = panels::choose("Copy Checksum", &message, "Copy", &titles)? else { return Ok(Output::default()) };
+            let Some(index) = panels::choose("Copy Checksum", &message, "Copy", &titles)? else {
+                return Ok(Output::default());
+            };
             CHECKSUMS[index].2
         }
     };

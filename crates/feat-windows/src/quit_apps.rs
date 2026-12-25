@@ -64,7 +64,9 @@ impl Feature for ResetPermissions {
     fn run(&mut self, invocation: &Invocation, _host: &dyn Host) -> Result<Output> {
         let named = match invocation.args.get("app") {
             Some(app) => Some(app_id(app).context("The app was not found")?),
-            None => invocation.paths.first().map(|path| apps::bundle_id(path).context("This is not an app")).transpose()?,
+            None => {
+                invocation.paths.first().map(|path| apps::bundle_id(path).context("This is not an app")).transpose()?
+            }
         };
         background(self.id(), move || match named {
             Some(bundle) => reset(&bundle),
@@ -75,7 +77,12 @@ impl Feature for ResetPermissions {
 }
 
 fn choose_and_reset() -> Result<()> {
-    let chosen = overlay::choose_files("Choose an app to reset its privacy permissions.", "app", Some(Path::new("/Applications")), false)?;
+    let chosen = overlay::choose_files(
+        "Choose an app to reset its privacy permissions.",
+        "app",
+        Some(Path::new("/Applications")),
+        false,
+    )?;
     let Some(path) = chosen.into_iter().next() else { return Ok(()) };
     let bundle = apps::bundle_id(&path).context("The app has no bundle identifier")?;
     let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
@@ -84,12 +91,14 @@ fn choose_and_reset() -> Result<()> {
         text.push_str(" The app quits and opens again.");
     }
     let buttons = vec!["Reset".to_owned(), "Cancel".to_owned()];
-    if overlay::ask(Question { title: format!("Reset the privacy permissions of {name}?"), text, buttons, icon: Some(path) })? == 0 {
-        let result = reset(&bundle);
-        if let Err(error) = &result {
-            overlay::tell(&format!("The permissions of {name} were not reset"), &format!("{error:#}"))?;
-        }
-        return result;
+    if overlay::ask(Question {
+        title: format!("Reset the privacy permissions of {name}?"),
+        text,
+        buttons,
+        icon: Some(path),
+    })? == 0
+    {
+        return reset(&bundle);
     }
     Ok(())
 }

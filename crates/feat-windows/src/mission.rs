@@ -6,7 +6,8 @@ use crate::{
 };
 use anyhow::{Context, Result, anyhow};
 use nitfix_core::{
-    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Key, KeyEvent, Mods, MouseButton, Signal, Verdict, settings::OptionSpec,
+    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Key, KeyEvent, Mods, MouseButton, Signal, Verdict,
+    settings::OptionSpec,
 };
 use nitfix_platform::{
     Rect, apps, keymap, log,
@@ -69,7 +70,11 @@ fn refresh(state: &Mutex<Overview>, woken: &Receiver<bool>) {
     const WHILE_OPEN: Duration = Duration::from_millis(300);
     let mut open = false;
     loop {
-        let message = if open { woken.recv_timeout(WHILE_OPEN) } else { woken.recv().map_err(|_| RecvTimeoutError::Disconnected) };
+        let message = if open {
+            woken.recv_timeout(WHILE_OPEN)
+        } else {
+            woken.recv().map_err(|_| RecvTimeoutError::Disconnected)
+        };
         let changed = match message {
             Ok(true) => true,
             Ok(false) | Err(RecvTimeoutError::Disconnected) => return,
@@ -97,7 +102,10 @@ enum Act {
     Select(u32),
     /// Highlight what lies at this point by moving the pointer there.
     Point(f64, f64),
-    RemoveSpace { display: u32, index: usize },
+    RemoveSpace {
+        display: u32,
+        index: usize,
+    },
 }
 
 type WindowAct = fn(u32) -> Act;
@@ -172,7 +180,11 @@ impl Bindings {
             Input::MouseUp { button: button @ (MouseButton::Right | MouseButton::Middle), .. } => {
                 if let Some(space) = spaces.iter().find(|space| space.frame.contains(pointer)) {
                     let remove = self.spaces && *button == MouseButton::Right && space.removable;
-                    return if remove { Decision::Act(Act::RemoveSpace { display: space.display, index: space.index }) } else { Decision::Pass };
+                    return if remove {
+                        Decision::Act(Act::RemoveSpace { display: space.display, index: space.index })
+                    } else {
+                        Decision::Pass
+                    };
                 }
                 let act = if *button == MouseButton::Right { self.right } else { self.middle };
                 act.filter(|_| hovered.is_some()).map_or(Decision::Pass, on_window)
@@ -311,7 +323,11 @@ impl Feature for MissionControl {
         };
         keymap::refresh();
         let bindings = self.bindings(&Options::load(host, self.id));
-        host.add_filter(self.id, FilterSlot::Normal, Box::new(MissionFilter { monitor, bindings, post: host.poster(self.id), pressed: None }));
+        host.add_filter(
+            self.id,
+            FilterSlot::Normal,
+            Box::new(MissionFilter { monitor, bindings, post: host.poster(self.id), pressed: None }),
+        );
         Ok(())
     }
 
@@ -338,8 +354,13 @@ impl Feature for MissionControl {
         if self.id != FeatureId::MissionControlClose {
             return Vec::new();
         }
-        let choices =
-            [("close", "Close the window"), ("minimize", "Minimize the window"), ("quit", "Quit the app"), ("hide", "Hide the app"), ("none", "Nothing")];
+        let choices = [
+            ("close", "Close the window"),
+            ("minimize", "Minimize the window"),
+            ("quit", "Quit the app"),
+            ("hide", "Hide the app"),
+            ("none", "Nothing"),
+        ];
         vec![
             choice("right-click", "Right-click", "close", &choices),
             choice("middle-click", "Middle-click", "none", &choices),
@@ -367,7 +388,11 @@ fn perform(act: &Act) -> Result<()> {
 }
 
 fn owner(window: u32) -> Result<i32> {
-    windows::all().iter().find(|other| other.id == window).map(|window| window.pid).ok_or_else(|| anyhow!("The window is gone"))
+    windows::all()
+        .iter()
+        .find(|other| other.id == window)
+        .map(|window| window.pid)
+        .ok_or_else(|| anyhow!("The window is gone"))
 }
 
 fn app_of(window: u32) -> Result<apps::App> {
@@ -413,17 +438,25 @@ mod tests {
     fn shortcuts_act_on_the_window_under_the_pointer() {
         let close = feature(FeatureId::MissionControlClose, Value::Null);
         let over_two = (250.0, 250.0);
-        assert_eq!(close.decide(&grid(), &spaces(), over_two, &key(keymap::letter('w'), true)), Decision::Act(Act::Close(2)));
+        assert_eq!(
+            close.decide(&grid(), &spaces(), over_two, &key(keymap::letter('w'), true)),
+            Decision::Act(Act::Close(2))
+        );
         assert_eq!(close.decide(&grid(), &spaces(), over_two, &key(keymap::letter('w'), false)), Decision::Pass);
         assert_eq!(close.decide(&grid(), &spaces(), over_two, &key(keymap::letter('q'), true)), Decision::Pass);
         // Never close the window behind Mission Control.
-        assert_eq!(close.decide(&grid(), &spaces(), (900.0, 700.0), &key(keymap::letter('w'), true)), Decision::Swallow);
+        assert_eq!(
+            close.decide(&grid(), &spaces(), (900.0, 700.0), &key(keymap::letter('w'), true)),
+            Decision::Swallow
+        );
     }
 
     #[test]
     fn mouse_buttons_follow_their_options() {
         let up = |button| Input::MouseUp { button, at: (50.0, 250.0), mods: Mods::default() };
-        let decide = |options, button| feature(FeatureId::MissionControlClose, options).decide(&grid(), &spaces(), (50.0, 250.0), &up(button));
+        let decide = |options, button| {
+            feature(FeatureId::MissionControlClose, options).decide(&grid(), &spaces(), (50.0, 250.0), &up(button))
+        };
         assert_eq!(decide(Value::Null, MouseButton::Right), Decision::Act(Act::Close(1)));
         assert_eq!(decide(Value::Null, MouseButton::Middle), Decision::Pass);
         assert_eq!(decide(json!({"right-click": "none"}), MouseButton::Right), Decision::Pass);
@@ -434,7 +467,12 @@ mod tests {
     fn right_clicking_a_space_removes_it_unless_it_is_the_last() {
         let bindings = feature(FeatureId::MissionControlCloseSpace, Value::Null);
         let click = |x: f64| {
-            bindings.decide(&grid(), &spaces(), (x, 50.0), &Input::MouseUp { button: MouseButton::Right, at: (x, 50.0), mods: Mods::default() })
+            bindings.decide(
+                &grid(),
+                &spaces(),
+                (x, 50.0),
+                &Input::MouseUp { button: MouseButton::Right, at: (x, 50.0), mods: Mods::default() },
+            )
         };
         assert_eq!(click(20.0), Decision::Act(Act::RemoveSpace { display: 1, index: 0 }));
         assert_eq!(click(170.0), Decision::Pass);
