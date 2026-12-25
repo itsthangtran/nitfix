@@ -2,7 +2,7 @@
 
 use crate::tool::name;
 use anyhow::{Context, Result, bail};
-use nitfix_platform::file_meta;
+use nitfix_platform::{file_meta, log};
 use std::{
     fs, io,
     path::{Path, PathBuf},
@@ -112,7 +112,7 @@ pub fn copy_as(item: &Path, dir: &Path, name: &str) -> Result<PathBuf> {
     // An interrupted copy must not look like a finished one, so it gets its name last.
     let partial = Partial::new(dir);
     file_meta::copy_item(item, &partial.0).with_context(|| format!("{} could not be copied", self::name(item)))?;
-    place(dir, name, folder, |path| file_meta::rename_new(&partial.0, path))
+    file_meta::rename_copy(&partial.0, || place(dir, name, folder, |path| file_meta::rename_new(&partial.0, path)))
 }
 
 /// A hidden temporary item that disappears unless it was renamed.
@@ -127,8 +127,8 @@ impl Partial {
 
 impl Drop for Partial {
     fn drop(&mut self) {
-        if fs::symlink_metadata(&self.0).is_ok() {
-            let _ = remove(&self.0);
+        if let Err(error) = file_meta::discard(&self.0) {
+            log::error(format_args!("{} could not be removed: {error:#}", self.0.display()));
         }
     }
 }
@@ -168,6 +168,7 @@ pub fn summarize(mut failed: Vec<String>) -> Result<()> {
 #[cfg(test)]
 pub mod tests {
     use super::*;
+    use std::os::unix::fs::PermissionsExt;
 
     /// A folder that is removed after the test.
     pub struct Scratch(pub PathBuf);
@@ -251,6 +252,34 @@ pub mod tests {
         let item = scratch.file("a.txt", "x");
         copy_into(&item, &scratch.0)?;
         assert_eq!(scratch.list(), ["a 2.txt", "a.txt"]);
+        Ok(())
+    }
+
+    #[test]
+    fn locked_copies_arrive_locked_and_failed_ones_disappear() -> Result<()> {
+        let scratch = Scratch::new();
+        let inner = scratch.file("item/inner.txt", "x");
+        let item = scratch.0.join("item");
+        let locked = |path: &Path| fs::symlink_metadata(path).is_ok_and(|metadata| file_meta::is_locked(&metadata));
+        for path in [&inner, &item] {
+            file_meta::set_locked(path, true)?;
+        }
+        let to = scratch.folder("to");
+        let copy = copy_into(&item, &to)?;
+        assert_eq!(copy, to.join("item"));
+        assert!(locked(&copy) && locked(&copy.join("inner.txt")));
+
+        // A copy that never got its name goes away, locks and read-only folders included.
+        let partial = Partial::new(&to);
+        file_meta::copy_item(&item, &partial.0)?;
+        file_meta::set_locked(&partial.0, false)?;
+        fs::set_permissions(&partial.0, fs::Permissions::from_mode(0o500))?;
+        drop(partial);
+        assert_eq!(fs::read_dir(&to)?.count(), 1);
+
+        assert!(locked(&item) && locked(&inner));
+        file_meta::discard(&copy)?;
+        file_meta::unlock_all(&item)?;
         Ok(())
     }
 

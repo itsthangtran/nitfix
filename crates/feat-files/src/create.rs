@@ -148,8 +148,8 @@ fn expand_inside(dir: &Path, now: SystemTime) -> Result<()> {
 
 fn create_from(template: &Path, dir: &Path, now: SystemTime) -> Result<PathBuf> {
     let new = files::copy_as(template, dir, &expand(&name(template), now))?;
-    // A locked template must not lock the new file.
-    file_meta::set_locked(&new, false)?;
+    // A locked template must not lock the new files.
+    file_meta::unlock_all(&new)?;
     let metadata = fs::symlink_metadata(&new)?;
     if form(&new, &metadata) == Form::Folder {
         expand_inside(&new, now)?;
@@ -258,13 +258,18 @@ mod tests {
     fn whole_template_folders_are_copied_with_names_filled_in() -> Result<()> {
         let scratch = Scratch::new();
         let template = scratch.file("templates/Project {date-fixed}/notes {date-fixed}.md", "body");
-        file_meta::set_locked(&template, false)?;
+        let project = scratch.0.join("templates/Project {date-fixed}");
+        for path in [&template, &project] {
+            file_meta::set_locked(path, true)?;
+        }
         let to = scratch.folder("to");
         let now = SystemTime::now();
-        let new = create_from(&scratch.0.join("templates/Project {date-fixed}"), &to, now)?;
+        let new = create_from(&project, &to, now)?;
+        file_meta::unlock_all(&project)?;
         let day = file_meta::stamp(now, "yyyy-MM-dd");
         assert_eq!(new, to.join(format!("Project {day}")));
         assert_eq!(fs::read_to_string(new.join(format!("notes {day}.md")))?, "body");
+        fs::write(new.join(format!("notes {day}.md")), "changed")?;
         assert!(template.exists());
         Ok(())
     }
