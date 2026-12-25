@@ -1,11 +1,11 @@
 {
-  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "commit": "7763a2069c3ed306216ace7be93669b80cc83951",
   "macos": "27.3",
   "env": "vm",
   "steps": [
     "turn on service.are-identical-interactive",
     "select a.txt, b.txt, c.txt in Finder and click Finder > Services > Are Files Identical? (Interactive)",
-    "turn service.are-identical-interactive off"
+    "turn service.are-identical-interactive off and click it again: no window opens"
   ],
   "observed": "the comparison window grouped two identical files and listed one unique file",
   "artifacts": [
