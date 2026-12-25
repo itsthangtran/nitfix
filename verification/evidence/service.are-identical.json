@@ -1,0 +1,17 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.are-identical",
+    "select a.txt, b.txt in Finder and click Finder > Services > Are Files Identical?",
+    "select a.txt, c.txt in Finder and click Finder > Services > Are Files Identical?",
+    "turn service.are-identical off"
+  ],
+  "observed": "an alert said Identical for equal contents and Not identical for others",
+  "artifacts": [
+    "verification/scripts/services/finder-services.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

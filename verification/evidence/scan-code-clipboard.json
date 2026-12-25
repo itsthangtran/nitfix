@@ -1,0 +1,15 @@
+{
+  "commit": "a26d0a5bc79e2eb706de0da62c469b5844a2a524",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run screen-capture/capture.sh in the VM through tools/vm.sh lease",
+    "a copied image is read",
+    "a copied file is read",
+    "no image keeps the clipboard"
+  ],
+  "observed": "PASS. The hotkey read the code from a copied image and from a copied file.",
+  "artifacts": [
+    "verification/scripts/screen-capture/capture.sh"
+  ]
+}

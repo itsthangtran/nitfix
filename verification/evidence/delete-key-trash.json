@@ -1,0 +1,18 @@
+{
+  "commit": "a34ee7a",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "off: Delete does nothing",
+    "Delete trashes",
+    "it is in the Trash",
+    "Delete edits a name while renaming",
+    "works on the desktop",
+    "Delete goes back refuses to share the key",
+    "off again: Delete ignored"
+  ],
+  "observed": "off: Delete does nothing [yes]; Delete trashes [gone]; it is in the Trash [yes]; Delete edits a name while renaming [yes]; works on the desktop [gone]; Delete goes back refuses to share the key [1]; off again: Delete ignored [yes]",
+  "artifacts": [
+    "verification/scripts/finder/keys.sh"
+  ]
+}

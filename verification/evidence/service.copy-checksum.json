@@ -1,0 +1,22 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.copy-checksum",
+    "select a.bin in Finder and click Finder > Services > Copy Checksum",
+    "select a.bin in Finder and click Finder > Services > Copy Checksum",
+    "select a.bin in Finder and click Finder > Services > Copy Checksum",
+    "select a.bin in Finder and click Finder > Services > Copy Checksum",
+    "select a.bin in Finder and click Finder > Services > Copy Checksum",
+    "select a.bin in Finder and click Finder > Services > Copy Checksum",
+    "select a.bin in Finder and click Finder > Services > Copy Checksum",
+    "turn service.copy-checksum off: the service no longer does anything"
+  ],
+  "observed": "each of the six kinds copied the value Python computes; without a set kind a menu asked first",
+  "artifacts": [
+    "verification/scripts/services/finder-services.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

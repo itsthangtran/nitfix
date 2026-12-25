@@ -119,6 +119,18 @@ func flags(_ names: String) -> CGEventFlags {
     }
     return all
 }
+func typeText(_ text: String) {
+    for unit in text.utf16 {
+        for down in [true, false] {
+            let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down)!
+            var one = unit
+            event.keyboardSetUnicodeString(stringLength: 1, unicodeString: &one)
+            event.post(tap: .cghidEventTap)
+            usleep(12_000)
+        }
+    }
+}
+
 func key(_ code: CGKeyCode, _ mods: CGEventFlags) {
     for down in [true, false] {
         let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)!
@@ -160,6 +172,18 @@ func show(_ value: Any) {
 }
 
 /// Walks a menu by title with the mouse and clicks the last one. A title that ends in `*` is a prefix.
+/// Scrolls a menu that is taller than the screen until the row can be clicked.
+func scroll(to item: AXUIElement, in menu: AXUIElement) {
+    guard let place = frame(menu), let last = children(menu).last.flatMap(frame), last.maxY > place.maxY + 6 else { return }
+    let bottom = place.maxY - 40 // the last 24 points show the scroll arrow
+    for _ in 0..<40 where center(item).y > bottom {
+        move(CGPoint(x: place.midX, y: place.midY))
+        CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -40, wheel2: 0, wheel3: 0)!.post(tap: .cghidEventTap)
+        usleep(60_000)
+    }
+    FileHandle.standardError.write("row at \(center(item)), menu \(frame(menu) ?? .zero), bottom \(bottom)\n".data(using: .utf8)!)
+}
+
 func choose(_ root: AXUIElement, _ start: AXUIElement, _ path: [String], _ mods: CGEventFlags) {
     var menu = start
     for (index, wanted) in path.enumerated() {
@@ -172,7 +196,8 @@ func choose(_ root: AXUIElement, _ start: AXUIElement, _ path: [String], _ mods:
             key(53, []); key(53, [])
             fail("no menu row \(wanted)")
         }
-        let spot = center(item)
+        var spot = center(item)
+        if index == path.count - 1 { scroll(to: item, in: menu); spot = center(item) }
         move(spot)
         usleep(150_000)
         if index == path.count - 1 {
@@ -235,15 +260,7 @@ case "drag": // drag x1 y1 x2 y2
 case "key": // key <code> [cmd+shift]
     key(CGKeyCode(number(1)), words.count > 2 ? flags(word(2)) : [])
 case "type":
-    for unit in word(1).utf16 {
-        for down in [true, false] {
-            let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down)!
-            var one = unit
-            event.keyboardSetUnicodeString(stringLength: 1, unicodeString: &one)
-            event.post(tap: .cghidEventTap)
-            usleep(12_000)
-        }
-    }
+    typeText(word(1))
 case "context": // context <app> <x> <y> <mods> [title...]: right click there, then list the menu or click through it
     let root = app(word(1))
     click(CGPoint(x: number(2), y: number(3)), right: true)

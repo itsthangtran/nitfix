@@ -1,0 +1,18 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.share",
+    "right click a file: the Share submenu lists AirDrop, Mail, Messages, Notes, Freeform, Journal, Reminders",
+    "leave out AirDrop, Messages and Mail: it lists Notes, Freeform, Journal, Reminders",
+    "right click a.txt in Finder and click Share submenu > Notes",
+    "turn it off: the submenu is gone"
+  ],
+  "observed": "the submenu listed AirDrop, Mail, Messages, Notes, Freeform, Journal, Reminders, without the three left out after the options; Notes opened its share window",
+  "artifacts": [
+    "verification/scripts/finder-menu/open-elsewhere.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

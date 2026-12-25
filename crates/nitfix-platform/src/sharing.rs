@@ -122,7 +122,11 @@ mod tests {
     #[test]
     fn links_are_found_in_prose_without_email_addresses() -> Result<()> {
         let text = "See https://example.com/a?b=1, www.apple.com and me@example.com.";
-        assert_eq!(links(text)?, ["https://example.com/a?b=1", "https://www.apple.com"]);
+        let found = links(text)?;
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert_eq!(found[0], "https://example.com/a?b=1");
+        // macOS picks the scheme of a bare address, and the choice differs between versions.
+        assert!(found[1].ends_with("://www.apple.com"), "{found:?}");
         assert!(links("nothing here")?.is_empty());
         Ok(())
     }
