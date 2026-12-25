@@ -149,10 +149,13 @@ impl Feature for Inputs {
 
 /// Every place of the Sound item. Each display has its own menu bar.
 fn item_frames() -> Vec<Rect> {
-    let owners = OWNERS.iter().flat_map(|owner| apps::find(owner));
-    owners
+    let children = |element: &Element| element.elements("AXChildren").unwrap_or_default();
+    OWNERS
+        .iter()
+        .flat_map(|owner| apps::find(owner))
         .filter_map(|app| Element::app(app.pid).element("AXExtrasMenuBar").ok())
-        .flat_map(|bar| bar.elements("AXChildren").unwrap_or_default())
+        // Items sit in the bar itself or in a group of their own.
+        .flat_map(|bar| children(&bar).into_iter().flat_map(|item| [vec![item.clone()], children(&item)].concat()))
         .filter(|item| item.string("AXIdentifier").is_ok_and(|id| id == ITEM))
         .filter_map(|item| item.frame().ok())
         .filter(|frame| frame.width > 0.0 && frame.height > 0.0)

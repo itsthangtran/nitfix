@@ -75,10 +75,32 @@ pub enum Input {
 /// Event posted in place of a consumed one. The tap ignores its own events.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Synth {
-    KeyTap { key: Key, mods: Mods },
-    KeyDown { key: Key, mods: Mods },
-    KeyUp { key: Key, mods: Mods },
-    Click { button: MouseButton, at: (f64, f64), mods: Mods },
+    KeyTap {
+        key: Key,
+        mods: Mods,
+    },
+    KeyDown {
+        key: Key,
+        mods: Mods,
+    },
+    KeyUp {
+        key: Key,
+        mods: Mods,
+    },
+    Click {
+        button: MouseButton,
+        at: (f64, f64),
+        mods: Mods,
+    },
+    /// A press without its release. Something has to release it, or the button stays stuck.
+    Press {
+        button: MouseButton,
+        at: (f64, f64),
+    },
+    Release {
+        button: MouseButton,
+        at: (f64, f64),
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]

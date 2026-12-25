@@ -1,0 +1,16 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.make-symlink",
+    "select a.txt in Finder and click Finder > Services > Make Symlink",
+    "turn service.make-symlink off: the service no longer does anything"
+  ],
+  "observed": "Symlink - a.txt appeared beside the file with its absolute path as target",
+  "artifacts": [
+    "verification/scripts/services/finder-services.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}
