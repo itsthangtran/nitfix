@@ -83,9 +83,11 @@ impl InputLock {
                 true
             }
             Input::MouseUp { button, .. } => take(&mut self.buttons, *button),
-            Input::MediaKey { .. } | Input::MouseMoved { .. } | Input::MouseDragged { .. } | Input::Scroll { .. } => {
-                true
-            }
+            Input::MediaKey { .. }
+            | Input::MouseMoved { .. }
+            | Input::MouseDragged { .. }
+            | Input::Scroll { .. }
+            | Input::Gesture => true,
         };
         if consumed && !self.done { Verdict::Consume } else { Verdict::Pass }
     }
@@ -144,7 +146,6 @@ struct Session {
     shield: shield::Shield,
     layout: Vec<Rect>,
     _pointer: cursor::Frozen,
-    _gestures: Option<shield::GestureBlock>,
 }
 
 pub struct LockMode {
@@ -188,7 +189,6 @@ impl LockMode {
         let options = host.options(self.id());
         let minutes = util::number(&options, "limit", self.default_minutes(), 1.0, 480.0);
         let limit = Duration::from_secs_f64(minutes * 60.0);
-        let gestures = shield::block_gestures().inspect_err(|error| log::error(format_args!("{error:#}"))).ok();
         let layout = shield::layout();
         let shield = self.cover(limit)?;
         if self.black
@@ -198,8 +198,7 @@ impl LockMode {
         }
         let started = Instant::now();
         let deadline = started + limit;
-        self.session =
-            Some(Session { started, deadline, shield, layout, _pointer: cursor::freeze(), _gestures: gestures });
+        self.session = Some(Session { started, deadline, shield, layout, _pointer: cursor::freeze() });
         ACTIVE.store(true, Ordering::Release);
         host.add_filter(
             self.id(),
@@ -371,6 +370,7 @@ mod tests {
     #[test]
     fn the_time_limit_unlocks_without_the_engine() {
         let mut bench = Bench::new();
+        assert_eq!(bench.after(0, &Input::Gesture), Verdict::Consume);
         assert_eq!(bench.after(599_000, &MOVE), Verdict::Consume);
         assert_eq!(bench.after(1_000, &MOVE), Verdict::Pass);
         assert!(bench.lock.done);

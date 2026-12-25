@@ -15,6 +15,8 @@ use objc2_core_graphics::{
 use std::{ffi::c_void, ptr::NonNull, sync::mpsc, thread::JoinHandle};
 
 const SYSTEM_DEFINED: CGEventType = CGEventType(14);
+/// Gesture, magnify, swipe, rotate, smart zoom, look up, pressure and Dock swipe events.
+const GESTURES: [u32; 9] = [18, 19, 20, 29, 30, 31, 32, 33, 34];
 const MEDIA_SUBTYPE: i16 = 8;
 const FN_KEY: Key = Key(63);
 /// Seconds between checks that Accessibility is still granted. A tap that outlives its
@@ -100,7 +102,9 @@ fn mask() -> u64 {
         CGEventType::ScrollWheel,
     ]
     .iter()
-    .fold(0, |mask, kind| mask | 1 << kind.0)
+    .map(|kind| kind.0)
+    .chain(GESTURES)
+    .fold(0, |mask, kind| mask | 1 << kind)
 }
 
 /// Returns true when the permission went away.
@@ -257,6 +261,9 @@ fn button(number: i64) -> MouseButton {
 }
 
 fn decode(kind: CGEventType, event: &CGEvent, fn_held: bool) -> Option<Input> {
+    if GESTURES.contains(&kind.0) {
+        return Some(Input::Gesture);
+    }
     let int = |field| CGEvent::integer_value_field(Some(event), field);
     let flags = CGEvent::flags(Some(event));
     let at = || {

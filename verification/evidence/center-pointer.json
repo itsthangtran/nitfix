@@ -1,0 +1,14 @@
+{
+  "commit": "a5a83709803ccfec62eddd9828254216497f9e25",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "tools/vm.sh lease b verification/scripts/pointer/run.sh center-pointer"
+  ],
+  "observed": "The pointer started at 200,300. The shortcut moved it to 512,384, the middle of the display. Once off, the shortcut left it at 200,300.",
+  "artifacts": [
+    "verification/scripts/pointer/run.sh",
+    "verification/scripts/input/lib.sh",
+    "verification/scripts/input/ui.m"
+  ]
+}
