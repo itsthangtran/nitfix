@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means someone watched the feature work in the running app and recorded evidence.
 
-228 of 296 verified.
+226 of 296 verified.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | New text file with Option+N | Option+N in Finder creates an empty text file and starts renaming it. Options set the shortcut, default extension, and an app that opens the file after naming. | finder | behavior | [Verified](../verification/evidence/option-n-new-file.json) |
 | Delete key moves files to Trash | Delete or Backspace alone trashes the Finder selection, on the desktop too. Cannot be on together with Delete key navigation. | finder | behavior | [Verified](../verification/evidence/delete-key-trash.json) |
 | Delete key goes back | Delete goes back in Finder and highlights the folder just left; Shift+Delete goes forward. Cannot be on together with Delete key to Trash. | finder | behavior | [Verified](../verification/evidence/delete-key-back.json) |
-| Paste clipboard content as a file | Command+V in Finder or on the desktop saves a copied image (PNG or JPEG) or plain text (text or Markdown) as a file, optionally named by Apple Intelligence. Copied files paste normally. | finder | behavior | [Verified](../verification/evidence/paste-as-file.json) |
+| Paste clipboard content as a file | Command+V in Finder or on the desktop saves a copied image (PNG or JPEG) or plain text (text or Markdown) as a file, optionally named by Apple Intelligence. Copied files paste normally. | finder | behavior | Not verified |
 | Escape goes to the parent folder | Esc in Finder acts like Command+Up, but keeps its normal job for Quick Look, renaming, searching, and dragging. | finder | behavior | [Verified](../verification/evidence/escape-to-parent.json) |
 | Middle-click sidebar items into tabs | Middle-clicking a folder in the Finder sidebar opens it in a new tab. | finder | behavior | [Verified](../verification/evidence/sidebar-middle-click-tab.json) |
 | Fit column view widths automatically | Keeps Finder column view columns wide enough for the longest filename as folders are browsed. Best effort in synced folders and narrow windows. | finder | behavior | [Verified](../verification/evidence/auto-column-width.json) |
@@ -149,7 +149,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Toggle icons and widgets | Hides or shows desktop icons and widgets together from a shortcut or menu. | toggles | action | [Verified](../verification/evidence/desktop-icons-widgets-toggle.json) |
 | Toggle hot corners | Disables all hot corners and later restores each corner's action. Option in the menu opens the system configuration. | toggles | action | [Verified](../verification/evidence/hot-corners-toggle.json) |
 | Toggle menu bar auto-hide | Turns desktop menu bar auto-hide on or off, keeping the fullscreen choice. | toggles | action | [Verified](../verification/evidence/menu-bar-autohide-toggle.json) |
-| Toggle function key behavior | Switches F keys between standard and media functions on the built-in MacBook keyboard and Magic Keyboard. | toggles | action | [Verified](../verification/evidence/function-keys-toggle.json) |
+| Toggle function key behavior | Switches F keys between standard and media functions on the built-in MacBook keyboard and Magic Keyboard. | toggles | action | Not verified |
 | Toggle iPhone notifications | Menu item with checkmark turns mirrored iPhone notifications off or on; needs a Mac that supports them. | toggles | action | Not verified |
 | Copy a link to a Mail message | With Mail frontmost, a shortcut or menu item copies message:// links, titled by subject, for the selected messages. Messages without a message ID cannot be linked. | apple apps | action | [Verified](../verification/evidence/mail-copy-link.json) |
 | Copy a link to a note | With Notes frontmost, a shortcut or menu item copies applenotes:note links, titled by note name, for the selected notes. | apple apps | action | [Verified](../verification/evidence/notes-copy-link.json) |
