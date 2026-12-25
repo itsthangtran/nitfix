@@ -216,6 +216,33 @@ def answer(button):
     raise Failed(f"{button} did not close the alert: {ui('texts', ALERTS, check=False)}")
 
 
+def in_panel(path, button):
+    """Answers the open panel Nitfix shows."""
+    until("the panel", lambda: ui("front") == "io.github.itsthangtran.nitfix" and button in ui("texts", "Nitfix"))
+    time.sleep(0.8)
+    shot(f"panel-{button.replace(' ', '-').lower()}")
+    fields = lambda: [line for line in ui("dump", "Nitfix").splitlines() if "AXTextField" in line and "AXSearchField" not in line]
+    before = len(fields())
+    ui("key", 5, "cmd+shift")
+    until("the Go to Folder field", lambda: len(fields()) > before)
+    ui("key", 0, "cmd")
+    ui("type", str(path))
+    until("the typed path", lambda: any(str(path) in line for line in fields()))
+    time.sleep(0.8)
+    ui("key", RETURN)
+    until("the field to close", lambda: len(fields()) <= before)
+    time.sleep(0.8)
+    ui("press", "Nitfix", button, "AXButton")
+    step(f"go to {path.name} in the panel and click {button}")
+
+
+def cancel_panel(button):
+    until("the panel", lambda: button in ui("texts", "Nitfix"))
+    ui("press", "Nitfix", "Cancel", "AXButton")
+    step("open the panel again and cancel it")
+    no_alert()
+
+
 def clear_alerts():
     for _ in range(5):
         done = subprocess.run([UI, "texts", ALERTS], capture_output=True, text=True)
@@ -230,7 +257,7 @@ def clear_alerts():
 
 def prepare():
     """Clears what would cover the targets: banners, password prompts, other windows."""
-    for args in (["launchctl", "bootout", f"gui/{os.getuid()}/com.apple.notificationcenterui.agent"], ["killall", "SecurityAgent", "sfltool"], ["killall", "System Settings", "Terminal", "TextEdit"]):
+    for args in (["launchctl", "bootout", f"gui/{os.getuid()}/com.apple.notificationcenterui.agent"], ["killall", "SecurityAgent", "sfltool"], ["killall", "System Settings", "Terminal", "TextEdit", "Calculator", "Calendar", "Notes", "Safari", "Mail", "App Store", "CotEditor", "Shortcuts"]):
         subprocess.run(args, capture_output=True)
     # The first capture on a fresh VM makes macOS ask about the tool that takes it.
     sh("screencapture", "-x", "/tmp/first.png")
@@ -309,7 +336,11 @@ def finder_health():
             remedy()
             time.sleep(3)
             tried = name
-        if "Copy Path" in titles(finder_menu([file])):
+        try:
+            shown = titles(finder_menu([file]))
+        except Failed as error:
+            shown = [str(error)]
+        if "Copy Path" in shown:
             print(f"health: rows show after {tried}", flush=True)
             break
         print(f"health: no rows after {tried}; engine offers {ctl('finder-menu', file, check=False)[:120]!r}", flush=True)

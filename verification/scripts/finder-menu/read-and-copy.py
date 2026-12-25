@@ -159,41 +159,50 @@ def folder_tree(slug):
     return "a box-drawing tree with folders first, no hidden file and the app as one line; 1005 files stopped after 1000"
 
 
+def small_app(folder):
+    """The Applications folder is too long to show Nitfix without scrolling, so check with an app of our own."""
+    app = folder / "Small.app"
+    d.write(app / "Contents/Info.plist", d.plistlib.dumps({"CFBundleIdentifier": "example.nitfix.small", "CFBundleShortVersionString": "3.2.1", "CFBundleVersion": "77", "CFBundlePackageType": "APPL"}))
+    return app
+
+
 def bundle_id(slug):
+    f = d.fresh(slug)
+    app = small_app(f)
+    (f / "folder").mkdir()
     on(slug)
-    app = d.pathlib.Path("/Applications/Nitfix.app")
-    copied(["Bundle ID: io.github.itsthangtran.nitfix"], "io.github.itsthangtran.nitfix", [app])
-    absent("Bundle ID", [app.parent / "Utilities"])
+    copied(["Bundle ID: example.nitfix.small"], "example.nitfix.small", [app])
+    absent("Bundle ID", [f / "folder"])
     off(slug, "Bundle ID", [app])
     return "the row showed the app's bundle id and a click copied it; absent for a folder"
 
 
 def version(slug):
+    app = small_app(d.fresh(slug))
     on(slug)
-    app = d.pathlib.Path("/Applications/Nitfix.app")
-    number = d.sh("defaults", "read", app / "Contents/Info", "CFBundleShortVersionString")
+    number = "3.2.1"
     copied([f"Version: {number}"], number, [app])
     off(slug, "Version: ", [app])
     return f"the row showed version {number}, equal to Info.plist, and a click copied it"
 
 
-def fake_pages(folder):
+def store_app(folder):
     """A bundle with the id of an app that is on the App Store."""
-    app = folder / "Pages.app"
-    d.write(app / "Contents/Info.plist", d.plistlib.dumps({"CFBundleIdentifier": "com.apple.iWork.Pages", "CFBundleName": "Pages", "CFBundlePackageType": "APPL", "CFBundleExecutable": "x"}))
+    app = folder / "WhatsApp.app"
+    d.write(app / "Contents/Info.plist", d.plistlib.dumps({"CFBundleIdentifier": "net.whatsapp.WhatsApp", "CFBundleName": "WhatsApp", "CFBundlePackageType": "APPL", "CFBundleExecutable": "x"}))
     d.write(app / "Contents/MacOS/x", "#!/bin/sh\n")
     return app
 
 
 def app_store_url(slug):
     f = d.fresh(slug)
-    app, mine = fake_pages(f), f / "Mine.app"
+    app, mine = store_app(f), f / "Mine.app"
     d.write(mine / "Contents/Info.plist", d.plistlib.dumps({"CFBundleIdentifier": "example.nitfix.none", "CFBundlePackageType": "APPL"}))
     on(slug)
     pick(["App: Copy App Store URL"], [app])
     link = d.until("a link", lambda: re.fullmatch(r"https://apps\.apple\.com/app/id\d+", d.clipboard()), 25).group()
     title = d.sh("bash", "-c", f"curl -sL {link} | grep -o '<title>[^<]*' | head -1")
-    d.expect(f"{link} is {title!r}", "Pages" in title)
+    d.expect(f"{link} is {title!r}", "WhatsApp" in title)
     d.step("pick the row for an app that is not on the store")
     pick(["App: Copy App Store URL"], [mine])
     text = d.alert(25)
@@ -206,11 +215,11 @@ def app_store_url(slug):
 
 def app_store_show(slug):
     f = d.fresh(slug)
-    app = fake_pages(f)
+    app = store_app(f)
     on(slug)
     pick(["App: Show on App Store"], [app])
     d.until("the App Store in front", lambda: d.ui("front") == "com.apple.AppStore", 40)
-    texts = d.until("the Pages page", lambda: [t for t in json.loads(d.ui("texts", "com.apple.AppStore")) if "Pages" in t], 60)
+    texts = d.until("the WhatsApp page", lambda: [t for t in json.loads(d.ui("texts", "com.apple.AppStore")) if "WhatsApp" in t], 60)
     d.shot("app-store-show")
     subprocess.run(["killall", "App Store"])
     off(slug, "App: Show on App Store", [app])

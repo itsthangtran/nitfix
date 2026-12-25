@@ -1,0 +1,23 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.paste",
+    "right click a.txt, b.txt in Finder and click Cut",
+    "right click to in Finder and click Paste",
+    "list finder-menu.paste: to, to/a 2.txt, to/a.txt, to/b.txt",
+    "right click b.txt in Finder and click Cut",
+    "copy other text: the cut is cancelled and the row goes away",
+    "right click b.txt in Finder and click Cut",
+    "right click empty area of finder-menu.paste in Finder and click Paste",
+    "right click to: no Paste row",
+    "turned finder-menu.paste off first, so Finder's menu is back to normal"
+  ],
+  "observed": "Paste on a folder moved both cut files and numbered a name clash; it also works on empty area and only shows while a cut is on the clipboard",
+  "artifacts": [
+    "verification/scripts/finder-menu/move-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}
