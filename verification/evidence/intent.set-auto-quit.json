@@ -1,0 +1,15 @@
+{
+  "commit": "c5cccef",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-set-auto-quit-on",
+    "shortcuts run nf-set-auto-quit-off",
+    "shortcuts run nf-set-auto-quit-toggle",
+    "shortcuts run nf-set-auto-quit-toggle"
+  ],
+  "observed": "on returns: Yes; on leaves it on; off returns: No; off leaves it off; toggle returns: Yes; toggle leaves it on; toggle returns: No; toggle leaves it off",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.py"
+  ]
+}
