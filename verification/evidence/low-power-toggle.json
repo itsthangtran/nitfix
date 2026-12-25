@@ -1,0 +1,13 @@
+{
+  "commit": "187a88a",
+  "macos": "27.2.1",
+  "env": "hardware",
+  "steps": [
+    "MacBook Air (M2), app installed with tools/host.sh; a separate program logs the state",
+    "pick Toggle Low Power Mode in the Nitfix menu, enter the admin password, look at the check mark, pick it again"
+  ],
+  "observed": "The owner of the Mac saw it turn on and off and the check mark follow. Logged twice: battery and adapter 0 and 0, then 1 and 1, then 0 and 0.",
+  "artifacts": [
+    "tools/host.sh"
+  ]
+}

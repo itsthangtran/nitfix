@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means someone watched the feature work in the running app and recorded evidence.
 
-258 of 296 verified.
+262 of 296 verified.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Poof animation on window close | Plays the classic poof cloud where the red close button was clicked. | windows | behavior | [Verified](../verification/evidence/close-poof.json) |
 | Click the Dock icon of the active app | Clicking the active app's icon hides it, minimizes its windows, or cycles its windows in the current Space (option). Option to unminimize all windows, not one, when clicking a minimized app. | dock | behavior | [Verified](../verification/evidence/dock-click-active-app.json) |
 | Middle-click Dock apps | Middle-click a running app to quit, hide, minimize, or cycle its windows (option). With quit selected, Option+middle-click force quits. | dock | behavior | [Verified](../verification/evidence/dock-middle-click.json) |
-| Swipe down on a Dock icon | The system App Exposé swipe over any running app's Dock icon shows that app's windows, not the frontmost app's. | dock | behavior | Not verified |
+| Swipe down on a Dock icon | The system App Exposé swipe over any running app's Dock icon shows that app's windows, not the frontmost app's. | dock | behavior | [Verified](../verification/evidence/dock-swipe-expose.json) |
 | Keep the Dock from appearing at the edge | Pointer at the screen edge no longer reveals the Dock. Turns on auto-hide and restores the earlier setting when disabled; fullscreen is unaffected. | dock | behavior | [Verified](../verification/evidence/dock-block-edge-reveal.json) |
 | Shift+click a Dock app for a new window | Shift+click on a running app activates it and sends Command+N. Apps that are not running launch normally. | dock | behavior | [Verified](../verification/evidence/dock-shift-click-window.json) |
 | Show the hidden Dock without delay | Changes the delay before an auto-hidden Dock appears, including none, and restores it when disabled. Fullscreen is unaffected. | dock | behavior | [Verified](../verification/evidence/dock-no-delay.json) |
@@ -140,9 +140,9 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Eject all disks | From a shortcut or menu, ejects every ejectable disk except excluded ones, coping with Time Machine. | files | action | [Verified](../verification/evidence/eject-all-disks.json) |
 | Empty the Trash | From a shortcut or menu, empties the Trash at once, or after confirmation if that option is on. | files | action | [Verified](../verification/evidence/empty-trash.json) |
 | Toggle dark mode | Switches between light and dark appearance from a shortcut or menu. | toggles | action | [Verified](../verification/evidence/dark-mode-toggle.json) |
-| Toggle Night Shift | Turns Night Shift on or off from a shortcut or menu. | toggles | action | Not verified |
-| Toggle True Tone | Turns True Tone on or off; beeps when the display lacks support. | toggles | action | Not verified |
-| Toggle Low Power Mode | Shortcut or menu item (showing state) toggles low power for battery and adapter after an admin prompt. Only on Macs with a battery. | toggles | action | Not verified |
+| Toggle Night Shift | Turns Night Shift on or off from a shortcut or menu. | toggles | action | [Verified](../verification/evidence/night-shift-toggle.json) |
+| Toggle True Tone | Turns True Tone on or off; beeps when the display lacks support. | toggles | action | [Verified](../verification/evidence/true-tone-toggle.json) |
+| Toggle Low Power Mode | Shortcut or menu item (showing state) toggles low power for battery and adapter after an admin prompt. Only on Macs with a battery. | toggles | action | [Verified](../verification/evidence/low-power-toggle.json) |
 | Toggle grayscale | Turns the grayscale color filter on or off from a shortcut or menu. | toggles | action | [Verified](../verification/evidence/grayscale-toggle.json) |
 | Toggle desktop icons | Hides or shows desktop files; checkmark when visible. They reappear in Mission Control and wallpaper reveal unless Hide permanently is on, which restarts Finder. | toggles | action | [Verified](../verification/evidence/desktop-icons-toggle.json) |
 | Toggle desktop widgets | Hides or shows desktop widgets from a shortcut or menu; they still appear in Mission Control and wallpaper reveal. | toggles | action | [Verified](../verification/evidence/desktop-widgets-toggle.json) |

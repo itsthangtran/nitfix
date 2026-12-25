@@ -1,0 +1,14 @@
+{
+  "commit": "187a88a",
+  "macos": "27.2.1",
+  "env": "hardware",
+  "steps": [
+    "MacBook Air (M2), App Exposé set to a four-finger swipe down in macOS",
+    "open two TextEdit windows, click Finder",
+    "put the pointer on TextEdit in the Dock and swipe down with four fingers"
+  ],
+  "observed": "The owner of the Mac saw the windows of TextEdit, not those of Finder.",
+  "artifacts": [
+    "tools/host.sh"
+  ]
+}

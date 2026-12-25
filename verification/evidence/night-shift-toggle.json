@@ -1,0 +1,13 @@
+{
+  "commit": "187a88a",
+  "macos": "27.2.1",
+  "env": "hardware",
+  "steps": [
+    "MacBook Air (M2), app installed with tools/host.sh; a separate program logs the state",
+    "pick Toggle Night Shift in the Nitfix menu, look at the display, pick it again"
+  ],
+  "observed": "The owner of the Mac saw the display turn warm and then normal again. Logged: off, on, off; the schedule stayed 22:00 to 7:00.",
+  "artifacts": [
+    "tools/host.sh"
+  ]
+}
