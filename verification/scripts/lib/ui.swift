@@ -32,7 +32,9 @@ func frame(_ element: AXUIElement) -> CGRect? {
 }
 func app(_ name: String) -> AXUIElement {
     if let pid = Int32(name) { return AXUIElementCreateApplication(pid) }
-    guard let found = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == name || $0.localizedName == name }) else {
+    // An app extension can carry the name of its app.
+    let apps = NSWorkspace.shared.runningApplications.filter { $0.bundleURL?.pathExtension != "appex" }
+    guard let found = apps.first(where: { $0.bundleIdentifier == name || $0.localizedName == name }) else {
         fail("\(name) is not running")
     }
     return AXUIElementCreateApplication(found.processIdentifier)
@@ -292,6 +294,10 @@ case "service": // service <menu title> file <path...> | text <text>
     board.clearContents()
     if word(2) == "file" { board.writeObjects(words[3...].map { URL(filePath: $0) as NSURL }) } else { board.setString(word(3), forType: .string) }
     if !NSPerformService(word(1), board) { fail("\(word(1)) was refused") }
+case "scroll": // scroll <x> <y> <points>: positive shows what is further down
+    move(CGPoint(x: number(1), y: number(2)))
+    usleep(100_000)
+    CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(-number(3)), wheel2: 0, wheel3: 0)!.post(tap: .cghidEventTap)
 case "front":
     print(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "")
 case "image": // image <path> <width> <height> [gps]: a photo with camera data, and a place when asked

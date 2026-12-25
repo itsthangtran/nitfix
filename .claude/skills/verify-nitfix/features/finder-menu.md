@@ -14,3 +14,6 @@ Gotchas:
 - Confirmation alerts belong to UserNotificationCenter: use `drive.alert()` and `drive.answer(button)`.
 - Changing the clipboard right after Cut races with the cut. Wait a moment.
 - Finder hides `.app` in names, and AppleScript resolves a symlink before selecting it. Click it instead.
+- For a sidebar item the clicked item is in `selectedItemURLs()`. `targetedURL()` is the folder open in the window.
+- Email needs an account in Mail. `lib/mail_account.py` makes one that dovecot and postfix serve inside the VM.
+- Run Shortcut needs a shortcut in the library. `lib/shortcut.py` builds one in the Shortcuts app, and macOS asks once whether it may pass on files.
