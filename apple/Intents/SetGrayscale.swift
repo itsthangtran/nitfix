@@ -5,14 +5,14 @@ struct SetGrayscale: AppIntent {
     static let title: LocalizedStringResource = "Set Grayscale Mode"
     static let description = IntentDescription("Turns the grayscale color filter on or off.")
 
-    @Parameter(title: "Change", default: .toggle)
-    var change: StateChange
+    @Parameter(title: "State", default: "Toggle", optionsProvider: StateOptions())
+    var change: String
 
     static var parameterSummary: some ParameterSummary {
-        Summary("\(\.$change) grayscale")
+        Summary("Set grayscale to \(\.$change)")
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
-        .result(value: try await Nitfix.change("grayscale-toggle", change))
+        .result(value: try await Nitfix.change("grayscale-toggle", StateChange.read(change)))
     }
 }
