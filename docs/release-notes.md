@@ -5,6 +5,9 @@ We have now watched 202 features work in the running app. The other 94 are marke
 ## Fixed
 
 - The menu bar menu often closed at once when you clicked the icon with Settings in front.
+- Shortcuts actions ignored choices such as On or Off, and apps. Choices are now text: pick one from the list or type it. Pick them again in shortcuts you made with 0.1.0.
+- Shortcuts actions that return files returned nothing.
+- Actions sometimes took the app you had just left for the front app.
 
 ## Install
 
@@ -19,6 +22,6 @@ macOS may ask for permissions again after the update. To check the download, run
 
 ## Known limits
 
-- Shortcuts actions are experimental. Actions with a choice, such as On or Off, may ignore it and use their default.
+- macOS may ask each time whether a shortcut may run Nitfix actions.
 - Features that need a trackpad, a real keyboard, AirDrop or Apple Intelligence are untested, because testing happened in virtual machines.
 - Cut and paste in ForkLift is untested.

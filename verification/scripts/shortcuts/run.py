@@ -377,13 +377,16 @@ if wanted("set-default-browser"):
 
 if wanted("show-poof-animation"):
     with Case("intent.show-poof-animation") as case:
+        # The puff is white, so it needs something dark behind it.
+        osa('tell application "Terminal"\nactivate\nset bounds of window 1 to {100, 60, 900, 640}\nend tell')
+        time.sleep(1)
         mouse(5, 500, 400)
         was, seen, frames = state("close-poof"), [], []
         case.step("shortcuts run nf-show-poof-animation with the pointer at 500, 400")
         def film():
             while not done.is_set():
                 frames.append(f"{WORK}/poof-{len(frames):02}.png")
-                sh("screencapture", "-x", "-R", "350,250,300,300", frames[-1])
+                sh("screencapture", "-x", "-R", "400,100,300,300", frames[-1])
         done = threading.Event()
         cameras = [threading.Thread(target=film) for _ in range(3)]
         for camera in cameras: camera.start()
@@ -401,7 +404,7 @@ if wanted("show-poof-animation"):
         for camera in cameras: camera.join()
         sizes = [os.path.getsize(path) for path in frames]
         usual = max(set(sizes), key=sizes.count)
-        for index, path in enumerate(sorted(frames, key=lambda path: -abs(os.path.getsize(path) - usual))[:6]):
+        for index, path in enumerate(sorted(frames, key=lambda path: -abs(os.path.getsize(path) - usual))[:12]):
             shutil.copy(path, f"{OUT}/poof-{index}.png")
         case.equal("the feature's own switch afterwards", state("close-poof"), was)
 
@@ -543,10 +546,13 @@ EXTRAS = "/System/Applications/{}.app/Contents/Library/LoginItems/{}.app"
 
 
 def play():
-    speech = f"{WORK}/long.aiff"
-    sh("say", "-o", speech, "one two three four five six seven " * 30)
-    sh("open", "-a", "QuickTime Player", speech)
-    until(lambda: front() == "com.apple.QuickTimePlayerX", 15)
+    import wave
+    path = f"{WORK}/long.wav"
+    with wave.open(path, "wb") as sound:
+        sound.setparams((1, 2, 8000, 0, "NONE", ""))
+        sound.writeframes((b"\0\0" * 10 + b"\0\4" * 10) * 400 * 600)
+    sh("open", "-a", "QuickTime Player", path)
+    until(lambda: front() == "com.apple.QuickTimePlayerX", 60)
     time.sleep(2)
     key("space")
     time.sleep(3)
