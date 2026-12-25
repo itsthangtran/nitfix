@@ -83,12 +83,16 @@ def install():
 def allow():
     """Answers "Allow this shortcut to run actions from Nitfix?", which Shortcuts asks at every run here."""
     box = next((row for row in windows("Shortcuts") if row[1] == "Privacy"), None)
-    if box is None: return False
-    # The buttons have no accessibility names. Allow is the right one.
+    if box is None: return None
+    # The buttons have no accessibility names. Allow is the right one of two. A question about sharing files is
+    # taller and has Allow Once in the middle of its bottom row.
     x, y, w, h = box[3:]
     time.sleep(0.3)
-    click(x + w * 0.75, y + h * 0.7)
-    return True
+    sharing = h > 150
+    if sharing: click(x + w * 0.5, y + h - 20)
+    else: click(x + w * 0.75, y + h * 0.7)
+    time.sleep(0.5)
+    return "sharing" if sharing else "running"
 
 
 class Run:
@@ -102,10 +106,10 @@ class Run:
         if given: command += ["--input-path", given]
         self.process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 
-        # An action that waits for a selection must not be disturbed later, so answer the question first.
-        end = time.time() + 6
+        # An action that waits for a selection must not be disturbed later, so answer the questions first.
+        end = time.time() + (10 if given else 6)
         while self.process.poll() is None and time.time() < end:
-            if allow(): break
+            if allow() == ("sharing" if given else "running"): break
 
     def end(self, seconds=25):
         try:
@@ -162,6 +166,7 @@ def same_file(one, other):
 
 
 os.makedirs(WORK, exist_ok=True)
+sh("killall", "SecurityAgent")  # A password prompt left by an earlier lease takes every key.
 IDS = install()
 print(len(IDS), "shortcuts")
 
@@ -368,18 +373,18 @@ for slug in ("start-cat-mode", "start-cleaning-mode"):
             text = lambda: osa('tell application "TextEdit" to get text of document 1')
             key("a")
             time.sleep(0.5)
-            case.check("before: a key types", text() == "a", text())
+            case.check("before: a key types", text().lower() == "a", text())
             finishes(case, slug)
             case.check("the mode is on", until(lambda: state(feature) == "on", 5), state(feature))
             key("a")
             time.sleep(0.6)
-            case.check("a key does nothing now", text() == "a", text())
+            case.check("a key does nothing now", text().lower() == "a", text())
             case.shot()
             state(feature, "off")
             time.sleep(0.6)
             key("a")
             time.sleep(0.5)
-            case.check("after the end keys type again", text() == "aa", text())
+            case.check("after the end keys type again", text().lower() == "aa", text())
             osa('tell application "TextEdit" to close every document saving no')
 
 BOARD = """ObjC.import('Cocoa'); ObjC.import('CoreImage');
@@ -401,8 +406,6 @@ if any(map(wanted, ("pick-color", "capture-text", "capture-translate-text", "sca
     print("board:", jxa(BOARD.replace("PATH", f"{WORK}/board.png")))
     sh("open", "-a", "Preview", f"{WORK}/board.png")
     time.sleep(3)
-    osa('tell application "Preview" to set bounds of window 1 to {40, 60, 980, 800}')
-    time.sleep(1)
     frame = next((row for row in windows("Preview") if row[5] > 300), None)
     shot("board")
     print("Preview window", frame)
@@ -448,30 +451,86 @@ if any(map(wanted, ("get-note-links", "copy-note-links"))):
         case.check(f"the clipboard has the link: {found[0] if found else 'no'}", bool(found))
 
 if any(map(wanted, ("get-mail-links", "copy-mail-links"))):
-    osa('tell application "Mail" to activate')
-    time.sleep(5)
+    server = subprocess.Popen([sys.executable, os.path.join(HERE, "../mail/pop_server.py")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    mail = lambda script, timeout=30: osa(f'tell application "Mail"\n{script}\nend tell', timeout)
+    sh("open", "-a", "Mail")
+    time.sleep(6)
+    mail("""activate
+        make new pop account with properties {name:"Nitfix probe", user name:"probe", password:"probe", server name:"127.0.0.1", port:11110, uses ssl:false, full name:"Probe", email addresses:{"probe@example.com"}}
+        delay 2
+        check for new mail""", 40)
+    print("mail arrived", bool(until(lambda: "Nitfix other" in mail("subject of every message of inbox"), 40)))
+    mail("if (count message viewers) is 0 then make new message viewer\nset selected mailboxes of message viewer 1 to {inbox}\nactivate")
+    time.sleep(2)
+    print("selected", mail("""set found to {}
+        repeat with one in (messages of inbox)
+            if subject of one is "Nitfix other" then set end of found to contents of one
+        end repeat
+        set selected messages of message viewer 1 to found
+        delay 1
+        count (get selection)"""))
     shot("mail")
-    for slug in ("get-mail-links", "copy-mail-links"):
-        with Case(f"intent.{slug}") as case:
-            said = go(case, slug)
-            case.check("returns a message link", said.startswith("message:"), said)
+    link = "message://%3cnitfix-two@example.com%3e"
+    if wanted("get-mail-links"):
+        with Case("intent.get-mail-links") as case: case.equal("returns the link of the selected message", go(case, "get-mail-links"), link)
+    if wanted("copy-mail-links"):
+        with Case("intent.copy-mail-links") as case:
+            sh("pbcopy", stdin="before")
+            finishes(case, "copy-mail-links")
+            # Other text on the clipboard is never printed.
+            case.check(f"the clipboard has {link}", sh("pbpaste") == link)
+    mail('delete (every account whose name is "Nitfix probe")')
     sh("killall", "Mail")
+    server.kill()
 
-for slug in ("toggle-passwords-window", "toggle-weather-window", "toggle-now-playing-window"):
+EXTRAS = "/System/Applications/{}.app/Contents/Library/LoginItems/{}.app"
+
+
+def play():
+    speech = f"{WORK}/long.aiff"
+    sh("say", "-o", speech, "one two three four five six seven " * 30)
+    sh("open", "-a", "QuickTime Player", speech)
+    until(lambda: front() == "com.apple.QuickTimePlayerX", 15)
+    time.sleep(2)
+    key("space")
+    time.sleep(3)
+
+
+# slug: (what puts the item into the menu bar, the process that shows its window)
+WINDOWS = {
+    "toggle-passwords-window": (lambda: sh("open", EXTRAS.format("Passwords", "PasswordsMenuBarExtra")), "Passwords"),
+    "toggle-weather-window": (lambda: sh("open", EXTRAS.format("Weather", "WeatherMenu")), "Weather"),
+    "toggle-now-playing-window": (play, "MenuBarAgent"),
+}
+for slug, (prepare, owner) in WINDOWS.items():
     if wanted(slug):
         with Case(f"intent.{slug}") as case:
-            large = lambda: {tuple(row) for row in windows() if row[5] > 150 and row[6] > 100}
-            before = large()
+            prepare()
+            time.sleep(4)
+            opened = lambda: [row for row in windows() if row[0].startswith(owner) and row[2] in (25, 101) and row[6] >= 100]
+            case.check("before: closed", not opened(), opened())
             finishes(case, slug)
-            time.sleep(2)
+            case.check("the window opened", bool(until(opened, 6)), opened())
+            time.sleep(1)
             case.shot()
-            fresh = large() - before
-            case.check("a window opened", bool(fresh), sorted(before, key=str)[:6])
             finishes(case, slug)
-            time.sleep(2)
-            case.check("a second run closes it", not large() & fresh, fresh)
+            case.check("a second run closes it", until(lambda: not opened(), 6), opened())
+        for name in ("QuickTime Player", "WeatherMenu", "PasswordsMenuBarExtra"): sh("killall", name)
 
-for slug in ("cycle-audio-output", "cycle-audio-input", "rename-files-with-ai"):
+if wanted("cycle-audio-output"):
+    drive = lambda command: sh("bash", "-c", f". {HERE}/../media/lib.sh; drive {command}", timeout=90)
+    with Case("intent.cycle-audio-output") as case:
+        case.step("add a second output device")
+        print(drive("second-output"))
+        first = drive("output")
+        other = go(case, "cycle-audio-output")
+        case.check(f"returns another device: {first} to {other}", other in ("Second Output", "Apple Virtual Sound Device") and other != first, other)
+        case.check("macOS uses it", until(lambda: drive("output") == other, 5), drive("output"))
+        case.equal("the next run goes back", go(case, "cycle-audio-output"), first)
+        case.check("macOS uses that", until(lambda: drive("output") == first, 5), drive("output"))
+    drive("outputs | awk '/Second/{print $1}' | while read id; do drive remove-output $id; done")
+
+for slug in ("cycle-audio-input", "rename-files-with-ai"):
     if wanted(slug):
         with Case(f"intent.{slug}") as case:
             given = None
