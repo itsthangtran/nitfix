@@ -1,0 +1,15 @@
+{
+  "commit": "fb7b2e6",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-toggle-hot-corners-off",
+    "shortcuts run nf-toggle-hot-corners-on",
+    "shortcuts run nf-toggle-hot-corners-toggle",
+    "shortcuts run nf-toggle-hot-corners-toggle"
+  ],
+  "observed": "off returns: No; the corner after off is 1; on returns: Yes; the corner after on is 14; toggle returns: No; the corner after toggle is 1; toggle returns: Yes; the corner after toggle is 14",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}

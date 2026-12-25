@@ -17,9 +17,9 @@ def saved():
 def run():
     osa('tell application "Shortcuts" to activate')
     osa('tell application "System Events" to keystroke "r" using command down')
-    until(allow, 6)
+    asked = until(allow, 6)
     time.sleep(3)
-    return state(FEATURE)
+    return state(FEATURE) + (" after a question" if asked else "")
 
 
 def pick(title):
@@ -51,6 +51,6 @@ shot("pick-open")
 state(FEATURE, "off")
 for title, want in (("On", "on"), ("Off", "off")):
     pick(title)
-    print("picked", title, "saved", saved(), "runs", [run(), run()], "expected", want)
+    print("picked", title, "saved", saved(), "runs", [run(), run(), run()], "expected", want)
 state(FEATURE, "off")
 sh("killall", "Shortcuts")

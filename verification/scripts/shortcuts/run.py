@@ -1,5 +1,5 @@
 """Runs every Nitfix action from a real shortcut with `shortcuts run`. Arguments limit it to those slugs."""
-import json, os, plistlib, re, shutil, subprocess, sys, time
+import base64, glob, json, os, plistlib, re, shutil, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "../system"))
@@ -58,6 +58,9 @@ def spec():
     for direction in ("Next", "Previous"):
         made[f"nf-switch-space-{direction.lower()}"] = [
             {"action": "SwitchSpace", "args": {"direction": pick(direction)}, "returns": False}]
+    for slug in ("export-app-settings", "get-latest-screenshots"):
+        encode = {"action": "is.workflow.actions.base64encode", "args": {"WFInput": "previous", "WFEncodeMode": "Encode", "WFBase64LineBreakMode": "None"}}
+        made[f"nf-{slug}"].append(encode)
     # Text a person or another action may give.
     made["nf-typed-id"] = [{"action": "SetAutoQuit", "args": {"change": " ON "}}]
     made["nf-typed-wrong"] = [{"action": "SetAutoQuit", "args": {"change": "Banana"}}]
@@ -80,7 +83,7 @@ def install():
         sys.exit(f"The shortcuts were not made: {made}")
 
 
-def allow():
+def allow(by_keys=False):
     """Answers "Allow this shortcut to run actions from Nitfix?", which Shortcuts asks at every run here."""
     box = next((row for row in windows("Shortcuts") if row[1] == "Privacy"), None)
     if box is None: return None
@@ -89,6 +92,11 @@ def allow():
     x, y, w, h = box[3:]
     time.sleep(0.3)
     sharing = h > 150
+    if by_keys:  # For a question that another window covers.
+        key("tab")
+        key("space")
+        time.sleep(0.5)
+        return "running"
     if sharing: click(x + w * 0.5, y + h - 20)
     else: click(x + w * 0.75, y + h * 0.7)
     time.sleep(0.5)
@@ -97,7 +105,7 @@ def allow():
 
 class Run:
     """A running shortcut."""
-    def __init__(self, name, given=None):
+    def __init__(self, name, given=None, by_keys=False):
         self.name, self.path = name, f"{WORK}/out-{name}"
         shutil.rmtree(self.path, ignore_errors=True)
         if os.path.exists(self.path): os.remove(self.path)
@@ -109,7 +117,7 @@ class Run:
         # An action that waits for a selection must not be disturbed later, so answer the questions first.
         end = time.time() + (10 if given else 6)
         while self.process.poll() is None and time.time() < end:
-            if allow() == ("sharing" if given else "running"): break
+            if allow(by_keys) == ("sharing" if given else "running"): break
 
     def end(self, seconds=25):
         try:
@@ -121,8 +129,9 @@ class Run:
         if self.process.returncode: return f"ERROR {said}"
         if os.path.isfile(self.path):
             with open(self.path, "rb") as file: data = file.read()
-            return data.decode(errors="replace").strip() if len(data) < 4000 else f"{len(data)} bytes"
-        return ",".join(sorted(os.listdir(self.path))) if os.path.isdir(self.path) else said
+            return data.decode(errors="replace").strip() if len(data) < 4000 or b"\n" not in data[:4000] else f"{len(data)} bytes"
+        if os.path.isdir(self.path): return ",".join(sorted(os.listdir(self.path)))
+        return said or ",".join(map(os.path.basename, glob.glob(f"{self.path}*")))
 
 
 def go(case, name, given=None, seconds=25):
@@ -160,13 +169,17 @@ def two_state(slug, read, feature, inverted=False):
 
 
 def nitfix_on(slug): return lambda: state(slug) == "on"
-def same_file(one, other):
-    if not (os.path.isfile(one) and os.path.isfile(other)): return False
-    with open(one, "rb") as a, open(other, "rb") as b: return a.read() == b.read()
+def same_file(encoded, path):
+    with open(path, "rb") as file: return base64.b64encode(file.read()).decode() == "".join(encoded.split())
 
 
 os.makedirs(WORK, exist_ok=True)
-sh("killall", "SecurityAgent")  # A password prompt left by an earlier lease takes every key.
+# A password prompt left by an earlier lease takes every key.
+if subprocess.run(["pgrep", "-xq", "SecurityAgent"]).returncode == 0:
+    print("closing a password prompt")
+    sh("sudo", "killall", "-9", "SecurityAgent")
+    sh("sudo", "killall", "authd")
+    time.sleep(1.5)
 IDS = install()
 print(len(IDS), "shortcuts")
 
@@ -218,22 +231,25 @@ if wanted("set-media-keys-target") or wanted("get-media-keys-target"):
 for slug, bundle in (("toggle-finder", "com.apple.finder"), ("toggle-terminal", "com.apple.Terminal")):
     if wanted(slug):
         with Case(f"intent.{slug}") as case:
-            osa('tell application "TextEdit" to activate')
-            time.sleep(1)
+            sh("open", "-a", "TextEdit")
+            case.check("before: TextEdit is in front", until(lambda: front() == "com.apple.TextEdit", 5), front())
             finishes(case, slug)
             case.check(f"{bundle} is in front", until(lambda: front() == bundle, 8), front())
             time.sleep(1)
+            case.shot()
             finishes(case, slug)
-            case.check("a second run hides it", until(lambda: front() != bundle, 6), front())
+            case.check("a second run hides it", until(lambda: front() == "com.apple.TextEdit", 6), front())
 
 if wanted("isolate-window"):
     with Case("intent.isolate-window") as case:
         osa('tell application "Finder"\nactivate\nmake new Finder window\nend tell')
         osa('tell application "TextEdit"\nactivate\nclose every document saving no\nmake new document\nmake new document\nend tell')
-        time.sleep(1.5)
         small = lambda: osa('tell application "TextEdit" to count (windows whose miniaturized is true)')
         shown = lambda: osa('tell application "System Events" to get visible of process "Finder"')
         case.check("before: Finder shows and no window is minimized", (small(), shown()) == ("0", "true"), (small(), shown()))
+        sh("open", "-a", "TextEdit")
+        case.check("before: TextEdit is in front", until(lambda: front() == "com.apple.TextEdit", 5), front())
+        time.sleep(1)
         finishes(case, "isolate-window")
         case.check("one of two TextEdit windows is minimized", until(lambda: small() == "1", 5), small())
         case.equal("Finder is visible", shown(), "false")
@@ -242,18 +258,10 @@ if wanted("isolate-window"):
 
 if wanted("switch-space"):
     with Case("intent.switch-space") as case:
-        sh("open", "-a", "Mission Control")
-        time.sleep(2)
-        mouse(5, 500, 5)
-        time.sleep(1)
-        dock = tree("Dock", 7)
-        row = next((line for line in dock.splitlines() if "AXButton" in line and "add" in line.lower()), "")
-        spot = [float(number) for number in re.findall(r"-?[\d.]+", "|".join(row.split("|")[-2:]))]
-        if case.check("Mission Control offers a new Space", len(spot) == 4, dock[-1500:]):
-            click(spot[0] + spot[2] / 2, spot[1] + spot[3] / 2)
-        time.sleep(1)
-        key("escape")
-        time.sleep(2)
+        import desk
+        if len(desk.spaces()["all"]) < 2: desk.add_space()
+        case.check("there are two Spaces", len(desk.spaces()["all"]) > 1, desk.spaces())
+        time.sleep(1.5)
         first = space()
         finishes(case, "switch-space-next")
         case.check("next changes the Space", until(lambda: space() != first, 4), (first, space()))
@@ -261,13 +269,14 @@ if wanted("switch-space"):
         case.check("previous brings the first Space back", until(lambda: space() == first, 4), (first, space()))
 
 if wanted("toggle-hidden-files"):
+    import drive as helper
     with Case("intent.toggle-hidden-files") as case:
         folder = f"{WORK}/hidden"
         os.makedirs(folder, exist_ok=True)
         for name in (".secret", "plain"): open(f"{folder}/{name}", "w").close()
-        osa(f'tell application "Finder"\nactivate\nopen (POSIX file "{folder}" as alias)\nend tell')
+        osa(f'tell application "Finder"\nclose windows\nactivate\nopen (POSIX file "{folder}" as alias)\nend tell')
         time.sleep(1.5)
-        listed = lambda: ".secret" in tree("Finder", 8)
+        listed = lambda: ".secret" in helper.ui("dump", "com.apple.finder", check=False)
         case.check("before: the hidden file is not in the window", not listed())
         finishes(case, "toggle-hidden-files")
         case.check("the hidden file is in the window", until(listed, 6))
@@ -297,7 +306,7 @@ if wanted("export-app-settings"):
         if case.check("one file is in Downloads", len(made) == 1, (said, made)):
             path = f"{downloads}/{made[0]}"
             with open(path, "rb") as file: case.check("it holds TextEdit's settings", b"NitfixProbe" in file.read())
-            case.check("the shortcut received that file", same_file(f"{WORK}/out-export-app-settings", path), said)
+            case.check("the shortcut received that file", same_file(said, path), said[:80])
             os.remove(path)
         sh("defaults", "delete", "com.apple.TextEdit", "NitfixProbe")
 
@@ -313,7 +322,7 @@ if wanted("get-latest-screenshots"):
             time.sleep(1)
             said = go(case, "get-latest-screenshots")
             path = f"{desktop}/{made[0]}"
-            case.check("the shortcut received that picture", same_file(f"{WORK}/out-get-latest-screenshots", path), said)
+            case.check("the shortcut received that picture", same_file(said, path), said[:80])
             os.remove(path)
 
 if wanted("set-default-browser"):
@@ -416,10 +425,19 @@ if any(map(wanted, ("pick-color", "capture-text", "capture-translate-text", "sca
         if not wanted(slug): return
         with Case(f"intent.{slug}") as case:
             case.step(f"shortcuts run nf-{slug}, then select on the screen")
-            run = Run(slug)
-            time.sleep(3)
-            act()
-            said = run.end(seconds)
+            for _ in range(2):
+                run = Run(slug)
+                time.sleep(3)
+                # The monthly reminder about screen recording covers the first capture.
+                if "AXButton|Allow|" in tree("UserNotificationCenter", 2):
+                    osa('tell application "System Events" to tell process "UserNotificationCenter" to click button "Allow" of window 1')
+                    run.process.kill()
+                    key("escape")
+                    time.sleep(2)
+                    continue
+                act()
+                said = run.end(seconds)
+                break
             case.check(f"returns what was selected: {said[:80]}", test(said), said)
 
     def sample():
@@ -451,24 +469,22 @@ if any(map(wanted, ("get-note-links", "copy-note-links"))):
         case.check(f"the clipboard has the link: {found[0] if found else 'no'}", bool(found))
 
 if any(map(wanted, ("get-mail-links", "copy-mail-links"))):
-    server = subprocess.Popen([sys.executable, os.path.join(HERE, "../mail/pop_server.py")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    mail = lambda script, timeout=30: osa(f'tell application "Mail"\n{script}\nend tell', timeout)
-    sh("open", "-a", "Mail")
-    time.sleep(6)
-    mail("""activate
-        make new pop account with properties {name:"Nitfix probe", user name:"probe", password:"probe", server name:"127.0.0.1", port:11110, uses ssl:false, full name:"Probe", email addresses:{"probe@example.com"}}
-        delay 2
-        check for new mail""", 40)
-    print("mail arrived", bool(until(lambda: "Nitfix other" in mail("subject of every message of inbox"), 40)))
-    mail("if (count message viewers) is 0 then make new message viewer\nset selected mailboxes of message viewer 1 to {inbox}\nactivate")
-    time.sleep(2)
-    print("selected", mail("""set found to {}
-        repeat with one in (messages of inbox)
-            if subject of one is "Nitfix other" then set end of found to contents of one
-        end repeat
-        set selected messages of message viewer 1 to found
-        delay 1
-        count (get selection)"""))
+    import mail_account
+    helper = {"__name__": "helper"}
+    exec(open(f"{HERE}/../mail/copy-link.py").read().split("\n\nd.run_cases(")[0], helper)
+    mail_account.account()
+    if helper["OTHER"] not in helper["mail"]("subject of every message of inbox"): helper["deliver"]()
+    helper["mail"]("check for new mail")
+    until(lambda: helper["OTHER"] in helper["mail"]("subject of every message of inbox"), 60)
+    helper["mail"]("set selected mailboxes of message viewer 1 to {inbox}")
+    time.sleep(1)
+    if '"Turn Off"' in helper["d"].ui("dump", "com.apple.mail", check=False):
+        helper["d"].ui("press", "com.apple.mail", "Turn Off", "AXButton")
+        time.sleep(1)
+        time.sleep(2)
+    print("inbox:", helper["mail"]("subject of every message of inbox"))
+    until(lambda: helper["OTHER"][:12] in helper["d"].ui("dump", "com.apple.mail"), 15)
+    helper["pick"](helper["OTHER"])
     shot("mail")
     link = "message://%3cnitfix-two@example.com%3e"
     if wanted("get-mail-links"):
@@ -479,9 +495,7 @@ if any(map(wanted, ("get-mail-links", "copy-mail-links"))):
             finishes(case, "copy-mail-links")
             # Other text on the clipboard is never printed.
             case.check(f"the clipboard has {link}", sh("pbpaste") == link)
-    mail('delete (every account whose name is "Nitfix probe")')
     sh("killall", "Mail")
-    server.kill()
 
 EXTRAS = "/System/Applications/{}.app/Contents/Library/LoginItems/{}.app"
 
@@ -513,7 +527,10 @@ for slug, (prepare, owner) in WINDOWS.items():
             case.check("the window opened", bool(until(opened, 6)), opened())
             time.sleep(1)
             case.shot()
-            finishes(case, slug)
+            case.step(f"shortcuts run nf-{slug} again, allowed with Tab and Space")
+            run = Run(slug, by_keys=True)
+            said = run.end()
+            case.check("finishes", said == "", said)
             case.check("a second run closes it", until(lambda: not opened(), 6), opened())
         for name in ("QuickTime Player", "WeatherMenu", "PasswordsMenuBarExtra"): sh("killall", name)
 
