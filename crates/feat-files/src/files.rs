@@ -96,9 +96,24 @@ pub fn move_as(item: &Path, dir: &Path, name: &str) -> Result<PathBuf> {
     if !other_disk {
         return Ok(moved);
     }
+    move_across(item, dir, name, &file_meta::trash)
+}
+
+/// Moves to another disk. The original goes to the Trash in one step, since deleting a folder item
+/// by item could stop halfway. When that fails there is no copy either, so trying again later
+/// cannot pile up copies.
+fn move_across(item: &Path, dir: &Path, name: &str, trash: &dyn Fn(&Path) -> Result<PathBuf>) -> Result<PathBuf> {
+    if file_meta::is_locked(&fs::symlink_metadata(item)?) {
+        bail!("{} is locked", self::name(item));
+    }
     let copy = copy_as(item, dir, name)?;
-    remove(item).with_context(|| format!("{} was copied, but the original could not be removed", self::name(item)))?;
-    Ok(copy)
+    match trash(item) {
+        Ok(_) => Ok(copy),
+        Err(error) => {
+            file_meta::discard(&copy).with_context(|| format!("The unfinished copy {} stays", copy.display()))?;
+            Err(error.context("The original could not be moved to the Trash, so nothing was moved"))
+        }
+    }
 }
 
 /// Copies an item into a folder, numbering its name when taken.
@@ -281,6 +296,37 @@ pub mod tests {
         file_meta::discard(&copy)?;
         file_meta::unlock_all(&item)?;
         Ok(())
+    }
+
+    #[test]
+    fn a_move_to_another_disk_is_whole_or_not_at_all() -> Result<()> {
+        let scratch = Scratch::new();
+        let locked = scratch.file("from/item/locked.txt", "x");
+        scratch.file("from/item/other.txt", "y");
+        file_meta::set_locked(&locked, true)?;
+        let (item, to, bin) = (scratch.0.join("from/item"), scratch.folder("to"), scratch.folder("bin"));
+        let before = scratch.list();
+        // The archive tries again every hour.
+        for _ in 0..3 {
+            assert!(move_across(&item, &to, "item", &|_| bail!("no Trash")).is_err());
+            assert_eq!(scratch.list(), before);
+        }
+        file_meta::set_locked(&item, true)?;
+        assert!(move_across(&item, &to, "item", &|_| bail!("must not be called")).is_err());
+        file_meta::set_locked(&item, false)?;
+        assert_eq!(scratch.list(), before);
+
+        let trash = |path: &Path| {
+            let binned = bin.join(item_name(path)?);
+            fs::rename(path, &binned)?;
+            Ok(binned)
+        };
+        assert_eq!(move_across(&item, &to, "item", &trash)?, to.join("item"));
+        assert_eq!(
+            scratch.list().join(" "),
+            "bin/ bin/item/ bin/item/locked.txt bin/item/other.txt from/ to/ to/item/ to/item/locked.txt to/item/other.txt"
+        );
+        file_meta::unlock_all(&scratch.0)
     }
 
     #[test]
