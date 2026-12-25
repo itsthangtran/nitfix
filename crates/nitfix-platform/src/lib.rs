@@ -5,22 +5,34 @@
 
 pub mod apps;
 pub mod ax;
+pub mod browser;
 mod cf;
+pub mod cursor;
 pub mod defaults;
+pub mod display;
 pub mod finder;
+pub mod hid;
 pub mod hotkeys;
 pub mod log;
 pub mod main_thread;
+pub mod multitouch;
 pub mod pasteboard;
 pub mod paths;
 pub mod permissions;
+pub mod power;
 mod private;
 pub mod process;
 pub mod screens;
 pub mod services;
+pub mod shield;
+pub mod shortcuts_app;
 pub mod signals;
+pub mod sounds;
+pub mod symbolic_hotkeys;
 pub mod synth;
+pub mod system_strings;
 pub mod tap;
+pub mod volume_step;
 pub mod windows;
 
 use serde::{Deserialize, Serialize};
