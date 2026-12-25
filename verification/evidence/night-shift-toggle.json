@@ -1,0 +1,14 @@
+{
+  "commit": "3362c43",
+  "macos": "27.3",
+  "env": "hardware",
+  "steps": [
+    "Mac Studio (Mac13,1) with an external display: read Night Shift with a separate program",
+    "run Toggle Night Shift, read again",
+    "run it a second time, read again"
+  ],
+  "observed": "before: off; after the first run: on; after the second run: off. The schedule stayed 22:00 to 7:00 each time. The change of the color on the display was not watched.",
+  "artifacts": [
+    "tools/host.sh"
+  ]
+}
