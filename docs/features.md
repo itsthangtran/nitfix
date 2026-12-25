@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means someone watched the feature work in the running app and recorded evidence.
 
-262 of 296 verified.
+258 of 296 verified.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -60,7 +60,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Show the hidden Dock without delay | Changes the delay before an auto-hidden Dock appears, including none, and restores it when disabled. Fullscreen is unaffected. | dock | behavior | [Verified](../verification/evidence/dock-no-delay.json) |
 | Dock folders open in Finder | Clicking a Dock folder reveals it in Finder. Right-click still shows contents, Option+right-click the Dock menu; smart folders are not revealed. | dock | behavior | [Verified](../verification/evidence/dock-folder-opens-finder.json) |
 | Add Dock spacers | Adds a regular or small spacer tile to the apps section or the Trash section of the Dock. | dock | action | [Verified](../verification/evidence/dock-spacers.json) |
-| Quit or hide inactive apps | Per-app rules quit or hide after 1 min to 24 h (default 3) out of focus. Pauses while the camera is on, the screen is captured, or the app uses the mic unless the rule ignores this. Skips the active and menu bar apps. | apps | behavior | [Verified](../verification/evidence/auto-quit-apps.json) |
+| Quit or hide inactive apps | Per-app rules quit or hide after 1 min to 24 h (default 3) out of focus. Pauses while the camera is on, the screen is captured, or the app uses the mic unless the rule ignores this. Skips the active and menu bar apps. | apps | behavior | Not verified |
 | Prevent accidental Command+Q | A single Command+Q is ignored. Quit with Shift+Command+Q, Q twice while holding Command, or holding Command+Q. All apps or an include/exclude list; not applied in the app switcher. | apps | behavior | [Verified](../verification/evidence/guard-command-q.json) |
 | Launch apps with shortcuts | Global shortcuts per chosen app open or focus it; pressing again while frontmost hides it and returns to the previous app. | apps | action | [Verified](../verification/evidence/app-launch-hotkeys.json) |
 | Export app settings | Saves the UserDefaults of chosen or all apps as .app-settings property lists in Downloads (export all uses a timestamped folder). | apps | action | [Verified](../verification/evidence/export-app-settings.json) |
@@ -290,14 +290,14 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Toggle Hot Corners | Disables hot corners or restores them. | shortcuts | intent | [Verified](../verification/evidence/intent.toggle-hot-corners.json) |
 | Show Poof Animation | Plays the poof cloud animation on screen. | shortcuts | intent | [Verified](../verification/evidence/intent.show-poof-animation.json) |
 | Get Media Keys App Control Target | Returns which app media keys are sent to. | shortcuts | intent | [Verified](../verification/evidence/intent.get-media-keys-target.json) |
-| Set Media Keys App Control Target | Sets media keys to Music, Podcasts, Spotify, or system default. | shortcuts | intent | [Verified](../verification/evidence/intent.set-media-keys-target.json) |
+| Set Media Keys App Control Target | Sets media keys to Music, Podcasts, Spotify, or system default. | shortcuts | intent | Not verified |
 | Get Latest Screenshots | Returns the most recent screenshot files. | shortcuts | intent | [Verified](../verification/evidence/intent.get-latest-screenshots.json) |
 | Cycle Audio Output | Switches to the next output device. | shortcuts | intent | [Verified](../verification/evidence/intent.cycle-audio-output.json) |
 | Cycle Audio Input | Switches to the next input device. | shortcuts | intent | [Verified](../verification/evidence/intent.cycle-audio-input.json) |
 | Isolate Window | Hides other apps and minimizes the app's other windows. | shortcuts | intent | [Verified](../verification/evidence/intent.isolate-window.json) |
 | Set Default Browser | Changes the default browser without a prompt. | shortcuts | intent | [Verified](../verification/evidence/intent.set-default-browser.json) |
-| Set Folder Color | Applies a hex color to input folders, including iCloud folders. | shortcuts | intent | [Verified](../verification/evidence/intent.set-folder-color.json) |
-| Set Function Keys Enabled | Sets whether F keys act as standard function keys. | shortcuts | intent | [Verified](../verification/evidence/intent.set-function-keys.json) |
+| Set Folder Color | Applies a hex color to input folders, including iCloud folders. | shortcuts | intent | Not verified |
+| Set Function Keys Enabled | Sets whether F keys act as standard function keys. | shortcuts | intent | Not verified |
 | Set iOS Notifications Enabled | Turns mirrored iPhone notifications on or off. | shortcuts | intent | Not verified |
 | Set Grayscale Mode | Turns grayscale on, off, or toggles it. | shortcuts | intent | [Verified](../verification/evidence/intent.set-grayscale.json) |
 | Switch Space | Jumps to the next or previous Space without animation. | shortcuts | intent | [Verified](../verification/evidence/intent.switch-space.json) |
