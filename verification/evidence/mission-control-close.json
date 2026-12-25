@@ -1,5 +1,5 @@
 {
-  "commit": "fe1e448ada068aa303a4efc11c3d0aea8cae3616",
+  "commit": "6031c70c796dac3c7288bf5a25097d951649aed5",
   "macos": "27.3",
   "env": "vm",
   "steps": [
@@ -7,9 +7,11 @@
     "press the shortcut",
     "turn mission-control-close off",
     "right click doc2",
-    "set middle-click to minimize and middle click doc1"
+    "set middle-click to minimize and middle click doc1",
+    "set right-click to hide and right click doc1",
+    "set middle-click to quit and middle click doc1"
   ],
-  "observed": "Command+W closed only the hovered doc1 while Mission Control stayed open; nothing happened before and once off. Right click closed doc2, and middle click minimized doc1 when set to",
+  "observed": "Command+W closed only the hovered doc1 while Mission Control stayed open; nothing happened before and once off. Right click closed doc2. Set to minimize, hide and quit, clicks did that too",
   "artifacts": [
     "verification/scripts/windows/run.py",
     "verification/scripts/lib/desk.py",

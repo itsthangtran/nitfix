@@ -100,15 +100,23 @@ def edge():
     return took
 
 
+def fullscreen_edge():
+    """Seconds until the Dock appears over a fullscreen window, or None."""
+    docs(1); keys("cmd+", "ctrl+", 3, "ctrl-", "cmd-"); until("fullscreen", lambda: ax(TEXT)["doc1"]["full"]); time.sleep(1.5)
+    step("the same over a fullscreen window"); seen = edge(); stop(TEXT); time.sleep(1.5)
+    return seen
+
+
 def block(slug):
     before = pref("autohide"), pref("autohide-delay")
     enable(slug); dock_settled(); step("turn it on and hold the pointer at the bottom edge for three seconds")
     same("the Dock does not appear", edge(), None); shot(slug)
+    seen = fullscreen_edge(); print("  fullscreen edge:", seen, flush=True); expect("the Dock still appears in fullscreen", seen)
     sh("pkill", "-9", "-x", "nitfix"); time.sleep(0.5); start_app(); dock_settled(); step("kill the app and start it again")
     same("still blocked", edge(), None)
     off(slug); dock_settled()
     same("the settings return", (pref("autohide"), pref("autohide-delay")), before); expect("no leftover record", not LEDGER.exists())
-    return f"The Dock stayed hidden for three seconds at the edge, also after a crash; the settings went back to {before}"
+    return f"The Dock stayed hidden for three seconds at the edge, also after a crash, and still appeared over a fullscreen window; the settings went back to {before}"
 
 
 def delay(slug):

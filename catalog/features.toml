@@ -442,7 +442,6 @@ group = "dock"
 title = "Keep the Dock from appearing at the edge"
 detail = "Pointer at the screen edge no longer reveals the Dock. Turns on auto-hide and restores the earlier setting when disabled; fullscreen is unaffected."
 kind = "behavior"
-needs = ["accessibility"]
 lane = "vm"
 
 [[feature]]
@@ -2296,7 +2295,6 @@ group = "shortcuts"
 title = "Set Dock Edge Activation"
 detail = "Allows or blocks the Dock appearing from the screen edge."
 kind = "intent"
-needs = ["accessibility"]
 lane = "vm"
 
 [[feature]]

@@ -79,6 +79,21 @@ func button(_ name: String, _ down: Bool, _ at: CGPoint, _ mods: CGEventFlags, _
     post(event)
 }
 
+/// Copied into a test bundle, this file is an app with one window. Info.plist decides whether it has a Dock icon.
+if Bundle.main.bundleIdentifier?.hasPrefix("test.") == true {
+    let app = NSApplication.shared, menu = NSMenu(), item = NSMenuItem(), inner = NSMenu()
+    inner.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+    item.submenu = inner
+    menu.addItem(item)
+    app.mainMenu = menu
+    let window = NSWindow(contentRect: NSRect(x: 200, y: 300, width: 400, height: 220), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+    window.title = "Test"
+    window.isReleasedWhenClosed = false
+    window.makeKeyAndOrderFront(nil)
+    app.activate(ignoringOtherApps: true)
+    app.run()
+}
+
 switch words.first ?? "" {
 case "windows": // on screen, front to back
     let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], 0) as? [[String: Any]] ?? []
