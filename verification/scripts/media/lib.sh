@@ -1,7 +1,9 @@
 # Helpers for the capture, screenshot, audio and clipboard scripts. Source this first.
 HERE=/tmp/nitfix/scripts/media
 FAILED=0
-drive() { osascript -l JavaScript "$HERE/drive.js" "$@"; }
+mkdir -p ~/v
+if ! cmp -s "$HERE/drive.swift" ~/v/media-drive.swift; then swiftc -swift-version 5 -suppress-warnings -o ~/v/media-drive "$HERE/drive.swift" && cp "$HERE/drive.swift" ~/v/media-drive.swift; fi
+drive() { ~/v/media-drive "$@"; }
 pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1: $2"; FAILED=1; }
 # check <slug> <what> <command...>: collects failures per slug, verdict <slug> prints the result.
@@ -13,8 +15,8 @@ verdict() { if grep -qx "$1" /tmp/nitfix/bad 2>/dev/null; then fail "$1" "see BA
 # until_true <seconds> <command...>
 until_true() { local end=$((SECONDS + $1)); shift; until "$@"; do [ $SECONDS -lt $end ] || return 1; sleep 0.3; done; }
 shot() { screencapture -x "$OUT/$1.png"; }
-# axdump <process>: role, subrole, description, title, identifier, position and size of every element.
-axdump() { osascript -l JavaScript "$HERE/axdump.js" "$@"; }
+# axdump <process> [depth]: one line per element, see drive.swift.
+axdump() { drive tree "$@"; }
 eq() { [ "$1" = "$2" ] || { echo "       got '$1', wanted '$2'"; return 1; }; }
 pbcount() { osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSPasteboard.generalPasteboard.changeCount'; }
 # hotkey <slug> <key letter> <key code>: sets control+option+command+<key> and defines press_<slug with underscores>.

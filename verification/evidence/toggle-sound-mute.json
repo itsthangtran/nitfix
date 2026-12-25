@@ -1,0 +1,15 @@
+{
+  "commit": "7fad23995a2b8960de5bc22f215b64a8d3b60680",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run audio/sound.sh in the VM through tools/vm.sh lease",
+    "the hotkey mutes",
+    "and unmutes",
+    "reports the state"
+  ],
+  "observed": "PASS. The hotkey switched output mute on and off, as macOS reports it, with a message on the screen.",
+  "artifacts": [
+    "verification/scripts/audio/sound.sh"
+  ]
+}
