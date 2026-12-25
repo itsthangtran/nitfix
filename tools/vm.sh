@@ -13,6 +13,14 @@ wait_ready() {
   for _ in $(seq 90); do tart exec "$1" true 2>/dev/null && return; sleep 1; done
   die "$1 did not become ready"
 }
+halt() {
+  tart exec "$1" sudo /sbin/shutdown -h now >/dev/null 2>&1 || true
+  for _ in $(seq 60); do
+    [ "$(tart get "$1" --format json | jq -r .State)" = stopped ] && return
+    sleep 1
+  done
+  tart stop "$1"
+}
 start() {
   mkdir -p "$RUNS"
   nohup tart run --no-graphics --no-audio --dir="repo:$ROOT:ro" --dir="runs:$RUNS" "$1" >"$RUNS/$1.log" 2>&1 &
@@ -26,9 +34,14 @@ case "${1:-}" in
     tart set "$GOLDEN" --cpu 4 --memory 6144
     start "$GOLDEN"
     tart exec "$GOLDEN" bash "/Volumes/My Shared Files/repo/tools/vm-prepare.sh" "$BUNDLE"
-    tart exec "$GOLDEN" sudo /sbin/shutdown -h now || true
-    for _ in $(seq 60); do tart list | grep -E "$GOLDEN .*stopped" >/dev/null && exit 0; sleep 1; done
-    tart stop "$GOLDEN"
+    halt "$GOLDEN"
+    start "$GOLDEN"
+    tart exec "$GOLDEN" osascript \
+      -e 'with timeout of 10 seconds' \
+      -e 'tell application "Finder" to get name of every disk' \
+      -e 'tell application "System Events" to get name of first process whose frontmost is true' \
+      -e 'end timeout'
+    halt "$GOLDEN"
     ;;
   up) # up <lane>: fresh clone, boot, install build/Nitfix.app.
     lane=nitfix-${2:?lane}

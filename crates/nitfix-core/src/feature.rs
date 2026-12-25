@@ -68,6 +68,9 @@ pub trait Host {
     fn set_options(&self, id: FeatureId, value: Value);
     /// Runs another feature's action.
     fn invoke(&self, id: FeatureId, invocation: Invocation);
+    /// Flips a switch as if the user did, and saves it. Takes effect after the current call
+    /// returns, so a feature may turn itself off from any of its methods.
+    fn set_enabled(&self, id: FeatureId, on: bool);
 }
 
 pub trait Feature: Send {
@@ -87,6 +90,7 @@ pub trait Feature: Send {
         Ok(())
     }
 
+    /// The engine answers `args.state` (`get`, `on`, `off`, `toggle`) of behaviors itself.
     fn run(&mut self, _invocation: &Invocation, _host: &dyn Host) -> Result<Output> {
         bail!("{} is not an action", self.id().slug())
     }

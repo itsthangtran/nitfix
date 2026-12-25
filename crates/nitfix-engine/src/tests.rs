@@ -132,6 +132,10 @@ impl System for Fake {
         bail!("{} cannot be watched", dir.display())
     }
 
+    fn show_failure(&self, title: &str, error: &anyhow::Error) {
+        self.note(format!("alert: {title}: {error:#}"));
+    }
+
     fn finish(&self) {
         self.note("finish");
     }
@@ -187,6 +191,11 @@ impl Feature for Probe {
     fn run(&mut self, invocation: &Invocation, host: &dyn Host) -> Result<Output> {
         match invocation.text.as_deref() {
             Some("panic") => panic!("run broke"),
+            Some("fail") => bail!("run failed"),
+            Some("turn off") => {
+                host.set_enabled(self.id, false);
+                self.fake.note("still running");
+            }
             Some("post") => host.poster(self.id)("posted", json!(1)),
             _ => self.fake.note("run"),
         }
@@ -445,5 +454,61 @@ fn the_finder_menu_has_enabled_items_in_order_and_arrives_in_time() -> Result<()
         other => bail!("{other:?}"),
     }
     assert!(is_error(&setup.ask(&Request::FinderPick { id: ids[1], arg: Value::Null, invocation })?, "not available"));
+    Ok(())
+}
+
+#[test]
+fn a_feature_can_turn_itself_off_while_it_runs() -> Result<()> {
+    let id = pick(Kind::Behavior, &[], 0);
+    let setup = Setup::new(&[id], enabled(id, json!({"size": 3})))?;
+    let invocation = Invocation { text: Some("turn off".into()), ..Invocation::default() };
+    assert!(matches!(setup.ask(&Request::Run { id, invocation })?, Response::Output { .. }));
+    assert!(!setup.state(id)?.enabled);
+    assert_eq!(setup.fake.log(), ["enable", "still running", "disable"]);
+    assert_eq!(setup.saved()?["features"][id.slug()], json!({"enabled": false, "options": {"size": 3}}));
+    Ok(())
+}
+
+#[test]
+fn the_engine_answers_state_requests_of_behaviors() -> Result<()> {
+    let (id, locked) = (pick(Kind::Behavior, &[], 0), pick(Kind::Behavior, &[Permission::Accessibility], 0));
+    let action = pick(Kind::Action, &[], 0);
+    let setup = Setup::new(&[id, locked, action], json!({}))?;
+    let ask = |id, args: Value| setup.ask(&Request::Run { id, invocation: Invocation { args, ..Invocation::default() } });
+    let text = |id, args| match ask(id, args)? {
+        Response::Output { output } => output.text.context("no text"),
+        other => bail!("{other:?}"),
+    };
+    for (state, answer) in [("get", "off"), ("off", "off"), ("on", "on"), ("on", "on"), ("get", "on"), ("toggle", "off"), ("toggle", "on")] {
+        assert_eq!(text(id, json!({ "state": state }))?, answer, "{state}");
+    }
+    assert_eq!(setup.fake.log(), ["enable", "disable", "enable"]);
+    assert_eq!(setup.saved()?["features"][id.slug()]["enabled"], json!(true));
+    for bad in [json!("maybe"), json!(true), Value::Null] {
+        assert!(is_error(&ask(id, json!({ "state": bad }))?, "state must be"));
+    }
+    assert_eq!(text(id, json!({"size": 1}))?, r#"{"size":1}"#);
+    assert_eq!(text(action, json!({"state": "get"}))?, r#"{"state":"get"}"#);
+
+    assert!(is_error(&ask(locked, json!({"state": "on"}))?, "Needs permission: Accessibility"));
+    assert_eq!(text(locked, json!({"state": "get"}))?, "on");
+    assert_eq!(text(locked, json!({"state": "off"}))?, "off");
+    Ok(())
+}
+
+#[test]
+fn only_failures_nobody_else_shows_become_alerts() -> Result<()> {
+    let (item, action) = (pick(Kind::FinderItem, &[], 0), pick(Kind::Action, &[Permission::Accessibility], 0));
+    let setup = Setup::new(&[item, action], enabled(item, json!({})))?;
+    let invocation = Invocation { text: Some("fail".into()), ..Invocation::default() };
+    assert!(is_error(&setup.ask(&Request::Run { id: item, invocation: invocation.clone() })?, "run failed"));
+    assert_eq!(setup.fake.log(), ["enable"]);
+    assert!(is_error(&setup.ask(&Request::FinderPick { id: item, arg: Value::Null, invocation })?, "run failed"));
+    let hotkey = Hotkey { key: Key(1), mods: Mods { command: true, ..Mods::default() } };
+    setup.ask(&Request::SetHotkey { id: action, hotkey: Some(hotkey) })?;
+    (setup.fake.world().hotkeys[0].1)();
+    setup.state(action)?;
+    let alert = |id: FeatureId, reason| format!("alert: {} did not work: {reason}", id.descriptor().title);
+    assert_eq!(setup.fake.log()[1..], [alert(item, "run failed"), alert(action, "Needs permission: Accessibility")]);
     Ok(())
 }

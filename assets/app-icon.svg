@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f6f68"/>
+      <stop offset="1" stop-color="#0e3f46"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#ground)"/>
+  <!-- An N built from two pegs and the stitch that mends the gap between them. -->
+  <g fill="none" stroke-linecap="round" stroke-width="104">
+    <path d="M344 700V324M680 700V324" stroke="#f6efe0"/>
+    <path d="M344 324L680 700" stroke="#ff9f45" stroke-dasharray="98 154" stroke-dashoffset="-76"/>
+  </g>
+</svg>

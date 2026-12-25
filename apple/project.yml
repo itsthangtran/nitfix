@@ -1,0 +1,67 @@
+name: NitfixExtensions
+options:
+  bundleIdPrefix: io.github.itsthangtran.nitfix
+  deploymentTarget:
+    macOS: "27.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+
+settings:
+  base:
+    # Build setting paths start at the generated project, which xtask puts in build/.
+    SWIFT_VERSION: "6.0"
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    ARCHS: arm64
+    MARKETING_VERSION: "0.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_HARDENED_RUNTIME: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    # xtask signs every binary itself, inside-out.
+    CODE_SIGNING_ALLOWED: NO
+
+targets:
+  NitfixFinder:
+    type: app-extension
+    platform: macOS
+    sources: [Finder, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.itsthangtran.nitfix.finder
+        INFOPLIST_FILE: ../apple/Finder/Info.plist
+        # FIFinderSync is not annotated for the main actor, so its overrides cannot be either.
+        SWIFT_VERSION: "5.0"
+    dependencies:
+      - sdk: FinderSync.framework
+
+  NitfixIntents:
+    type: extensionkit-extension
+    platform: macOS
+    sources:
+      - Intents
+      - Shared
+      # Written from the catalog by `cargo xtask bundle`.
+      - path: ../build/generated/actions.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.itsthangtran.nitfix.intents
+        INFOPLIST_FILE: ../apple/Intents/Info.plist
+    dependencies:
+      - sdk: AppIntents.framework
+
+  nitfix-ai:
+    type: tool
+    platform: macOS
+    sources: [AI]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.itsthangtran.nitfix.ai
+        PRODUCT_MODULE_NAME: NitfixAI
+
+schemes:
+  Nitfix:
+    build:
+      targets:
+        NitfixFinder: all
+        NitfixIntents: all
+        nitfix-ai: all

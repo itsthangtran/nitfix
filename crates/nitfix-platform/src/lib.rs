@@ -3,19 +3,28 @@
 //! One module per capability, all callable from the engine thread. Anything that must touch
 //! AppKit on the main thread hops there itself through [`main_thread`].
 
+pub mod accessibility_display;
+pub mod ai;
+pub mod appearance;
 pub mod apps;
 pub mod ax;
 pub mod browser;
 mod cf;
+pub mod color_panel;
 pub mod cursor;
 pub mod defaults;
 pub mod display;
+pub mod eject;
+pub mod file_meta;
 pub mod finder;
+pub mod function_keys;
 pub mod hid;
 pub mod hotkeys;
 pub mod log;
 pub mod main_thread;
 pub mod multitouch;
+pub mod night_shift;
+pub mod panels;
 pub mod pasteboard;
 pub mod paths;
 pub mod permissions;
@@ -24,14 +33,17 @@ mod private;
 pub mod process;
 pub mod screens;
 pub mod services;
+pub mod sharing;
 pub mod shield;
 pub mod shortcuts_app;
 pub mod signals;
 pub mod sounds;
 pub mod symbolic_hotkeys;
 pub mod synth;
+pub mod system_panes;
 pub mod system_strings;
 pub mod tap;
+pub mod vision;
 pub mod volume_step;
 pub mod windows;
 

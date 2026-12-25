@@ -20,7 +20,9 @@ objc2-core-foundation = "0.3"
 objc2-core-graphics = "0.3"
 objc2-core-services = "0.3"
 objc2-foundation = { version = "0.3", features = ["objc2-core-services"] }
+objc2-image-io = "0.3"
 objc2-user-notifications = "0.3"
+objc2-vision = { version = "0.3", default-features = false, features = ["std", "VNDetectBarcodesRequest", "VNObservation", "VNRequest", "VNRequestHandler", "VNTypes", "objc2-core-foundation"] }
 
 [lints.rust]
 unused_must_use = "deny"

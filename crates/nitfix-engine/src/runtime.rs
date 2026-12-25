@@ -191,7 +191,7 @@ impl Runtime {
             Command::Direct(id, signal) => self.direct(id, &signal),
             Command::Hotkey(id) => {
                 if let Err(error) = self.run(id, &Invocation::default()) {
-                    log::error(format_args!("{}: {error:#}", id.slug()));
+                    self.report(id, &error);
                 }
             }
             Command::FilterFailed(id, message) => {
@@ -222,7 +222,10 @@ impl Runtime {
                 Ok(Response::Menu { entries })
             }
             Request::FinderPick { id, arg, invocation } => {
-                self.pick(id, Invocation { args: arg, ..invocation }).map(|output| Response::Output { output })
+                // Finder shows nothing for a failed menu item, so this app has to.
+                self.pick(id, Invocation { args: arg, ..invocation })
+                    .inspect_err(|error| self.report(id, error))
+                    .map(|output| Response::Output { output })
             }
             Request::Permissions => {
                 let (granted, missing) = permissions::ALL.iter().partition(|permission| self.host.system.granted(**permission));
@@ -230,6 +233,12 @@ impl Runtime {
             }
         };
         result.unwrap_or_else(|error| Response::Error { message: format!("{error:#}") })
+    }
+
+    /// For runs whose caller cannot show the error itself.
+    fn report(&self, id: FeatureId, error: &anyhow::Error) {
+        log::error(format_args!("{}: {error:#}", id.slug()));
+        self.host.system.show_failure(&format!("{} did not work", id.descriptor().title), error);
     }
 
     fn find(&self, id: FeatureId) -> Result<usize> {
@@ -326,6 +335,25 @@ impl Runtime {
         if was_running { self.restore(index) } else { Ok(()) }
     }
 
+    /// Answers `args.state` for a behavior with the state of its switch.
+    fn switch(&mut self, index: usize, state: &Value) -> Result<Output> {
+        let id = self.slots[index].id;
+        let on = match state.as_str() {
+            Some("get") => self.is_enabled(index),
+            Some(wanted @ ("on" | "off" | "toggle")) => {
+                let on = if wanted == "toggle" { !self.is_enabled(index) } else { wanted == "on" };
+                self.enable(id, on)?;
+                match &self.slots[index].run {
+                    Run::Waiting(missing) => bail!("{} is on but not working yet. {}", id.descriptor().title, needs_text(missing)),
+                    Run::Failed(problem) => bail!("{} is on but not working. {problem}", id.descriptor().title),
+                    Run::Off | Run::Running => on,
+                }
+            }
+            _ => bail!("state must be get, on, off or toggle"),
+        };
+        Ok(Output { text: Some(if on { "on" } else { "off" }.into()), ..Output::default() })
+    }
+
     fn set_options(&mut self, id: FeatureId, options: Value) -> Result<()> {
         let index = self.find(id)?;
         if !options.is_object() && !options.is_null() {
@@ -398,6 +426,11 @@ impl Runtime {
     fn run(&mut self, id: FeatureId, invocation: &Invocation) -> Result<Output> {
         let index = self.find(id)?;
         let descriptor = id.descriptor();
+        if descriptor.kind == Kind::Behavior
+            && let Some(state) = invocation.args.get("state")
+        {
+            return self.switch(index, state);
+        }
         if descriptor.kind == Kind::Behavior && self.slots[index].run != Run::Running {
             bail!("Turn on {} first", descriptor.title);
         }
