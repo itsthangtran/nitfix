@@ -12,16 +12,21 @@ verification/scripts/system/evidence.py toggles verification/scripts/toggles/run
 
 - Ask macOS for the state, not the setting Nitfix wrote: the Dock for hot corners, `ioreg` for function keys, MediaAccessibility for grayscale.
 - Screenshots do not show the grayscale filter.
+- The VM cannot prove anything about Full Disk Access. SIP is off there, so macOS does not enforce it: with every grant denied, protected files stay readable and `nitfixctl permissions` still says granted.
+- Accessibility is enforced in the VM. `lib/without-accessibility.sh <script> [args]` runs a script while Nitfix lacks it and gives it back.
 - Hot corners need a real push: many small pointer steps into the corner. Mission Control is up when WindowManager has a "Spaces Bar" window.
-- `NSDragAndDropTextDelay` has no effect on TextEdit in macOS 27.3. Prove `block-text-drag` with a real drag of selected text, held for 0.3 seconds first.
+- Text drags: macOS 27.3 lifts selected text while the button rests, even without movement. After such a drag TextEdit can hang, also with Nitfix off, and the drag survives killing TextEdit. A click elsewhere clears it. `block-text-drag` is tried with several hold times.
+- Desktop widgets: look for Notification Center windows below layer 0. They hide and come back in about a second.
+- Displays asleep: ask `CGDisplayIsAsleep`. The virtual display does sleep.
+- Mail: `lib/guest.sh mail/copy-link.py` uses the mail server of `lib/mail_account.py`. New messages stay invisible until Mail Categories is off. Click messages; selecting them with AppleScript is not reliable.
 - The hidden accent color applies after "Use color", and only to apps that open later.
 - Notes shows a welcome sheet the first time. Its links ask to turn on iCloud.
 
 ## Not provable in the VM
 
+`docs/hardware-session.md` lists what a person has to try at a real Mac, also for Full Disk Access. Keep it in step with `lane = "hardware"` in the catalog.
+
 - Night Shift, True Tone, Low Power Mode: no such hardware.
-- Sleep displays: the virtual display never sleeps.
-- iPhone notifications: needs a paired iPhone.
-- Hide My Email, Private Relay: without an Apple Account, Settings opens the sign-in page.
-- TextEdit blank document: without iCloud, TextEdit starts with a blank document anyway.
-- Desktop widgets: the image has no widget on its desktop.
+- iPhone notifications: the switch is there, but without a paired iPhone macOS drops the change when System Settings closes, also when a person clicks it.
+- Hide My Email, Private Relay: need a signed-in Apple Account. Without one, Settings opens the sign-in page.
+- TextEdit blank document: needs a Mac signed in to iCloud. In the VM TextEdit starts blank even when its open panel is asked for with `NSShowAppCentricOpenPanelInsteadOfUntitledFile`.

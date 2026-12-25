@@ -79,16 +79,18 @@ pub fn active_display() -> Result<Display> {
     Ok(displays.swap_remove(index))
 }
 
-/// False for closed windows and other leftovers that apps keep off screen. Minimized windows and
-/// windows of hidden apps still belong to a Space.
-pub fn holds_window(window: u32) -> Result<bool> {
+/// The Spaces a window belongs to. Minimized windows and windows of hidden apps keep theirs, and so
+/// do closed windows that their app holds on to. Released windows and helpers have none.
+pub fn of_window(window: u32) -> Result<Vec<u64>> {
     const ALL_SPACES: i32 = 7;
     let copy: unsafe extern "C" fn(i32, i32, *const CFArray) -> *mut CFArray =
         unsafe { function(Some(SKYLIGHT), c"SLSCopySpacesForWindows")? };
     let windows = CFArray::from_retained_objects(&[CFNumber::new_i64(i64::from(window))]);
     let spaces = unsafe { copy(connection()?, ALL_SPACES, windows.as_opaque()) };
-    let Some(spaces) = NonNull::new(spaces) else { return Ok(false) };
-    Ok(!unsafe { CFRetained::from_raw(spaces) }.is_empty())
+    let Some(spaces) = NonNull::new(spaces) else { return Ok(Vec::new()) };
+    let spaces: CFRetained<CFArray> = unsafe { CFRetained::from_raw(spaces) };
+    let spaces = cf::to_json(&spaces)?;
+    Ok(spaces.as_array().into_iter().flatten().filter_map(|space| space.as_u64()).collect())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

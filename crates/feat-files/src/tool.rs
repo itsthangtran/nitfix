@@ -189,9 +189,14 @@ impl Task {
         }
     }
 
-    /// Fills in the Finder selection for a run from a shortcut, which brings no files.
+    /// Fills in the Finder selection for a run from a keyboard shortcut, which brings no files.
+    /// An action in the Shortcuts app names its files itself, so there an empty list is a mistake
+    /// and must not change whatever happens to be selected.
     fn complete(&mut self) -> Result<()> {
         if self.paths.is_empty() && self.container.is_none() {
+            if self.args.get("ticket").is_some() {
+                bail!("The action got no files");
+            }
             self.paths = finder::selection()?;
             if self.paths.is_empty() {
                 self.container = Some(finder::target_folder()?);
@@ -355,4 +360,30 @@ pub fn said(text: impl Into<String>) -> Output {
 
 pub fn made(paths: Vec<PathBuf>) -> Output {
     Output { text: None, paths }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_shortcut_without_files_never_uses_the_finder_selection() {
+        for id in [FeatureId::ServiceRenameWithAi, FeatureId::FinderMenuFolderColor] {
+            let mut task = Task {
+                id,
+                paths: Vec::new(),
+                container: None,
+                text: None,
+                args: json!({ "ticket": "a" }),
+                options: Value::Null,
+                naming: Value::Null,
+            };
+            assert_eq!(task.complete().unwrap_err().to_string(), "The action got no files");
+            assert!(task.paths.is_empty() && task.container.is_none());
+
+            task.paths = vec!["/tmp/a.png".into()];
+            assert!(task.complete().is_ok());
+        }
+    }
 }

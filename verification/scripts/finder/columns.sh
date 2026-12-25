@@ -6,6 +6,8 @@ second() { osascript -e 'tell application "System Events" to tell process "Finde
 value() { defaults read com.apple.finder _FXEnableColumnAutoSizing 2>/dev/null || echo unset; }
 before=$(value); fresh; window "$W" "column view"; plain=$(second)
 nitfixctl enable fit-columns-now; sleep 0.5; WAIT=1.5 key 0 t; fitted=$(second); nitfixctl disable fit-columns-now
+. "$HERE/../lib/without-accessibility.sh"; trap "accessibility on" EXIT; accessibility off
+is $s "Nitfix runs without Accessibility" no "$([ "$ACCESSIBILITY" = granted ] && echo yes || echo no)"
 is $s "the test name needs more than the standard width" yes "$([ "$fitted" -gt "$plain" ] && echo yes)"
 on $s; sleep 4
 for i in 1 2 3 4 5; do

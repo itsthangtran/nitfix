@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means someone watched the feature work in the running app and recorded evidence.
 
-223 of 296 verified.
+226 of 296 verified.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | New text file with Option+N | Option+N in Finder creates an empty text file and starts renaming it. Options set the shortcut, default extension, and an app that opens the file after naming. | finder | behavior | [Verified](../verification/evidence/option-n-new-file.json) |
 | Delete key moves files to Trash | Delete or Backspace alone trashes the Finder selection, on the desktop too. Cannot be on together with Delete key navigation. | finder | behavior | [Verified](../verification/evidence/delete-key-trash.json) |
 | Delete key goes back | Delete goes back in Finder and highlights the folder just left; Shift+Delete goes forward. Cannot be on together with Delete key to Trash. | finder | behavior | [Verified](../verification/evidence/delete-key-back.json) |
-| Paste clipboard content as a file | Command+V in Finder or on the desktop saves a copied image (PNG or JPEG) or plain text (text or Markdown) as a file, optionally named by Apple Intelligence. Copied files paste normally. | finder | behavior | [Verified](../verification/evidence/paste-as-file.json) |
+| Paste clipboard content as a file | Command+V in Finder or on the desktop saves a copied image (PNG or JPEG) or plain text (text or Markdown) as a file, optionally named by Apple Intelligence. Copied files paste normally. | finder | behavior | Not verified |
 | Escape goes to the parent folder | Esc in Finder acts like Command+Up, but keeps its normal job for Quick Look, renaming, searching, and dragging. | finder | behavior | [Verified](../verification/evidence/escape-to-parent.json) |
 | Middle-click sidebar items into tabs | Middle-clicking a folder in the Finder sidebar opens it in a new tab. | finder | behavior | [Verified](../verification/evidence/sidebar-middle-click-tab.json) |
 | Fit column view widths automatically | Keeps Finder column view columns wide enough for the longest filename as folders are browsed. Best effort in synced folders and narrow windows. | finder | behavior | [Verified](../verification/evidence/auto-column-width.json) |
@@ -149,9 +149,9 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Toggle icons and widgets | Hides or shows desktop icons and widgets together from a shortcut or menu. | toggles | action | [Verified](../verification/evidence/desktop-icons-widgets-toggle.json) |
 | Toggle hot corners | Disables all hot corners and later restores each corner's action. Option in the menu opens the system configuration. | toggles | action | [Verified](../verification/evidence/hot-corners-toggle.json) |
 | Toggle menu bar auto-hide | Turns desktop menu bar auto-hide on or off, keeping the fullscreen choice. | toggles | action | [Verified](../verification/evidence/menu-bar-autohide-toggle.json) |
-| Toggle function key behavior | Switches F keys between standard and media functions on the built-in MacBook keyboard and Magic Keyboard. | toggles | action | [Verified](../verification/evidence/function-keys-toggle.json) |
+| Toggle function key behavior | Switches F keys between standard and media functions on the built-in MacBook keyboard and Magic Keyboard. | toggles | action | Not verified |
 | Toggle iPhone notifications | Menu item with checkmark turns mirrored iPhone notifications off or on; needs a Mac that supports them. | toggles | action | Not verified |
-| Copy a link to a Mail message | With Mail frontmost, a shortcut or menu item copies message:// links, titled by subject, for the selected messages. Messages without a message ID cannot be linked. | apple apps | action | Not verified |
+| Copy a link to a Mail message | With Mail frontmost, a shortcut or menu item copies message:// links, titled by subject, for the selected messages. Messages without a message ID cannot be linked. | apple apps | action | [Verified](../verification/evidence/mail-copy-link.json) |
 | Copy a link to a note | With Notes frontmost, a shortcut or menu item copies applenotes:note links, titled by note name, for the selected notes. | apple apps | action | [Verified](../verification/evidence/notes-copy-link.json) |
 | Navigate Safari with Delete | Delete goes back and Shift+Delete goes forward in Safari via its hidden setting; offers to restart Safari. | apple apps | behavior | [Verified](../verification/evidence/safari-delete-navigation.json) |
 | TextEdit opens a blank document | TextEdit launches to a new document instead of the file picker; offers to restart it. | apple apps | behavior | Not verified |
@@ -278,8 +278,8 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Set Dock Edge Activation | Allows or blocks the Dock appearing from the screen edge. | shortcuts | intent | Not verified |
 | Get Keep Awake State | Returns whether keep awake is active. | shortcuts | intent | Not verified |
 | Set Keep Awake State | Starts or stops keeping the Mac awake. | shortcuts | intent | Not verified |
-| Get Sound Mute State | Returns whether sound output is muted. | shortcuts | intent | Not verified |
-| Set Sound Mute State | Mutes, unmutes, or toggles sound output. | shortcuts | intent | Not verified |
+| Get Sound Mute State | Returns whether sound output is muted. | shortcuts | intent | [Verified](../verification/evidence/intent.get-sound-mute.json) |
+| Set Sound Mute State | Mutes, unmutes, or toggles sound output. | shortcuts | intent | [Verified](../verification/evidence/intent.set-sound-mute.json) |
 | Get Microphone Mute State | Returns whether the microphone is muted. | shortcuts | intent | Not verified |
 | Set Microphone Mute State | Mutes, unmutes, or toggles the microphone. | shortcuts | intent | Not verified |
 | Toggle Finder | Shows Finder, or hides it if frontmost. | shortcuts | intent | Not verified |
@@ -287,7 +287,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Toggle Passwords Menu Bar Window | Opens or closes the Passwords menu bar window. | shortcuts | intent | Not verified |
 | Toggle Weather Menu Bar Window | Opens or closes the Weather menu bar window. | shortcuts | intent | Not verified |
 | Toggle Now Playing Window | Opens or closes the Now Playing window. | shortcuts | intent | Not verified |
-| Toggle Hot Corners | Disables hot corners or restores them. | shortcuts | intent | Not verified |
+| Toggle Hot Corners | Disables hot corners or restores them. | shortcuts | intent | [Verified](../verification/evidence/intent.toggle-hot-corners.json) |
 | Show Poof Animation | Plays the poof cloud animation on screen. | shortcuts | intent | Not verified |
 | Get Media Keys App Control Target | Returns which app media keys are sent to. | shortcuts | intent | Not verified |
 | Set Media Keys App Control Target | Sets media keys to Music, Podcasts, Spotify, or system default. | shortcuts | intent | Not verified |
@@ -299,6 +299,6 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Set Folder Color | Applies a hex color to input folders, including iCloud folders. | shortcuts | intent | Not verified |
 | Set Function Keys Enabled | Sets whether F keys act as standard function keys. | shortcuts | intent | Not verified |
 | Set iOS Notifications Enabled | Turns mirrored iPhone notifications on or off. | shortcuts | intent | Not verified |
-| Set Grayscale Mode | Turns grayscale on, off, or toggles it. | shortcuts | intent | Not verified |
+| Set Grayscale Mode | Turns grayscale on, off, or toggles it. | shortcuts | intent | [Verified](../verification/evidence/intent.set-grayscale.json) |
 | Switch Space | Jumps to the next or previous Space without animation. | shortcuts | intent | Not verified |
 | Toggle Hidden Files in Finder | Shows or hides hidden files. | shortcuts | intent | Not verified |

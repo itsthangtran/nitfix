@@ -1,14 +1,19 @@
 {
-  "commit": "27f33410f8ca9a37e37053aca54d67db085dcd12",
+  "commit": "765d4e6b2d13dfe5c28c19f349c514886eafd111",
   "macos": "27.3",
   "env": "vm",
   "steps": [
     "minimize three windows and activate TextEdit",
     "mode all",
     "mode one-if-all-minimized",
+    "doc2 is in fullscreen; minimize doc1 and activate TextEdit",
+    "minimize a window on Space 2 and activate TextEdit on Space 1",
+    "minimize Finder's window; Calculator quits",
+    "minimize Finder's window; Calculator hides",
+    "activate Finder from Calculator",
     "turn unminimize-on-activate off"
   ],
-  "observed": "Activating TextEdit restored all three, only a missing one in mode all, or exactly one, as set; nothing before and once off",
+  "observed": "Activating TextEdit restored all three, only a missing one in mode all, or exactly one, as set; nothing before and once off. Next to a fullscreen window and from another Space nothing was restored. Finder stayed minimized when it came forward because Calculator quit or hid, and was restored when activated",
   "artifacts": [
     "verification/scripts/windows/run.py",
     "verification/scripts/lib/desk.py",
