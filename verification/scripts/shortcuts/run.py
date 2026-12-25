@@ -68,6 +68,21 @@ def install():
     print(sh("python3", f"{HERE}/make.py", "/tmp/nitfix/spec.json"))
     sh("killall", "siriactionsd")
     time.sleep(1)
+    rows = sh("sqlite3", "-readonly", os.path.expanduser("~/Library/Shortcuts/Shortcuts.sqlite"),
+              "SELECT ZNAME, ZWORKFLOWID FROM ZSHORTCUT WHERE ZNAME LIKE 'nf-%'")
+    return dict(row.split("|") for row in rows.splitlines())
+
+
+def allow():
+    """Answers "Allow this shortcut to run actions from Nitfix?", which Shortcuts asks once per shortcut."""
+    for owner in ("ShortcutsViewService", "Shortcuts"):
+        if not any(row[5] > 200 for row in windows(owner)): continue
+        row = next((line for line in tree(owner, 6).splitlines() if re.match(r"\s*AXButton\|(Allow|Always Allow)\|", line)), None)
+        if row:
+            x, y, w, h = (float(number) for number in re.findall(r"-?[\d.]+", "|".join(row.split("|")[-2:])))
+            click(x + w / 2, y + h / 2)
+            return True
+    return False
 
 
 class Run:
@@ -76,9 +91,15 @@ class Run:
         self.name, self.path = name, f"{WORK}/out-{name}"
         shutil.rmtree(self.path, ignore_errors=True)
         if os.path.exists(self.path): os.remove(self.path)
-        command = ["shortcuts", "run", f"nf-{name}", "--output-path", self.path]
+        # Generated shortcuts are missing from the list that names are looked up in.
+        command = ["shortcuts", "run", IDS[f"nf-{name}"], "--output-path", self.path]
         if given: command += ["--input-path", given]
         self.process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+        # An action that waits for a selection must not be disturbed later, so answer the question first.
+        end = time.time() + 6
+        while self.name not in ALLOWED and self.process.poll() is None and time.time() < end:
+            if allow(): ALLOWED.add(self.name)
 
     def end(self, seconds=25):
         try:
@@ -128,8 +149,10 @@ def same_file(one, other):
     with open(one, "rb") as a, open(other, "rb") as b: return a.read() == b.read()
 
 
+ALLOWED = set()
 os.makedirs(WORK, exist_ok=True)
-install()
+IDS = install()
+print(len(IDS), "shortcuts")
 print("warm-up:", Run("get-keep-awake").end(60))
 
 two_state("keep-awake", lambda: "nitfix" in sh("pmset", "-g", "assertions").lower() and state("keep-awake") == "on")
