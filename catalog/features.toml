@@ -835,6 +835,7 @@ group = "audio"
 title = "Show inputs in the Sound menu"
 detail = "The menu bar Sound menu lists input devices along with outputs."
 kind = "behavior"
+needs = ["accessibility"]
 lane = "vm"
 
 [[feature]]
