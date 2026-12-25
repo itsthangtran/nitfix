@@ -1,0 +1,14 @@
+{
+  "commit": "3dd2f6b",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "windows closed, previous app back, Finder alive",
+    "Q on Finder in the app switcher closes its windows",
+    "off: Command+Q does nothing"
+  ],
+  "observed": "windows closed, previous app back, Finder alive [0 com.apple.TextEdit 374]; Q on Finder in the app switcher closes its windows [0 374]; off: Command+Q does nothing [1 com.apple.finder]",
+  "artifacts": [
+    "verification/scripts/finder/actions.sh"
+  ]
+}

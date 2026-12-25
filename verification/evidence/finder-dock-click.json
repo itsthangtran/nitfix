@@ -1,5 +1,5 @@
 {
-  "commit": "a34ee7a",
+  "commit": "3dd2f6b",
   "macos": "27.3",
   "env": "vm",
   "steps": [
@@ -11,6 +11,6 @@
   ],
   "observed": "focused: a click opens a window [2]; from another app it only switches [com.apple.finder 2]; always-new [3]; opens another app [com.apple.TextEdit 3]; off: plain switch [com.apple.finder 3]",
   "artifacts": [
-    "verification/scripts/finder/transfer.sh"
+    "verification/scripts/finder/dock.sh"
   ]
 }

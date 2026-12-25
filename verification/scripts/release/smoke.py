@@ -1,5 +1,5 @@
 """Drives the release zip only through its interface, because a release has no nitfixctl."""
-import json, os, subprocess, time
+import json, os, subprocess, sys, time
 
 import drive as d
 
@@ -37,6 +37,40 @@ def first_window_closes():
     d.expect("Nitfix ended with its first window", running())
 
 
+def runs_from_downloads():
+    """Starts a quarantined copy where a browser leaves it, so macOS runs it from a random folder."""
+    home = os.path.expanduser("~/Downloads/Nitfix.app")
+    subprocess.run(["pkill", "-x", "nitfix"])
+    d.until("the installed copy to end", lambda: not running())
+    d.sh("rm", "-rf", home)
+    d.sh("ditto", "/Applications/Nitfix.app", home)
+    d.sh("sudo", "rm", "-rf", "/Applications/Nitfix.app")
+    # 00c1: downloaded, and the person already chose Open Anyway.
+    d.sh("xattr", "-r", "-w", "com.apple.quarantine", f"00c1;{int(time.time()):x};Safari;", home)
+    d.sh("open", home)
+    d.until("Nitfix to start", running, 20)
+    time.sleep(3)
+    path = d.sh("bash", "-c", "ps -o command= -p $(pgrep -x nitfix)")
+    d.expect(f"macOS ran it in place: {path}", "AppTranslocation" in path)
+
+
+def settings_survive_closing():
+    for page in ("general", f"feature/{SLUG}", "general"):
+        d.sh("open", f"nitfix://{page}")
+        d.until("Settings", windows)
+        time.sleep(0.5)
+        d.ui("key", 13, "cmd")
+        d.until("Settings to close", lambda: not windows())
+    for wanted in (False, True):
+        d.sh("open", f"nitfix://feature/{SLUG}")
+        d.until("the switch", lambda: f"switch-{SLUG}" in d.ui("dump", APP))
+        d.ui("press", APP, f"switch-{SLUG}")
+        d.until(f"the switch to be {wanted}", lambda: switched() == wanted)
+        d.ui("key", 13, "cmd")
+        d.until("Settings to close", lambda: not windows())
+    d.expect("Nitfix ended", running())
+
+
 def finder_menu_works():
     file = d.write(d.fresh("release") / "a.txt")
     d.set_clipboard("before")
@@ -66,8 +100,11 @@ def quits():
     d.until("Nitfix to end", lambda: not running())
 
 
+cases = [contents, first_window_closes, finder_menu_works, settings_survive_closing, strangers_are_refused, quits]
+if "downloads" in sys.argv:
+    cases = [runs_from_downloads, finder_menu_works]
 failed = 0
-for case in (contents, first_window_closes, finder_menu_works, strangers_are_refused, quits):
+for case in cases:
     try:
         case()
         print("PASS", case.__name__, flush=True)

@@ -1,0 +1,105 @@
+{
+ "clear-recent-items": {
+  "passed": false,
+  "steps": [
+   "set the hotkey of clear-recent-items to Control-Option-Shift-Command-K",
+   "press the hotkey"
+  ],
+  "observed": [
+   "before: Recent Items lists TextEdit"
+  ],
+  "failed": [
+   "Recent Items is empty"
+  ],
+  "shots": [
+   "clear-recent-items-fail.png"
+  ]
+ },
+ "start-screen-saver": {
+  "passed": true,
+  "steps": [
+   "set the hotkey of start-screen-saver to Control-Option-Shift-Command-K",
+   "press the hotkey"
+  ],
+  "observed": [
+   "before: no screen saver",
+   "the screen saver runs"
+  ],
+  "failed": [],
+  "shots": [
+   "start-screen-saver.png"
+  ]
+ },
+ "sleep-displays": {
+  "passed": false,
+  "steps": [
+   "set the hotkey of sleep-displays to Control-Option-Shift-Command-K",
+   "press the hotkey"
+  ],
+  "observed": [
+   "before: the display is awake"
+  ],
+  "failed": [
+   "the display sleeps"
+  ],
+  "shots": [
+   "sleep-displays-fail.png"
+  ]
+ },
+ "open-vpn-filters": {
+  "passed": true,
+  "steps": [
+   "set the hotkey of open-vpn-filters to Control-Option-Shift-Command-K",
+   "press the hotkey"
+  ],
+  "observed": [
+   "System Settings shows the pane"
+  ],
+  "failed": [],
+  "shots": [
+   "open-vpn-filters.png"
+  ]
+ },
+ "hidden-accent-colors": {
+  "passed": false,
+  "steps": [
+   "set the hotkey of hidden-accent-colors to Control-Option-Shift-Command-K",
+   "press the hotkey",
+   "click iMac orange",
+   "click Use color"
+  ],
+  "observed": [
+   "before: default",
+   "the color panel opens",
+   "it offers iMac orange",
+   "Use color is offered",
+   "macOS simulates that Mac's color"
+  ],
+  "failed": [
+   "choosing the default removes it"
+  ],
+  "shots": [
+   "hidden-accent-colors-panel.png",
+   "hidden-accent-colors-picked.png",
+   "hidden-accent-colors-chosen.png",
+   "hidden-accent-colors-fail.png"
+  ]
+ },
+ "notes-copy-link": {
+  "passed": false,
+  "steps": [
+   "set the hotkey of notes-copy-link to Control-Option-Shift-Command-K",
+   "press the hotkey"
+  ],
+  "observed": [
+   "the clipboard has a link: applenotes:note/6FA52E04-F468-41DF-8643-40D3ADE92092"
+  ],
+  "failed": [
+   "opening the link selects that note"
+  ],
+  "shots": [
+   "notes-copy-link.png",
+   "notes-copy-link-fail.png"
+  ]
+ }
+}

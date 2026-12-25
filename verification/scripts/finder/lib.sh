@@ -61,9 +61,12 @@ windows() { finder 'count Finder windows'; }
 front() { osascript -e 'tell application "System Events" to get bundle identifier of first process whose frontmost is true'; }
 focus() { osascript -e 'tell application "System Events" to tell process "Finder" to get value of attribute "AXRole" of (value of attribute "AXFocusedUIElement")' 2>&1; }
 files() { ls "$1" | tr '\n' ',' | sed 's/,$//'; }
+# Compares without printing, because the clipboard may hold text this script did not set.
+same() { [ "$1" = "$2" ] && echo yes || echo no; }
 finish() { finder 'close every Finder window' >/dev/null; rm -rf "$W"; exit "$FAILED"; }
 # Another run may have left the display asleep, alerts on screen, or Mission Control open.
-caffeinate -u -t 280 & disown
+caffeinate -u -t 1
+caffeinate -d -w $$ >/dev/null 2>&1 &
 sleep 1; killall UserNotificationCenter 2>/dev/null; sleep 0.5; input key 53; sleep 0.8
 open -a Finder; sleep 0.8
 if [ "$(front)" != com.apple.finder ]; then echo "BLOCKED: Finder cannot come to the front, the session is locked or asleep"; shot blocked; exit 3; fi

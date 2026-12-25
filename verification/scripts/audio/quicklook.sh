@@ -1,15 +1,18 @@
-# quicklook-mute: Space on a movie in Finder.
+# quicklook-mute: Space on a movie in Finder, with and without the pointer over it. Listens to what the Mac plays.
 . /tmp/nitfix/scripts/media/lib.sh
-Q=quicklook-mute; cp /tmp/nitfix/scripts/audio/tone.mov ~/Desktop/tone.mov; cp ~/Desktop/tone.mov ~/Desktop/tune.mov
+grant AudioCapture
+Q=quicklook-mute; cp /tmp/nitfix/scripts/audio/tone.mov ~/Desktop/tone.mov
 osascript -e 'tell application "Finder"' -e activate -e 'reveal (POSIX file "/Users/admin/Desktop/tone.mov")' -e end >/dev/null; sleep 1.5
-dump() { axdump Finder 4 | grep -i 'mute' | grep -v AXMenu; }
-sound_on() { dump | grep -q '|mute|'; }
-muted() { dump | grep -q '|unmute|'; }
-drive key 49; check $Q "off: the preview has sound" until_true 6 sound_on; sleep 2; dump; check $Q "off: it keeps its sound" sound_on; drive key 49; sleep 1.5
-nitfixctl enable $Q; sleep 1; drive key 49; check $Q "on: the preview is muted" until_true 6 muted; dump; shot quicklook-muted
-check $Q "the Mac itself is not muted" eq "$(osascript -e 'output muted of (get volume settings)')" false
-drive key 125; sleep 3; dump; check $Q "the next movie is muted too" muted
-click_on Finder '|unmute|' ; sleep 2; check $Q "sound can be turned on by hand" sound_on
-drive key 49; sleep 1.5; nitfixctl disable $Q; drive key 49; sleep 3; check $Q "off again: the preview has sound" sound_on; drive key 49
-rm ~/Desktop/*.mov; verdict $Q
+labels() { axdump Finder 6 | grep -i mute | tr -s ' '; }
+silent() { local level; level=$(drive level); echo "    level $level"; [ "$level" = 0.0000 ]; }
+loud() { ! silent; }
+away() { drive move 60 740; }; over() { drive move 505 355; drive move 512 360; }
+preview() { drive key 49; sleep 3; }; close() { drive key 49; sleep 1.5; }
+away; check $Q "nothing plays before" silent
+preview; check $Q "off: the preview is heard" loud; close
+nitfixctl enable $Q; sleep 1
+preview; check $Q "on, pointer away: silent" silent; over; sleep 1; labels; shot quicklook-away; close; away
+over; preview; check $Q "on, pointer over the movie: silent" silent; labels; shot quicklook-over; close; away
+afplay /System/Library/Sounds/Submarine.aiff & check $Q "other sound is still heard" loud
+nitfixctl disable $Q; sleep 0.5; preview; check $Q "off again: heard" loud; close; rm ~/Desktop/*.mov; verdict $Q
 log show --last 2m --predicate 'process == "nitfix" AND subsystem CONTAINS "nitfix"' --style compact | tail -5

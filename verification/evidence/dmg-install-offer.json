@@ -1,0 +1,19 @@
+{
+  "commit": "58749644e6b3ce15065af053c3a5dc87336ad265",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "open a disk image with Sample.app",
+    "click Not Now",
+    "open it again and click Install",
+    "trash-image: install version 2 over it",
+    "turn dmg-install-offer off"
+  ],
+  "observed": "Install copied Sample.app to Applications and ejected the image; version 2 replaced it, with the old one and the image in the Trash; no question once off",
+  "artifacts": [
+    "verification/scripts/apps/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

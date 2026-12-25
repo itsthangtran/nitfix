@@ -105,6 +105,29 @@ case "tree": // tree <process name> [depth]: role|subrole|description|title|help
         let extras = value(element, "AXExtrasMenuBar").map { [$0 as! AXUIElement] } ?? []
         (windows + others.filter { args[1] == "ControlCenter" || value($0, "AXRole") as? String != "AXMenuBar" } + extras).forEach { dump($0, 0, limit) }
     }
+case "level": // the loudest sample of all apps in two seconds; needs the audio capture permission
+    let about = CATapDescription(stereoGlobalTapButExcludeProcesses: [])
+    about.isPrivate = true
+    var tap = AudioObjectID(0), device = AudioObjectID(0), callback: AudioDeviceIOProcID?, loudest: Float = 0, calls = 0
+    guard AudioHardwareCreateProcessTap(about, &tap) == noErr else { print("no tap"); exit(1) }
+    let parts: [String: Any] = [
+        kAudioAggregateDeviceNameKey: "Level", kAudioAggregateDeviceUIDKey: "nitfix-level-\(getpid())", kAudioAggregateDeviceIsPrivateKey: true,
+        kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: about.uuid.uuidString, kAudioSubTapDriftCompensationKey: true]],
+    ]
+    guard AudioHardwareCreateAggregateDevice(parts as CFDictionary, &device) == noErr else { print("no device"); exit(1) }
+    AudioDeviceCreateIOProcIDWithBlock(&callback, device, nil) { _, input, _, _, _ in
+        calls += 1
+        for buffer in UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input)) {
+            let samples = UnsafeBufferPointer(start: buffer.mData?.assumingMemoryBound(to: Float.self), count: Int(buffer.mDataByteSize) / 4)
+            loudest = samples.reduce(loudest) { max($0, abs($1)) }
+        }
+    }
+    AudioDeviceStart(device, callback)
+    sleep(2)
+    AudioDeviceStop(device, callback)
+    AudioHardwareDestroyAggregateDevice(device)
+    AudioHardwareDestroyProcessTap(tap)
+    print(calls == 0 ? "no sound data" : String(format: "%.4f", loudest))
 case "locked": print((CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Int ?? 0)
 default: exit(2)
 }
