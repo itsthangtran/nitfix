@@ -35,4 +35,5 @@ macOS may ask for permissions again after the update. To check the download, run
 
 - If you made a shortcut with an older version, choose its options again. Choices are now text.
 - macOS may ask for permission each time a shortcut uses a Nitfix action.
+- A shortcut cannot close a Weather or Now Playing window that you opened by hand. It opens the window again.
 - Features that need a trackpad, a real keyboard, AirDrop, an Apple Account or Apple Intelligence are untested, because testing happened in virtual machines.

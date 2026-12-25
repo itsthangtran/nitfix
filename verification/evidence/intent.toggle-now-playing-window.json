@@ -1,0 +1,14 @@
+{
+  "commit": "4bca0f6",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-toggle-now-playing-window, run 1",
+    "shortcuts run nf-toggle-now-playing-window, run 2",
+    "shortcuts run nf-toggle-now-playing-window, run 3"
+  ],
+  "observed": "before: closed; run 1 finishes; run 1 opens it; run 1 opens it, and it stays so; run 2 finishes; run 2 closes it; run 2 closes it, and it stays so; run 3 finishes; run 3 opens it; run 3 opens it, and it stays so",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}
