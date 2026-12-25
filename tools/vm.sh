@@ -6,6 +6,7 @@ BASE=ghcr.io/cirruslabs/macos-golden-gate-base:latest
 GOLDEN=nitfix-golden
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 RUNS=$ROOT/verification/runs
+EXCHANGE=${NITFIX_VM_EXCHANGE:-$HOME/.cache/nitfix-vm}
 BUNDLE=io.github.itsthangtran.nitfix
 
 die() { echo "vm.sh: $*" >&2; exit 1; }
@@ -22,8 +23,8 @@ halt() {
   tart stop "$1"
 }
 start() {
-  mkdir -p "$RUNS"
-  nohup tart run --no-graphics --no-audio --dir="repo:$ROOT:ro" --dir="runs:$RUNS" "$1" >"$RUNS/$1.log" 2>&1 &
+  mkdir -p "$RUNS" "$EXCHANGE/$1"
+  nohup tart run --no-graphics --no-audio --dir="repo:$ROOT:ro" --dir="runs:$RUNS" --dir="exchange:$EXCHANGE/$1" "$1" >"$RUNS/$1.log" 2>&1 &
   wait_ready "$1"
 }
 
@@ -67,14 +68,29 @@ case "${1:-}" in
   _session)
     lane=nitfix-$2; script=$3; shift 3
     tart exec "$lane" true 2>/dev/null || "$0" up "${lane#nitfix-}"
-    tart exec "$lane" bash -c 'pkill -x nitfix; sudo rm -rf /Applications/Nitfix.app /tmp/nitfix; mkdir -p /tmp/nitfix/out; rm -rf "$HOME/Library/Application Support/Nitfix"; true'
-    tar -C "$ROOT/build" -cf - Nitfix.app | tart exec -i "$lane" sudo tar -C /Applications -xf -
-    tar -C "$ROOT/verification" -cf - scripts | tart exec -i "$lane" tar -C /tmp/nitfix -xf -
-    tart exec "$lane" bash -c 'open /Applications/Nitfix.app; for _ in $(seq 40); do /Applications/Nitfix.app/Contents/MacOS/nitfixctl ping >/dev/null 2>&1 && exit 0; sleep 0.25; done; exit 1'
+    # A fresh name per lease: the guest caches listings of a reused path.
+    lease=lease-$$-$(date +%s)
+    rm -rf "$EXCHANGE/$lane"/lease-*
+    swap=$EXCHANGE/$lane/$lease
+    ditto "$ROOT/build/Nitfix.app" "$swap/Nitfix.app"
+    ditto "$ROOT/verification/scripts" "$swap/scripts"
+    mkdir "$swap/out"
+    tart exec "$lane" bash -ec '
+      swap="/Volumes/My Shared Files/exchange/$1"
+      pkill -x nitfix || true; pkill -x NitfixFinder || true
+      for _ in $(seq 40); do pgrep -x nitfix NitfixFinder >/dev/null || break; sleep 0.1; done
+      sudo rm -rf /Applications/Nitfix.app /tmp/nitfix "$HOME/Library/Application Support/Nitfix"
+      mkdir -p /tmp/nitfix/out
+      ditto "$swap/Nitfix.app" /Applications/Nitfix.app
+      ditto "$swap/scripts" /tmp/nitfix/scripts
+      for _ in $(seq 5); do open /Applications/Nitfix.app 2>/dev/null && break; sleep 1; done
+      for _ in $(seq 40); do /Applications/Nitfix.app/Contents/MacOS/nitfixctl ping >/dev/null 2>&1 && exit 0; sleep 0.25; done
+      echo "nitfix did not answer" >&2; exit 1' _ "$lease"
     code=0
     tart exec "$lane" env PATH="/Applications/Nitfix.app/Contents/MacOS:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" OUT=/tmp/nitfix/out bash "/tmp/nitfix/${script#verification/}" "$@" || code=$?
     mkdir -p "$RUNS"
-    tart exec "$lane" tar -C /tmp/nitfix/out -cf - . | tar -C "$RUNS" -xf -
+    tart exec "$lane" ditto /tmp/nitfix/out "/Volumes/My Shared Files/exchange/$lease/out"
+    ditto "$swap/out" "$RUNS"
     exit "$code"
     ;;
   exec) lane=nitfix-${2:?lane}; shift 2; exec tart exec "$lane" "$@" ;;
