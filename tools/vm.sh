@@ -24,7 +24,7 @@ halt() {
 }
 start() {
   mkdir -p "$RUNS" "$EXCHANGE/$1"
-  nohup tart run --no-graphics --no-audio --dir="repo:$ROOT:ro" --dir="runs:$RUNS" --dir="exchange:$EXCHANGE/$1" "$1" >"$RUNS/$1.log" 2>&1 &
+  nohup tart run --no-graphics --no-audio --no-clipboard --dir="repo:$ROOT:ro" --dir="runs:$RUNS" --dir="exchange:$EXCHANGE/$1" "$1" >"$RUNS/$1.log" 2>&1 &
   wait_ready "$1"
 }
 

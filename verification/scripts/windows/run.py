@@ -102,7 +102,7 @@ def one_space():
 
 
 def right_click_space(index):
-    desk("move", 512, 40); time.sleep(0.9)
+    desk("move", 512, 12); time.sleep(1.2)
     shown = [one for one in read("mission")["spaces"] if one["id"] == "mc.spaces.list"]
     print("  spaces:", shown, flush=True); shot("spaces")
     # macOS reports the center of a thumbnail as its origin.
@@ -255,8 +255,10 @@ def hide_all(slug):
     hotkey(slug)
     until("no app window on screen", lambda: not visible() & {TEXT, CALC, FINDER}); shot(slug)
     stays("they stay hidden", lambda: not visible() & {TEXT, CALC, FINDER})
-    hotkey_off(slug); activate(TEXT); chord(); stays("once off, nothing hides", lambda: TEXT in visible())
-    return "TextEdit, Calculator and Finder windows all left the screen; once off the keys did nothing"
+    activate(TEXT); step("activate TextEdit again"); expect("only TextEdit comes back", visible() & {TEXT, CALC, FINDER} == {TEXT})
+    until("Nitfix leaves the Dock", lambda: "Nitfix" not in [one["title"] for one in read("dock")])
+    hotkey_off(slug); chord(); stays("once off, nothing hides", lambda: TEXT in visible())
+    return "TextEdit, Calculator and Finder windows all left the screen while Nitfix stood in with a Dock icon; activating TextEdit brought back only TextEdit and removed the icon; once off the keys did nothing"
 
 
 def isolate(slug):

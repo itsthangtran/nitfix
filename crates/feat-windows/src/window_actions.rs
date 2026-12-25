@@ -8,7 +8,7 @@ use nitfix_platform::{
     defaults::Domain,
     log, mission_control,
     spaces::{self, Direction, Display},
-    synth, windows,
+    stand_in, synth, windows,
 };
 use serde_json::Value;
 use std::time::{Duration, Instant};
@@ -55,7 +55,7 @@ fn hide(app: &App) {
     }
 }
 
-/// macOS keeps the active app visible when no other app can take over, so this app takes over first.
+/// macOS brings the last visible app back when no other app can take over, so this app does.
 fn hide_all() -> Result<()> {
     const ROUNDS: usize = 5;
     for _ in 0..ROUNDS {
@@ -63,7 +63,7 @@ fn hide_all() -> Result<()> {
         if shown.is_empty() {
             return Ok(());
         }
-        desktop::take_over();
+        stand_in::begin()?;
         shown.iter().for_each(hide);
         std::thread::sleep(Duration::from_millis(200));
     }

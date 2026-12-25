@@ -152,7 +152,8 @@ fn location(what: &Descriptor) -> Answer<Option<PathBuf>> {
     if let Some(path) = path_of(&found) {
         return Ok(Some(path));
     }
-    let url = get(&*property(b"pURL", what)?, None)?;
+    let item = if found.descriptorType() == code(b"obj ") { &*found } else { what };
+    let url = get(&*property(b"pURL", item)?, None)?;
     Ok(url.stringValue().and_then(|url| NSURL::URLWithString(&url)).and_then(|url| url.to_file_path()))
 }
 

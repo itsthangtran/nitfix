@@ -5,7 +5,8 @@ use crate::{Rect, main_thread, main_thread::AssertSend, private};
 use nitfix_core::Permission;
 use objc2_application_services::{AXError, AXObserver, AXUIElement, AXValue, AXValueType};
 use objc2_core_foundation::{
-    CFArray, CFBoolean, CFNumber, CFRetained, CFRunLoop, CFString, CFType, CGPoint, CGSize, kCFRunLoopCommonModes,
+    CFArray, CFBoolean, CFNumber, CFRange, CFRetained, CFRunLoop, CFString, CFType, CGPoint, CGRect, CGSize,
+    kCFRunLoopCommonModes,
 };
 use std::{ffi::c_void, fmt, mem::MaybeUninit, ptr, ptr::NonNull, sync::OnceLock, time::Duration};
 
@@ -65,6 +66,17 @@ fn status(error: AXError) -> Result<()> {
         AXError::InvalidUIElement => Error::Gone,
         other => Error::Failed(other.0),
     })
+}
+
+/// `T` must be the C type `kind` names.
+fn copy<T: Copy>(value: &CFType, kind: AXValueType) -> Result<T> {
+    let value = value.downcast_ref::<AXValue>().ok_or(Error::WrongType)?;
+    let mut out = MaybeUninit::<T>::uninit();
+    if unsafe { value.value(kind, NonNull::from(&mut out).cast()) } {
+        Ok(unsafe { out.assume_init() })
+    } else {
+        Err(Error::WrongType)
+    }
 }
 
 #[derive(Clone, PartialEq)]
@@ -167,6 +179,37 @@ impl Element {
         array.iter().map(|item| item.downcast::<AXUIElement>().map(Self::wrap).map_err(|_| Error::WrongType)).collect()
     }
 
+    pub fn range(&self, name: &str) -> Result<CFRange> {
+        let value = self.get(name)?;
+        copy(&value, AXValueType::CFRange)
+    }
+
+    /// The text nearest to a global point, in an element with text.
+    pub fn range_at(&self, (x, y): (f64, f64)) -> Result<CFRange> {
+        let mut point = CGPoint { x, y };
+        let point = unsafe { AXValue::new(AXValueType::CGPoint, NonNull::from(&mut point).cast()) };
+        let point = point.ok_or(Error::WrongType)?;
+        let range = self.ask("AXRangeForPosition", &point)?;
+        copy(&range, AXValueType::CFRange)
+    }
+
+    /// Where a part of the text is on the screen.
+    pub fn bounds(&self, mut range: CFRange) -> Result<Rect> {
+        let range = unsafe { AXValue::new(AXValueType::CFRange, NonNull::from(&mut range).cast()) };
+        let range = range.ok_or(Error::WrongType)?;
+        let frame = self.ask("AXBoundsForRange", &range)?;
+        let frame: CGRect = copy(&frame, AXValueType::CGRect)?;
+        Ok(Rect { x: frame.origin.x, y: frame.origin.y, width: frame.size.width, height: frame.size.height })
+    }
+
+    fn ask(&self, name: &str, about: &CFType) -> Result<CFRetained<CFType>> {
+        let mut value: *const CFType = ptr::null();
+        let name = CFString::from_str(name);
+        status(unsafe { self.0.copy_parameterized_attribute_value(&name, about, NonNull::from(&mut value)) })?;
+        let value = NonNull::new(value.cast_mut()).ok_or(Error::NoValue)?;
+        Ok(unsafe { CFRetained::from_raw(value) })
+    }
+
     pub fn frame(&self) -> Result<Rect> {
         let (x, y) = self.point("AXPosition")?;
         let (width, height) = self.size("AXSize")?;
@@ -229,13 +272,7 @@ impl Element {
     /// `T` must be the C type `kind` names.
     fn unpack<T: Copy>(&self, name: &str, kind: AXValueType) -> Result<T> {
         let value = self.get(name)?;
-        let value = value.downcast_ref::<AXValue>().ok_or(Error::WrongType)?;
-        let mut out = MaybeUninit::<T>::uninit();
-        if unsafe { value.value(kind, NonNull::from(&mut out).cast()) } {
-            Ok(unsafe { out.assume_init() })
-        } else {
-            Err(Error::WrongType)
-        }
+        copy(&value, kind)
     }
 
     fn pack<T>(&self, name: &str, kind: AXValueType, mut value: T) -> Result<()> {
