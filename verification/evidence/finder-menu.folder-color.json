@@ -1,0 +1,19 @@
+{
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.folder-color",
+    "right click one, two in Finder and click Folder Color > Red",
+    "right click one in Finder and click Folder Color > None",
+    "right click one, z.txt: no Folder Color row",
+    "right click one: no Folder Color row",
+    "turned finder-menu.folder-color off first, so Finder's menu is back to normal"
+  ],
+  "observed": "Red gave both folders a custom icon, None removed it from one; no row once a file is part of the selection",
+  "artifacts": [
+    "verification/scripts/finder-menu/change-files.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

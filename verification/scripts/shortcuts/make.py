@@ -3,7 +3,7 @@
 
 Shortcuts files need an Apple signature, so this writes the library's database directly.
 usage: make.py <spec.json>   spec: {"name": [{"action": "GetKeepAwake", "args": {...}}, ...]}
-"input" as an argument value stands for the shortcut's input.
+"input" as an argument value stands for the shortcut's input and "previous" for the result of the action before. Prints the identifier of each shortcut as JSON.
 """
 import json, os, plistlib, sqlite3, sys, time, uuid
 
@@ -12,15 +12,19 @@ DB = os.path.expanduser("~/Library/Shortcuts/Shortcuts.sqlite")
 INPUT = {"Value": {"Type": "ExtensionInput"}, "WFSerializationType": "WFTextTokenAttachment"}
 
 
-def step(entry):
+def step(entry, previous=None):
     name = entry["action"]
-    args = {key: INPUT if value == "input" else value for key, value in entry.get("args", {}).items()}
+    before = {"Value": {"OutputName": "Result", "OutputUUID": previous, "Type": "ActionOutput"},
+              "WFSerializationType": "WFTextTokenAttachment"}
+    special = {"input": INPUT, "previous": before}
+    args = {key: special.get(value, value) if isinstance(value, str) else value for key, value in entry.get("args", {}).items()}
+    args["UUID"] = str(uuid.uuid4()).upper()
     if name.startswith("is.workflow"):
         return {"WFWorkflowActionIdentifier": name, "WFWorkflowActionParameters": args}
+    bundle, app = entry.get("bundle", APP), entry.get("app", "Nitfix")
     args["AppIntentDescriptor"] = {
-        "AppIntentIdentifier": name, "BundleIdentifier": APP, "Name": "Nitfix", "TeamIdentifier": "0000000000"}
-    args["UUID"] = str(uuid.uuid4()).upper()
-    return {"WFWorkflowActionIdentifier": f"{APP}.{name}", "WFWorkflowActionParameters": args}
+        "AppIntentIdentifier": name, "BundleIdentifier": bundle, "Name": app, "TeamIdentifier": "0000000000"}
+    return {"WFWorkflowActionIdentifier": f"{bundle}.{name}", "WFWorkflowActionParameters": args}
 
 
 def finish(steps):
@@ -50,12 +54,16 @@ def main():
         db.execute(f"INSERT INTO {table} ({names}) VALUES ({', '.join('?' * len(values))})", list(values.values()))
 
     now = time.time() - 978307200
+    made = {}
     with db:
         db.execute("DELETE FROM ZSHORTCUT WHERE ZNAME LIKE 'nf-%'")
         for name, entries in json.load(open(sys.argv[1])).items():
-            steps = [step(entry) for entry in entries]
+            steps = []
+            for entry in entries:
+                steps.append(step(entry, steps[-1]["WFWorkflowActionParameters"]["UUID"] if steps else None))
             if entries[-1].get("returns", True):
                 steps = finish(steps)
+            made[name] = str(uuid.uuid4()).upper()
             shortcut, actions, icon = key("Shortcut"), key("ShortcutActions"), key("ShortcutIcon")
             insert("ZSHORTCUTICON", {"Z_PK": icon, "Z_ENT": entity["ShortcutIcon"], "Z_OPT": 1, "ZWORKFLOW": shortcut,
                                      "ZBACKGROUNDCOLORVALUE": 463140863, "ZGLYPHNUMBER": 61440})
@@ -63,7 +71,7 @@ def main():
                                         "ZSHORTCUT": shortcut, "ZDATA": plistlib.dumps(steps, fmt=plistlib.FMT_BINARY)})
             values = {
                 "Z_PK": shortcut, "Z_ENT": entity["Shortcut"], "Z_OPT": 1, "ZNAME": name, "ZACTIONS": actions,
-                "ZICON": icon, "ZACTIONCOUNT": len(steps), "ZWORKFLOWID": str(uuid.uuid4()).upper(),
+                "ZICON": icon, "ZACTIONCOUNT": len(steps), "ZWORKFLOWID": made[name],
                 "ZCREATIONDATE": now, "ZMODIFICATIONDATE": now, "ZHASOUTPUTACTION": 1,
                 "ZHASSHORTCUTINPUTVARIABLES": int(any("input" in e.get("args", {}).values() for e in entries)),
                 "ZTOMBSTONED": 0, "ZHIDDENFROMLIBRARYANDSYNC": 0, "ZHIDDENFROMWIDGET": 0,
@@ -78,7 +86,7 @@ def main():
                 "ZIMPORTQUESTIONSDATA": plistlib.dumps([], fmt=plistlib.FMT_BINARY),
             }
             insert("ZSHORTCUT", {name: value for name, value in values.items() if name in columns})
-    print("made", len(json.load(open(sys.argv[1]))), "shortcuts")
+    print(json.dumps(made))
 
 
 main()

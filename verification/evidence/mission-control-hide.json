@@ -1,0 +1,17 @@
+{
+  "commit": "80757f156aa21c40489dadec20e6044a3c97e657",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "open Mission Control and hover doc1",
+    "press the shortcut",
+    "turn mission-control-hide off"
+  ],
+  "observed": "Command+H hid TextEdit while Mission Control stayed open; nothing happened before and once off",
+  "artifacts": [
+    "verification/scripts/windows/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

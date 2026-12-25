@@ -81,6 +81,7 @@ impl Shell {
         }
         drop(answered);
         let deadline = Instant::now() + MENU_BUDGET;
+        main_thread::finish_deactivating(Duration::from_millis(100));
         while answers.recv_timeout(deadline.saturating_duration_since(Instant::now())).is_ok() {}
         drop(answers);
         self.update_menu(&features);
@@ -293,7 +294,7 @@ fn run() -> anyhow::Result<()> {
         .accessory()
         .standard_menus()
         .windowless()
-        .release_gpu_when_closed()
+        // `release_gpu_when_closed` corrupts the hidden view of this Rune version at the next update.
         .chrome(Chrome { full_size_content: true, traffic_lights: Some(TRAFFIC_LIGHTS), drag_regions: true })
         .on_close(|state, _| state.leave())
         .on_quit(|state, _| state.leave())
@@ -361,11 +362,7 @@ fn run() -> anyhow::Result<()> {
     shell.features_changed(engine.snapshot());
     shell.background(|shell| shell.login_changed(login_item::status()));
     match first_launch() {
-        // A window opened before the app has launched ends the app when it closes.
-        Ok(true) => {
-            let app = shell.app.clone();
-            main_thread::run(move || app.open());
-        }
+        Ok(true) => shell.app.open(),
         Ok(false) => {}
         Err(error) => eprintln!("nitfix: could not record the first launch: {error:#}"),
     }

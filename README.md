@@ -12,7 +12,7 @@ This is an early release. Settings marks a feature **Experimental** until someon
 
 ## Install
 
-1. Download `Nitfix-0.1.0.zip` from the [latest release](https://github.com/itsthangtran/nitfix/releases/latest) and open it.
+1. Download the Nitfix zip from the [latest release](https://github.com/itsthangtran/nitfix/releases/latest) and open it.
 2. Move Nitfix to the Applications folder.
 3. Open Nitfix. macOS blocks it, because this release is not notarized by Apple.
 4. Open System Settings > Privacy & Security, scroll to the message about Nitfix and click **Open Anyway**.
@@ -29,6 +29,8 @@ Nitfix asks for a permission only when you turn on a feature that needs it. The 
 | Screen Recording | Text, code and color capture |
 | Full Disk Access | Settings of some Apple apps |
 | Automation | Finder and other apps you control with Nitfix |
+
+macOS may also say that Nitfix wants to "bypass the system private window picker". It asks this about apps that capture a part of the screen you choose, and it asks again from time to time.
 
 ## Build
 

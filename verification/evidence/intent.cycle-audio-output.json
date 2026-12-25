@@ -1,0 +1,14 @@
+{
+  "commit": "e799117",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "add a second output device",
+    "shortcuts run nf-cycle-audio-output",
+    "shortcuts run nf-cycle-audio-output"
+  ],
+  "observed": "returns another device: Apple Virtual Sound Device to Second Output; macOS uses it; the next run goes back: Apple Virtual Sound Device; macOS uses that",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}

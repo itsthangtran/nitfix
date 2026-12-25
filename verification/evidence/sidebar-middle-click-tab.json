@@ -1,12 +1,12 @@
 {
-  "commit": "a34ee7a",
+  "commit": "3dd2f6b",
   "macos": "27.3",
   "env": "vm",
   "steps": [
     "new tab with the folder",
     "off: no tab"
   ],
-  "observed": "new tab with the folder [2 /Applications/]; off: no tab [1]. The screenshot shows a second tab named Applications",
+  "observed": "new tab with the folder [2 /Applications/]; off: no tab [1]",
   "artifacts": [
     "verification/scripts/finder/transfer.sh"
   ]

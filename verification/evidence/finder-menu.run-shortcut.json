@@ -1,0 +1,18 @@
+{
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.run-shortcut",
+    "right click a.txt, b.txt in Finder and click Run Shortcut > Nitfix Check",
+    "Nitfix Check copies the files it gets; both are on the clipboard",
+    "right click a.txt, b.txt: no Run Shortcut row",
+    "turned finder-menu.run-shortcut off first, so Finder's menu is back to normal"
+  ],
+  "observed": "the submenu listed the shortcut of the Shortcuts app; it got both files and copied them",
+  "artifacts": [
+    "verification/scripts/finder-menu/open-elsewhere.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

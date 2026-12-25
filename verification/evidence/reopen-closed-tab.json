@@ -1,0 +1,16 @@
+{
+  "commit": "3dd2f6b",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "three tabs",
+    "two closed",
+    "first back",
+    "second back",
+    "off: nothing reopens"
+  ],
+  "observed": "three tabs [3]; two closed [1]; first back [2 ~/nitfix-finder/sub/]; second back [3 ~/nitfix-finder/sub/deep/]; off: nothing reopens [2]. The screenshot shows the tabs nitfix-finder, sub and deep",
+  "artifacts": [
+    "verification/scripts/finder/actions.sh"
+  ]
+}

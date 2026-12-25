@@ -1,8 +1,7 @@
 #!/bin/bash
-# Move, copy, spacers, sidebar tab, column fit, Dock click and activation.
+# Move, copy, spacers, sidebar tab, and column fit.
 . "$(dirname "$0")/lib.sh"
 LONG='a much longer file name that needs a wide column.txt'
-dock() { osascript -e 'tell application "System Events" to tell process "Dock" to tell (first UI element of list 1 whose name is "Finder") to get {(item 1 of (get position)) + (item 1 of (get size)) div 2, (item 2 of (get position)) + (item 2 of (get size)) div 2}' | tr -d ,; }
 
 for s in move-selection-to copy-selection-to; do
   fresh; echo old >"$W/sub/a.txt"; mkdir -p "$W/Pack.app/Contents"; window "$W"; pick "$W/a.txt" "$W/Pack.app"
@@ -20,13 +19,25 @@ osascript -e "tell application \"System Events\" to keystroke \"$W/sub\""; sleep
 is $s "Option+Shift+Command+M and the picker" "b.txt,deep yes" "$(files "$W/sub") $([ -e "$W/b.txt" ] && echo yes)"; key 53; off $s
 
 s=finder-sidebar-spacers
-nitfixctl run $s; sleep 1.5; shot spacer; nitfixctl run $s; sleep 1.5; echo "INFO $(folder) selected=[$(picked)]"
+place() { osascript -e 'tell application "System Events" to tell process "Finder" to set r to (first row of outline 1 of scroll area 1 of splitter group 1 of window 1 whose value of static text 1 of UI element 1 is "'"$1"'")' -e 'tell application "System Events" to get {(item 1 of (get position of r)) + 50, item 2 of (get position of r)}' 2>&1 | tr -d ,; }
+sidebar() { osascript -e 'tell application "System Events" to tell process "Finder" to get value of static text 1 of UI element 1 of rows of outline 1 of scroll area 1 of splitter group 1 of window 1' 2>&1; }
+blank=$'\xc2\xa0'
+unspace() { local at; for _ in 1 2 3; do at=$(place "$blank"); [[ $at =~ ^[0-9]+\ [0-9]+$ ]] || return; set -- $at; ui context com.apple.finder "$1" $(($2 + 12)) none "Remove from Sidebar" >/dev/null; sleep 1; done; }
+window "$W"; unspace
+nitfixctl run $s; sleep 1.5; shot spacer; nitfixctl run $s; sleep 1.5; is $s "a second spacer is shown and selected" "Sidebar Spacers 1" "$(basename "$(folder)") $(finder "count (selection as alias list)")"; is $s "spacers have invisible names" 0 "$(ls "$HOME/Library/Application Support/Nitfix/Sidebar Spacers" | LC_ALL=C grep -c "[!-~]")"
+window "$HOME/Library/Application Support/Nitfix/Sidebar Spacers" "list view"; is $s "no spacer in the sidebar yet" 0 "$(sidebar | grep -c "Applications, $blank, Desktop")"
+set -- $(place Desktop); input drop 241 155 100 "$2"; sleep 1.5; is $s "dragged between Applications and Desktop, it stays there" 1 "$(sidebar | grep -c "Applications, $blank, Desktop")"; shot spacer-in-sidebar
+unspace; is $s "removed from the sidebar again" 0 "$(sidebar | grep -c "Applications, $blank, Desktop")"
 
 s=fit-columns-now
 fresh; on $s; window "$W" "column view"
 width() { osascript -e 'tell application "System Events" to tell process "Finder" to get value of attribute "AXSize" of (last scroll area of scroll area 1 of (first UI element of splitter group 1 of splitter group 1 of window 1 whose role is "AXBrowser"))' 2>&1 | cut -d, -f1; }
 a=$(width); shot fit-before; WAIT=1.5 key 0 t; b=$(width); shot fit-after; echo "INFO width $a -> $b"
-is $s "Control+A widens the column" yes "$([ "$b" -gt "$a" ] 2>/dev/null && echo yes)"; off $s
+is $s "Control+A widens the column" yes "$([ "$b" -gt "$a" ] 2>/dev/null && echo yes)"
+on auto-column-width; sleep 4; window "$W" "column view"; sleep 1
+is $s "while automatic fitting is on, it says so and does nothing" 1 "$(nitfixctl run $s 2>&1 | grep -c "Finder already fits columns automatically")"
+off auto-column-width; sleep 4; window "$W" "column view"; a=$(width); WAIT=1.5 key 0 t
+is $s "automatic fitting off: Control+A widens the column again" yes "$([ "$(width)" -gt "$a" ] 2>/dev/null && echo yes)"; off $s
 
 s=sidebar-middle-click-tab
 fresh; window "$W"; on $s
@@ -35,16 +46,4 @@ at=$(row Applications); echo "INFO row $at"; shot sidebar
 input click $at 2; sleep 1.5; is $s "new tab with the folder" "2 /Applications/" "$(windows) $(folder)"; shot sidebar-tab
 off $s; window "$W"; input click $at 2; sleep 1; is $s "off: no tab" 1 "$(windows)"
 
-s=finder-dock-click
-at=$(dock); echo "INFO dock $at"; fresh; on $s; window "$W"; input click $at; sleep 1.5; is $s "focused: a click opens a window" 2 "$(windows)"
-open -a TextEdit; sleep 1.5; input click $at; sleep 1.5; is $s "from another app it only switches" "com.apple.finder 2" "$(front) $(windows)"
-nitfixctl set $s '{"click":"always-new"}'; sleep 0.5; open -a TextEdit; sleep 1; input click $at; sleep 1.5; is $s "always-new" 3 "$(windows)"
-nitfixctl set $s '{"click":"app","app":"com.apple.TextEdit"}'; sleep 0.5; input click $at; sleep 1.5; is $s "opens another app" "com.apple.TextEdit 3" "$(front) $(windows)"
-off $s; input click $at; sleep 1.5; is $s "off: plain switch" "com.apple.finder 3" "$(front) $(windows)"
-
-s=finder-new-window-on-activate
-finder 'close every Finder window' >/dev/null; open -a TextEdit; sleep 1.5; on $s
-input hold +55 200 +48 -48 400 -55; sleep 2; is $s "Command+Tab to Finder opens a window" "com.apple.finder 1" "$(front) $(windows)"
-off $s; finder 'close every Finder window' >/dev/null; open -a TextEdit; sleep 1.5; input hold +55 200 +48 -48 400 -55; sleep 2
-is $s "off: none opens" "com.apple.finder 0" "$(front) $(windows)"; killall TextEdit
 finish

@@ -8,7 +8,11 @@ use serde::Deserialize;
 use serde_json::json;
 use std::{
     fs,
-    sync::atomic::{AtomicBool, AtomicU32, Ordering},
+    sync::{
+        atomic::{AtomicBool, AtomicU32, Ordering},
+        mpsc::{self, RecvTimeoutError},
+    },
+    thread,
     time::Duration,
 };
 
@@ -16,6 +20,7 @@ const TOOL: &str = "/usr/sbin/screencapture";
 /// How long the user may take to drag a region.
 const PATIENCE: Duration = Duration::from_secs(300);
 const TRANSLATE_TIMEOUT: Duration = Duration::from_secs(60);
+const SLOW: Duration = Duration::from_secs(1);
 const PICTURES: [&str; 6] =
     ["public.png", "public.tiff", "public.jpeg", "public.heic", "com.compuserve.gif", "org.webmproject.webp"];
 
@@ -77,7 +82,7 @@ impl Feature for Capture {
         let saved = host.options(self.id());
         let language = options::text(&saved, "target-language", "system").to_owned();
         let ticket = jobs::Ticket::open(&invocation.args);
-        std::thread::Builder::new().name("nitfix-capture".into()).spawn(move || {
+        thread::Builder::new().name("nitfix-capture".into()).spawn(move || {
             let answer = perform(job, turn, &language);
             if let Err(error) = &answer
                 && !error.is::<Cancelled>()
@@ -183,7 +188,18 @@ fn clipboard_picture() -> Result<Vec<u8>> {
 }
 
 fn recognize(picture: &[u8]) -> Result<String> {
-    let text = ocr::text(picture)?;
+    let (finished, slow) = mpsc::channel::<()>();
+    let text = thread::scope(|scope| {
+        // macOS loads its models for a minute the first time.
+        scope.spawn(move || {
+            if slow.recv_timeout(SLOW) == Err(RecvTimeoutError::Timeout) {
+                result_panel::show_message("text.viewfinder", "Reading the text…");
+            }
+        });
+        let text = ocr::text(picture);
+        drop(finished);
+        text
+    })?;
     if text.trim().is_empty() { Err(anyhow!("No text found")) } else { Ok(text) }
 }
 
@@ -207,7 +223,12 @@ fn translate(text: &str, language: &str) -> Result<String> {
     result_panel::show_text("Translation", "Translating…", "", false);
     match request_translation(text, &target) {
         Ok(done) => {
-            result_panel::show_text("Translation", &done.text, &format!("{} to {}", done.source, done.target), true);
+            result_panel::show_text(
+                "Translation",
+                &done.text,
+                &format!("{} to {}", language_name(&done.source), language_name(&done.target)),
+                true,
+            );
             Ok(done.text)
         }
         Err(error) => {
@@ -217,9 +238,22 @@ fn translate(text: &str, language: &str) -> Result<String> {
     }
 }
 
+/// Falls back to the base language, then to the code itself.
+fn language_name(code: &str) -> &str {
+    let base = code.split('-').next().unwrap_or(code);
+    let known = |wanted: &str| LANGUAGES.iter().find(|(id, _)| *id == wanted).map(|(_, name)| *name);
+    known(code).or_else(|| known(base)).or_else(|| (base == "en").then_some("English")).unwrap_or(code)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn languages_are_shown_by_name() {
+        let names = ["vi", "en", "en-GB", "de-AT", "tlh"].map(language_name);
+        assert_eq!(names, ["Vietnamese", "English", "English (UK)", "German", "tlh"]);
+    }
 
     #[test]
     fn only_one_region_is_selected_at_a_time() {

@@ -1,0 +1,12 @@
+{
+  "commit": "f1e6a84",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "choose German, turn it on and open Maps"
+  ],
+  "observed": "before: the menus are English; the menus are German; turned off again: the menus are English",
+  "artifacts": [
+    "verification/scripts/toggles/run.py"
+  ]
+}

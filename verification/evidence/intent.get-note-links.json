@@ -1,0 +1,12 @@
+{
+  "commit": "e799117",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-get-note-links"
+  ],
+  "observed": "returns one link: applenotes:note/A9FCD6FF-82F3-4AFF-B7DA-69A9018A35E7",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}

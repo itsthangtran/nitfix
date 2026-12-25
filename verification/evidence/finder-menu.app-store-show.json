@@ -1,0 +1,18 @@
+{
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.app-store-show",
+    "right click WhatsApp.app in Finder and click App: Show on App Store",
+    "close the App Store's welcome window",
+    "right click WhatsApp.app: no App: Show on App Store row",
+    "turned finder-menu.app-store-show off first, so Finder's menu is back to normal"
+  ],
+  "observed": "the App Store app came forward on the page with 'WhatsApp'",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

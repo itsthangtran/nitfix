@@ -9,6 +9,9 @@ use std::{ffi::CStr, mem, ptr::NonNull};
 
 const SKYLIGHT: &CStr = c"/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight";
 
+/// `ProcessSerialNumber`
+type Serial = [u32; 2];
+
 /// # Safety
 /// `T` must be the function pointer type of the symbol.
 pub(crate) unsafe fn function<T: Copy>(library: Option<&CStr>, name: &CStr) -> Result<T> {
@@ -79,16 +82,18 @@ pub fn active_display() -> Result<Display> {
     Ok(displays.swap_remove(index))
 }
 
-/// False for closed windows and other leftovers that apps keep off screen. Minimized windows and
-/// windows of hidden apps still belong to a Space.
-pub fn holds_window(window: u32) -> Result<bool> {
+/// The Spaces a window belongs to. Minimized windows and windows of hidden apps keep theirs, and so
+/// do closed windows that their app holds on to. Released windows and helpers have none.
+pub fn of_window(window: u32) -> Result<Vec<u64>> {
     const ALL_SPACES: i32 = 7;
     let copy: unsafe extern "C" fn(i32, i32, *const CFArray) -> *mut CFArray =
         unsafe { function(Some(SKYLIGHT), c"SLSCopySpacesForWindows")? };
     let windows = CFArray::from_retained_objects(&[CFNumber::new_i64(i64::from(window))]);
     let spaces = unsafe { copy(connection()?, ALL_SPACES, windows.as_opaque()) };
-    let Some(spaces) = NonNull::new(spaces) else { return Ok(false) };
-    Ok(!unsafe { CFRetained::from_raw(spaces) }.is_empty())
+    let Some(spaces) = NonNull::new(spaces) else { return Ok(Vec::new()) };
+    let spaces: CFRetained<CFArray> = unsafe { CFRetained::from_raw(spaces) };
+    let spaces = cf::to_json(&spaces)?;
+    Ok(spaces.as_array().into_iter().flatten().filter_map(|space| space.as_u64()).collect())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -183,20 +188,41 @@ fn append_hid_record(bytes: &mut Vec<u8>, timestamp: u64, phase: Phase, progress
     bytes.extend(record);
 }
 
+/// The process in front, straight from the window server.
+pub(crate) fn front_pid() -> Result<i32> {
+    let front: unsafe extern "C" fn(*mut Serial) -> i32 = unsafe { function(None, c"GetFrontProcess")? };
+    let pid_of: unsafe extern "C" fn(*const Serial, *mut i32) -> i32 = unsafe { function(None, c"GetProcessPID")? };
+    let (mut serial, mut pid): (Serial, i32) = ([0; 2], 0);
+    if unsafe { front(&mut serial) } != 0 || unsafe { pid_of(&serial, &mut pid) } != 0 {
+        bail!("No app is in front");
+    }
+    Ok(pid)
+}
+
+/// Whether the app is hidden, straight from the system.
+pub(crate) fn is_hidden(pid: i32) -> Result<bool> {
+    let visible: unsafe extern "C" fn(*const Serial) -> u8 = unsafe { function(None, c"IsProcessVisible")? };
+    Ok(unsafe { visible(&serial_of(pid)?) } == 0)
+}
+
+fn serial_of(pid: i32) -> Result<Serial> {
+    let find: unsafe extern "C" fn(i32, *mut Serial) -> i32 = unsafe { function(None, c"GetProcessForPID")? };
+    let mut serial = [0; 2];
+    if unsafe { find(pid, &mut serial) } != 0 {
+        bail!("The app is no longer running");
+    }
+    Ok(serial)
+}
+
 /// Makes one window the key window without raising the other windows of its app. Raise it with
 /// `AXRaise` first.
 pub fn focus_window(pid: i32, window: u32) -> Result<()> {
     const USER_GENERATED: u32 = 0x200;
-    type Serial = [u32; 2];
-    let serial_for: unsafe extern "C" fn(i32, *mut Serial) -> i32 = unsafe { function(None, c"GetProcessForPID")? };
     let set_front: unsafe extern "C" fn(*const Serial, u32, u32) -> i32 =
         unsafe { function(Some(SKYLIGHT), c"_SLPSSetFrontProcessWithOptions")? };
     let post: unsafe extern "C" fn(*const Serial, *const u8) -> i32 =
         unsafe { function(Some(SKYLIGHT), c"SLPSPostEventRecordTo")? };
-    let mut serial: Serial = [0; 2];
-    if unsafe { serial_for(pid, &mut serial) } != 0 {
-        bail!("The app is no longer running");
-    }
+    let serial = serial_of(pid)?;
     if unsafe { set_front(&serial, window, USER_GENERATED) } != 0 {
         bail!("The window could not be focused");
     }

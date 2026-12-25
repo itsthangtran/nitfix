@@ -1,0 +1,16 @@
+{
+  "commit": "34c2c5d",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "a second spacer is shown and selected",
+    "spacers have invisible names",
+    "no spacer in the sidebar yet",
+    "dragged between Applications and Desktop, it stays there",
+    "removed from the sidebar again"
+  ],
+  "observed": "a second spacer is shown and selected [Sidebar Spacers 1]; spacers have invisible names [0]; no spacer in the sidebar yet [0]; dragged between Applications and Desktop, it stays there [1]; removed from the sidebar again [0]. The screenshot shows the nameless folder between Applications and Desktop",
+  "artifacts": [
+    "verification/scripts/finder/transfer.sh"
+  ]
+}

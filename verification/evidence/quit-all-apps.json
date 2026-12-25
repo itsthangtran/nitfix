@@ -1,0 +1,18 @@
+{
+  "commit": "58749644e6b3ce15065af053c3a5dc87336ad265",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "set the hotkey cmd+ctrl+alt+k for quit-all-apps",
+    "press it",
+    "press it with unsaved text",
+    "remove the hotkey and turn the action off"
+  ],
+  "observed": "TextEdit quit, Finder's window closed and the excluded Calculator stayed; an unsaved document kept TextEdit open",
+  "artifacts": [
+    "verification/scripts/apps/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

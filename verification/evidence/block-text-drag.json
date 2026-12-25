@@ -1,0 +1,14 @@
+{
+  "commit": "34c2c5d",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "turn block-text-drag on, start TextEdit again and drag a selected word",
+    "hold a Command-click on the selected word for 0.6 seconds",
+    "press with Control on the selected word, drag to Cut in the menu and let go"
+  ],
+  "observed": "before: dragging a selected word moves it; the text after the same drag: alphabet soup is served here; the pointer stays where the drag ended; TextEdit gets one early release, with Command: [(True, True)]; the menu item is used: the word is cut; dragging over text still selects it; turned off again: the word moves",
+  "artifacts": [
+    "verification/scripts/toggles/run.py"
+  ]
+}

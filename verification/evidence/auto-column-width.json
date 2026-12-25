@@ -1,0 +1,22 @@
+{
+  "commit": "97dfc91",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Nitfix runs without Accessibility",
+    "the test name needs more than the standard width",
+    "new window 1 fits the longest name",
+    "new window 2 fits the longest name",
+    "new window 3 fits the longest name",
+    "new window 4 fits the longest name",
+    "new window 5 fits the longest name",
+    "still fits after opening a folder",
+    "off: standard width",
+    "off: earlier preference back"
+  ],
+  "observed": "Nitfix runs without Accessibility [no]; the test name needs more than the standard width [yes]; new window 1 fits the longest name [415]; new window 2 fits the longest name [415]; new window 3 fits the longest name [415]; new window 4 fits the longest name [415]; new window 5 fits the longest name [415]; still fits after opening a folder [415]; off: standard width [245]; off: earlier preference back [unset]",
+  "artifacts": [
+    "verification/scripts/finder/columns.sh",
+    "verification/scripts/lib/without-accessibility.sh"
+  ]
+}

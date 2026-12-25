@@ -13,12 +13,13 @@ use std::{collections::HashMap, fmt::Write, time::Duration};
 const SCRIPT_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// Both scripts return `id, unit separator, title, record separator` for each item.
+/// Inside a block for Mail, a variable named `key` cannot be set, so names stay unusual.
 const MAIL_SELECTION: &str = r#"tell application id "com.apple.mail"
     set found to ""
     repeat with one in (get selection)
-        set key to message id of one
-        if key is missing value then set key to ""
-        set found to found & key & (character id 31) & (subject of one) & (character id 30)
+        set theID to message id of one
+        if theID is missing value then set theID to ""
+        set found to found & theID & (character id 31) & (subject of one) & (character id 30)
     end repeat
 end tell
 return found"#;

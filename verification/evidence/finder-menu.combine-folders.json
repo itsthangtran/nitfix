@@ -1,0 +1,20 @@
+{
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.combine-folders",
+    "right click beta, gamma, Alpha in Finder and click Combine Contents of Folders",
+    "right click beta, gamma, Alpha in Finder and click Combine Contents of Folders",
+    "click Combine in the question",
+    "right click Alpha: no Combine Contents of Folders row",
+    "right click Alpha, b: no Combine Contents of Folders row",
+    "turned finder-menu.combine-folders off first, so Finder's menu is back to normal"
+  ],
+  "observed": "after the question everything moved into Alpha, the clash became x 2.txt, and the emptied folders were deleted; no row for one folder",
+  "artifacts": [
+    "verification/scripts/finder-menu/change-files.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

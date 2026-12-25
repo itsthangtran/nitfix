@@ -83,24 +83,6 @@ pub fn close_window(window: &Element) -> Result<()> {
     Ok(())
 }
 
-/// Makes this app the active one, without a window, and waits for it.
-pub fn take_over() {
-    if let Err(error) = apps::activate(own_pid()) {
-        log::info(format_args!("this app did not come forward: {error:#}"));
-    }
-    for _ in 0..10 {
-        if apps::frontmost().is_some_and(|app| app.pid == own_pid()) {
-            return;
-        }
-        std::thread::sleep(Duration::from_millis(30));
-    }
-    // macOS may ignore an activation that no click asked for.
-    if let Err(error) = Element::app(own_pid()).set_flag("AXFrontmost", true) {
-        log::info(format_args!("this app did not come forward: {error}"));
-    }
-    std::thread::sleep(Duration::from_millis(100));
-}
-
 /// Accessibility hides an app even where `NSRunningApplication` refuses.
 pub fn hide(pid: i32) -> Result<()> {
     if Element::app(pid).set_flag("AXHidden", true).is_err() {
@@ -142,16 +124,34 @@ pub fn quit_and_wait(app: &App, limit: Duration) -> Result<()> {
     Ok(())
 }
 
-/// Real windows on any Space, also minimized and hidden ones. Leaves out the invisible helper
-/// windows that apps keep around.
+/// The Spaces that are on a display now. Empty if macOS does not tell.
+pub fn current_spaces() -> Vec<u64> {
+    spaces::displays().unwrap_or_default().iter().map(|display| display.current).collect()
+}
+
+/// `listed` tells whether accessibility knows the window, which it only does for current Spaces.
+fn is_open(on_screen: bool, spaces: &[u64], current: &[u64], listed: bool) -> bool {
+    !spaces.is_empty() && (on_screen || listed || !spaces.iter().any(|space| current.contains(space)))
+}
+
+/// Real windows on any Space, also minimized and hidden ones. Leaves out invisible helper windows
+/// and closed windows that their app keeps for later.
 pub fn real_windows(pid: i32) -> Vec<u32> {
+    let current = current_spaces();
+    // Without an answer every window counts, because the callers quit apps that have none.
+    let known: Option<Vec<u32>> =
+        Element::app(pid).windows().ok().map(|all| all.iter().filter_map(|window| window.window_id().ok()).collect());
+    let listed = |id: u32| known.as_ref().is_none_or(|known| known.contains(&id));
     windows::all()
         .iter()
         .filter(|window| {
             window.pid == pid && window.layer == 0 && window.bounds.width >= 50.0 && window.bounds.height >= 50.0
         })
+        .filter(|window| {
+            let spaces = spaces::of_window(window.id).unwrap_or_default();
+            is_open(window.on_screen, &spaces, &current, listed(window.id))
+        })
         .map(|window| window.id)
-        .filter(|id| spaces::holds_window(*id).unwrap_or(false))
         .collect()
 }
 
@@ -205,5 +205,19 @@ impl AppAction {
                 focus(app.pid, last.window_id()?)
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_closed_window_that_its_app_keeps_is_not_open() {
+        assert!(is_open(true, &[1], &[1], false));
+        assert!(is_open(false, &[1], &[1], true), "minimized or hidden");
+        assert!(is_open(false, &[7], &[1], false), "on another Space");
+        assert!(!is_open(false, &[1], &[1], false), "closed and kept");
+        assert!(!is_open(false, &[], &[1], true), "a helper window");
     }
 }

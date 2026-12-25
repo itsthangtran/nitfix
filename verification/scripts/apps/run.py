@@ -1,5 +1,4 @@
 """Apps group: guest.sh apps/run.py [slug...]"""
-import plistlib
 from desk import *
 
 NITFIX = "io.github.itsthangtran.nitfix"
@@ -20,6 +19,7 @@ def dialog(part, seconds=10):
 
 
 def press(button):
+    time.sleep(0.8)  # The dialog grows while it opens.
     ui("press", NITFIX, button, "AXButton")
 
 
@@ -78,19 +78,20 @@ def launch(slug):
 
 def auto(slug):
     docs(1); calculator(); activate(TEXT)
-    enable(slug, {"app-1": CALC, "minutes-1": 1, "app-2": TEXT, "action-2": "hide", "minutes-2": 1})
-    time.sleep(2); activate(FINDER); left = time.time(); step("rules for one minute: quit Calculator, hide TextEdit; then leave both")
-    time.sleep(45 - (time.time() - left)); expect("both still there after 45 s", runs(CALC) and not hidden(TEXT))
-    until("Calculator quits", lambda: not runs(CALC), 40); until("TextEdit hides", lambda: hidden(TEXT), 25); took = time.time() - left
-    expect("TextEdit still runs", runs(TEXT))
-    off(slug); ctl("set", slug, "{}")
-    return f"Calculator quit and TextEdit hid within {took:.0f} s of leaving them, not before 45 s"
-
-
-def auto_off(slug):
-    calculator(); activate(FINDER); enable("auto-quit-apps", {"app-1": CALC, "minutes-1": 1}); off("auto-quit-apps")
-    stays("once off, it keeps running", lambda: runs(CALC), 75)
-    return "once off, Calculator kept running for 75 s"
+    enable(slug, {"app-1": CALC, "minutes-1": 1, "app-2": TEXT, "action-2": "hide", "minutes-2": 1, "ignore-media-2": True})
+    film = HOME / "v/film.mov"; film.unlink(missing_ok=True)
+    recorder = subprocess.Popen(["screencapture", "-v", "-V", "85", "-x", str(film)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(2); activate(FINDER); left = time.time(); since = lambda: time.time() - left
+    step("rules for one minute: quit Calculator, and hide TextEdit even while recording; record the screen for 82 s and leave both apps")
+    time.sleep(45); expect("both still there after 45 s", runs(CALC) and not hidden(TEXT))
+    until("TextEdit hides", lambda: hidden(TEXT), 30); hid = since()
+    expect("the recording still runs", recorder.poll() is None)
+    time.sleep(max(0, 82 - since())); expect("Calculator waits for the recording", runs(CALC) and recorder.poll() is None)
+    subprocess.run(["pkill", "-INT", "-x", "screencapture"]); time.sleep(3); recorder.kill(); recorder.wait(); ended = since(); until("Calculator quits", lambda: not runs(CALC), 35); quit_after = since()
+    expect("TextEdit still runs", runs(TEXT)); film.unlink(missing_ok=True)
+    calculator(); activate(FINDER); off(slug); step("open Calculator again, leave it and turn the feature off")
+    stays("once off, it keeps running", lambda: runs(CALC), 70)
+    return f"TextEdit hid {hid:.0f} s after leaving it. Calculator waited for the screen recording, which ended after {ended:.0f} s, and quit after {quit_after:.0f} s. Once off it kept running for 70 s. The pauses for the camera and the microphone need hardware and are on docs/hardware-session.md"
 
 
 def export(slug):
@@ -135,12 +136,6 @@ def image(name, make):
     return dmg
 
 
-def sample(folder, version):
-    contents = folder / "Sample.app/Contents"; (contents / "MacOS").mkdir(parents=True)
-    write(contents / "Info.plist", plistlib.dumps({"CFBundleIdentifier": "test.sample", "CFBundleExecutable": "Sample", "CFBundleName": "Sample", "CFBundlePackageType": "APPL", "CFBundleShortVersionString": version}))
-    shutil.copy(DESK, contents / "MacOS/Sample")
-
-
 def unmount(name):
     sh("hdiutil", "detach", "-force", f"/Volumes/{name}", check=False)
 
@@ -161,7 +156,17 @@ def dmg(slug):
     off(slug); three = image("Sample", lambda folder: sample(folder, "3")); sh("open", three)
     until("mounted", pathlib.Path("/Volumes/Sample").exists, 25); time.sleep(2); expect("once off, no question", "Install Sample?" not in texts()); unmount("Sample")
     shutil.rmtree(app_path)
-    return "Install copied Sample.app to Applications and ejected the image; version 2 replaced it, with the old one and the image in the Trash; no question once off"
+    ctl("set", slug, "{}"); ctl("enable", slug); step("default options: install again")
+    four = image("Sample", lambda folder: sample(folder, "4")); sh("open", four); dialog("Install Sample?", 25); press("Install")
+    until("the app opens", lambda: runs("test.sample") and opened("test.sample"), 25); same("it runs from Applications", sh("bash", "-c", "ps -o comm= -p $(pgrep -x Sample)"), str(app_path / "Contents/MacOS/Sample"))
+    stop("test.sample"); shutil.rmtree(app_path)
+    def package(folder):
+        sh("pkgbuild", "--root", sample(HOME / "v/package", "1").parent, "--install-location", "/tmp/never", "--identifier", "test.package", folder / "Setup.pkg")
+    shutil.rmtree(HOME / "v/package", ignore_errors=True)
+    five = image("Package", package); sh("open", five); step("open a disk image with Setup.pkg"); dialog("Open Setup?", 25); shot(slug + "-package"); press("Open")
+    until("Installer shows the package", lambda: runs("com.apple.installer") and "Setup" in ui("texts", "com.apple.installer"), 20)
+    expect("nothing is copied or ejected", not app_path.exists() and pathlib.Path("/Volumes/Package").exists()); stop("com.apple.installer"); unmount("Package")
+    return "With the default options the installed app opened, and Setup.pkg only opened in Installer. Install copied Sample.app to Applications and ejected the image; version 2 replaced it, with the old one and the image in the Trash; no question once off"
 
 
 def license(slug):

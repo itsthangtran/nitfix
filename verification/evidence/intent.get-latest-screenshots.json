@@ -1,0 +1,13 @@
+{
+  "commit": "e799117",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "press Shift-Command-3",
+    "shortcuts run nf-get-latest-screenshots"
+  ],
+  "observed": "macOS saved a screenshot; the shortcut received that picture",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}

@@ -1,9 +1,10 @@
 //! Changes the default browser and answers the system's question about it.
 
 use crate::{elements, util};
-use anyhow::{Result, bail};
+use anyhow::{Result, anyhow, bail};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, Permission, settings::OptionSpec};
 use nitfix_platform::{
+    app_lookup::{self, Candidate},
     apps,
     ax::Element,
     browser::{self, Browser},
@@ -70,12 +71,23 @@ fn change(target: Browser) -> Result<()> {
     Ok(())
 }
 
+fn choose(text: &str, all: Vec<Browser>) -> Result<Browser> {
+    let text = text.trim();
+    let bundle = if text.contains('/') {
+        apps::bundle_id(Path::new(text)).unwrap_or_default()
+    } else {
+        let row = |found: &Browser| Candidate { names: vec![found.name.clone()], bundle: found.bundle.clone() };
+        app_lookup::pick(text, &all.iter().map(row).collect::<Vec<_>>()).or_else(|_| app_lookup::find(text))?
+    };
+    all.into_iter().find(|found| found.bundle == bundle).ok_or_else(|| anyhow!("“{text}” is not an installed browser"))
+}
+
 impl Feature for DefaultBrowser {
     fn id(&self) -> FeatureId {
         FeatureId::DefaultBrowser
     }
 
-    /// `{"bundle": "…"}` makes a browser the default, and with `"open": true` opens it instead.
+    /// `{"bundle": "…"}` takes a bundle id, name or path and makes that browser the default, and with `"open": true` opens it instead.
     /// `{"list": true}` answers a JSON array of the browsers. Otherwise answers the current one.
     fn run(&mut self, invocation: &Invocation, _: &dyn Host) -> Result<Output> {
         let args = &invocation.args;
@@ -92,9 +104,7 @@ impl Feature for DefaultBrowser {
             util::act(self.id(), move || apps::launch(&bundle, true))?;
             return Ok(Output::default());
         }
-        let Some(target) = browser::all().into_iter().find(|found| found.bundle.eq_ignore_ascii_case(bundle)) else {
-            bail!("{bundle} is not an installed browser");
-        };
+        let target = choose(bundle, browser::all())?;
         let answer = util::say(target.bundle.clone());
         if target.bundle != now {
             util::act(self.id(), move || change(target))?;
@@ -110,6 +120,17 @@ impl Feature for DefaultBrowser {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_browser_is_chosen_by_name_identifier_or_path() -> Result<()> {
+        for text in ["Safari", "com.apple.safari", "/Applications/Safari.app"] {
+            assert_eq!(choose(text, browser::all())?.bundle, "com.apple.Safari", "{text}");
+        }
+        for text in ["TextEdit", "com.apple.TextEdit", "No Such Browser", "/nowhere.app"] {
+            assert!(choose(text, browser::all()).is_err(), "{text}");
+        }
+        Ok(())
+    }
 
     #[test]
     fn only_the_question_about_this_browser_is_answered() {

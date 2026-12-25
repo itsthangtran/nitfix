@@ -1,0 +1,19 @@
+{
+  "commit": "1e38c86905a3bf451b6555369b5bc467ede575f8",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run pointer/wake.sh in the VM through tools/vm.sh lease",
+    "off: the guest locks and unlocks",
+    "off: the pointer stays where the unlock click was",
+    "on: the guest locks and unlocks",
+    "on: the pointer is in the middle",
+    "on: it is not held there",
+    "off again: the guest locks and unlocks",
+    "off again: the pointer stays"
+  ],
+  "observed": "PASS. After an unlock the pointer moved from the click at 512,600 to the middle at 512,384. Sleep of the whole Mac was not tried, because the VM cannot sleep.",
+  "artifacts": [
+    "verification/scripts/pointer/wake.sh"
+  ]
+}

@@ -5,14 +5,14 @@ struct SetSoundMute: AppIntent {
     static let title: LocalizedStringResource = "Set Sound Mute State"
     static let description = IntentDescription("Mutes or unmutes the sound output.")
 
-    @Parameter(title: "Change", default: .toggle)
-    var change: StateChange
+    @Parameter(title: "State", default: "Toggle", optionsProvider: StateOptions())
+    var change: String
 
     static var parameterSummary: some ParameterSummary {
-        Summary("\(\.$change) sound mute")
+        Summary("Set sound mute to \(\.$change)")
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
-        .result(value: try await Nitfix.change("toggle-sound-mute", change))
+        .result(value: try await Nitfix.change("toggle-sound-mute", StateChange.read(change)))
     }
 }

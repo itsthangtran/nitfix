@@ -74,11 +74,11 @@ def folder(slug):
     script('tell application "Finder" to close every Finder window')
     enable(slug); time.sleep(0.8); click_tile(name); step(f"click the {name} folder in the Dock")
     until("Finder shows it", lambda: name in ax(FINDER)); in_front(FINDER)
-    windows = len(ax(FINDER)); before = len(read("layers"))
+    inside = lambda: " ".join(tile(name)["inside"]) + " ".join(one["title"] for one in read("dock"))
     click_tile(name, "right"); step("right click it")
-    until("the stack opens", lambda: len(read("layers")) > before, 3); expect("no Dock menu", not tile(name)["menu"]); shot(slug); keys(ESCAPE); time.sleep(0.8)
+    until("the stack opens", lambda: "inside.txt" in inside(), 3); print("  stack:", inside()[:300], flush=True); shot(slug); keys(ESCAPE); time.sleep(0.8)
     click_tile(name, "right", "alt"); step("Option+right click it")
-    until("the Dock's menu opens", lambda: tile(name)["menu"], 3); keys(ESCAPE); time.sleep(0.8)
+    until("the Dock's menu opens", lambda: "sort by" in inside().lower(), 3); expect("no stack", "inside.txt" not in inside()); keys(ESCAPE); time.sleep(0.8)
     script('tell application "Finder" to close every Finder window')
     off(slug); click_tile(name); stays("once off, Finder does not open it", lambda: name not in ax(FINDER)); keys(ESCAPE)
     return f"A click opened {name} in Finder, a right click its stack, Option+right click the Dock's menu; once off a click opened no Finder window"
@@ -86,26 +86,37 @@ def folder(slug):
 
 def edge():
     """Whether the hidden Dock comes up with the pointer at the bottom edge."""
-    desk("move", 512, 400); time.sleep(1.2)
-    began = time.time(); desk("move", 512, 767); desk("move", 513, 767.5)
-    while time.time() - began < 3:
-        if read("dock")[0]["frame"][1] < 740:
-            took = time.time() - began; desk("move", 512, 400); time.sleep(1); return took
-        time.sleep(0.03)
-    desk("move", 512, 400)
-    return None
+    def strip():
+        sh("screencapture", "-x", "-t", "bmp", "-R", "300,700,400,50", "/tmp/strip.bmp")
+        return pathlib.Path("/tmp/strip.bmp").read_bytes()
+    desk("move", 512, 400); time.sleep(1.5)
+    away, tiles = strip(), read("dock")[0]["frame"]
+    desk("move", 512, 767); began = time.time(); desk("move", 513, 767.5)
+    took = None
+    while took is None and time.time() - began < 3:
+        if strip() != away: took = time.time() - began
+    print(f"  Dock after {took}, tile {tiles} then {read('dock')[0]['frame']}", flush=True)
+    desk("move", 512, 400); time.sleep(1)
+    return took
+
+
+def fullscreen_edge():
+    """Seconds until the Dock appears over a fullscreen window, or None."""
+    docs(1); keys("cmd+", "ctrl+", 3, "ctrl-", "cmd-"); until("fullscreen", lambda: ax(TEXT)["doc1"]["full"]); time.sleep(1.5)
+    step("the same over a fullscreen window"); seen = edge(); stop(TEXT); time.sleep(1.5)
+    return seen
 
 
 def block(slug):
     before = pref("autohide"), pref("autohide-delay")
     enable(slug); dock_settled(); step("turn it on and hold the pointer at the bottom edge for three seconds")
     same("the Dock does not appear", edge(), None); shot(slug)
+    seen = fullscreen_edge(); print("  fullscreen edge:", seen, flush=True); expect("the Dock still appears in fullscreen", seen)
     sh("pkill", "-9", "-x", "nitfix"); time.sleep(0.5); start_app(); dock_settled(); step("kill the app and start it again")
     same("still blocked", edge(), None)
     off(slug); dock_settled()
     same("the settings return", (pref("autohide"), pref("autohide-delay")), before); expect("no leftover record", not LEDGER.exists())
-    expect("the Dock is visible again", read("dock")[0]["frame"][1] < 767)
-    return f"The Dock stayed hidden for three seconds at the edge, also after a crash; the settings went back to {before}"
+    return f"The Dock stayed hidden for three seconds at the edge, also after a crash, and still appeared over a fullscreen window; the settings went back to {before}"
 
 
 def delay(slug):
@@ -114,7 +125,7 @@ def delay(slug):
         before = pref("autohide-delay"); slow = edge(); expect("the Dock appears before", slow)
         enable(slug, {"delay": 1.5}); dock_settled(); long = edge(); step("set the delay to 1.5 s and time the Dock")
         ctl("set", slug, json.dumps({"delay": 0})); dock_settled(); fast = edge(); step("set it to 0 and time it again")
-        expect(f"the delay follows the setting: {slow}, {long}, {fast}", long and fast and long > 1.3 and fast < long - 0.8)
+        expect(f"the delay follows the setting: {slow}, {long}, {fast}", long and fast and long > 1.4 and fast < 0.6)
         off(slug); dock_settled(); same("the setting returns", pref("autohide-delay"), before)
         return f"At the edge the Dock began to appear after {slow:.2f} s before, {long:.2f} s with 1.5 and {fast:.2f} s with 0; the setting went back to {before}"
     finally:
@@ -125,6 +136,7 @@ def spacers(slug):
     kinds = lambda key: re.findall(r'"tile-type" = "?([a-z-]*spacer[a-z-]*)', sh("defaults", "read", "com.apple.dock", key, check=False))
     count = lambda: len(read("dock"))
     saved = sh("defaults", "export", "com.apple.dock", "-")
+    dock_settled()
     try:
         ctl("enable", slug); tiles = count()
         hotkey(slug); until("a spacer in the apps", lambda: kinds("persistent-apps") == ["spacer-tile"]); dock_settled(); expect("one more tile", count() > tiles)

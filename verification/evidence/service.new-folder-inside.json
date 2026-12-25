@@ -1,12 +1,12 @@
 {
-  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
   "macos": "27.3",
   "env": "vm",
   "steps": [
     "turn on service.new-folder-inside",
     "select box in Finder and click Finder > Services > New Folder Inside",
     "type inner and Return, because the name is already being edited",
-    "turn service.new-folder-inside off: the service no longer does anything"
+    "turn service.new-folder-inside off and click it: nothing changes"
   ],
   "observed": "a folder was created inside and took the typed name",
   "artifacts": [

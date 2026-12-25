@@ -22,7 +22,7 @@ def click(title, paths):
 
 
 def refuses(slug, title, paths, unchanged):
-    """Turned off, the service must do nothing."""
+    """Turned off, the service must only say so."""
     d.ctl("disable", slug)
     before = unchanged()
     try:
@@ -33,7 +33,7 @@ def refuses(slug, title, paths, unchanged):
     time.sleep(1)
     d.clear_alerts()
     d.same("state with the service off", unchanged(), before)
-    d.step(f"turn {slug} off: the service no longer does anything")
+    d.step(f"turn {slug} off and click it: nothing changes")
 
 
 def copies(title, wanted, make, options=None):
@@ -268,7 +268,14 @@ def identical(slug):
         d.expect(f"alert {text}", wanted in text)
         d.answer("OK")
     d.ctl("disable", slug)
-    d.step(f"turn {slug} off")
+    d.service("Are Files Identical?", [a, b])
+    time.sleep(2)
+    d.shot("service-off")
+    text = d.ui("texts", d.ALERTS, check=False)
+    print(f"  shown with the service off: {text or 'nothing'}", flush=True)
+    d.expect(f"no comparison with the service off: {text}", '"Identical"' not in text)
+    d.clear_alerts()
+    d.step(f"turn {slug} off and click it again: no comparison")
     return "an alert said Identical for equal contents and Not identical for others"
 
 
@@ -281,8 +288,13 @@ def compare(slug):
     d.until("the grouped result", lambda: "Identical: 2 files" in shown() and "Unique: 1 file" in shown())
     d.shot("service-compare")
     d.ui("key", 13, "cmd")
+    d.until("the window to close", lambda: "Identical: 2 files" not in shown())
     d.ctl("disable", slug)
-    d.step(f"turn {slug} off")
+    d.service("Are Files Identical? (Interactive)", paths)
+    time.sleep(3)
+    d.clear_alerts()
+    d.expect("no comparison window with the service off", "Identical: 2 files" not in shown())
+    d.step(f"turn {slug} off and click it again: no window opens")
     return "the comparison window grouped two identical files and listed one unique file"
 
 
@@ -321,7 +333,7 @@ def send(verb, keeps):
 def run_shortcut(slug):
     shortcut.install()
     f = d.fresh(slug)
-    paths = files("a.txt", "b.txt")(f)
+    paths = [d.write(f / "a.txt", "first"), d.write(f / "b.txt", "second")]
     on(slug)
     d.set_clipboard("before")
     click("Run Shortcut", paths)
@@ -329,12 +341,12 @@ def run_shortcut(slug):
     d.expect(f"alert {text}", any("Choose the shortcut" in t for t in text))
     d.shot("service-shortcut")
     d.answer("Run")
-    d.until("the shortcut to run", lambda: d.clipboard() != "before", 40)
-    d.expect(f"both names in {d.clipboard()!r}", "a" in d.clipboard() and "b" in d.clipboard())
-    d.step(f"choose {shortcut.NAME}, a shortcut that copies the names of the files it gets, and read the clipboard")
+    shortcut.allow()
+    d.until("both files", lambda: all(word in shortcut.copied() for word in ("first", "second")), 30)
+    d.step(f"choose {shortcut.NAME}, a shortcut that copies the files it gets; both are on the clipboard")
     d.set_clipboard("untouched")
     refuses(slug, "Run Shortcut", paths, d.clipboard)
-    return "after choosing the shortcut in the question it got both files and copied their names"
+    return "after choosing the shortcut in the question it got both files and copied them"
 
 
 def uri(name):

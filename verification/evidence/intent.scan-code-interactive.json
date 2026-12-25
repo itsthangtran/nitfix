@@ -1,0 +1,12 @@
+{
+  "commit": "e799117",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-scan-code-interactive, then select on the screen"
+  ],
+  "observed": "returns what was selected: https://example.com/nitfix",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}

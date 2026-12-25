@@ -1,0 +1,23 @@
+{
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.paste-here",
+    "select a.txt and press Command+C",
+    "right click there.txt in Finder and click Paste Here",
+    "list finder-menu.paste-here: a.txt, b.txt, to, to/a.txt, to/there.txt",
+    "right click b.txt in Finder and click Cut",
+    "right click there.txt in Finder and click Paste Here",
+    "list finder-menu.paste-here: a.txt, to, to/a.txt, to/b.txt, to/there.txt",
+    "right click there.txt: no Paste Here row",
+    "right click there.txt: no Paste Here row",
+    "turned finder-menu.paste-here off first, so Finder's menu is back to normal"
+  ],
+  "observed": "copied files were copied beside the clicked file, cut files were moved there; no row while the clipboard holds text",
+  "artifacts": [
+    "verification/scripts/finder-menu/move-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

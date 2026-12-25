@@ -1,0 +1,17 @@
+{
+  "commit": "e799117",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-set-dock-edge-activation-on",
+    "shortcuts run nf-set-dock-edge-activation-on",
+    "shortcuts run nf-set-dock-edge-activation-off",
+    "shortcuts run nf-set-dock-edge-activation-off",
+    "shortcuts run nf-set-dock-edge-activation-toggle",
+    "shortcuts run nf-set-dock-edge-activation-toggle"
+  ],
+  "observed": "before: off; on returns: Yes; on leaves it on; on returns: Yes; on leaves it on; off returns: No; off leaves it off; off returns: No; off leaves it off; toggle returns: Yes; toggle leaves it on; toggle returns: No; toggle leaves it off",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}

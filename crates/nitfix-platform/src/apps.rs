@@ -1,6 +1,6 @@
 //! Running apps, launching, and default handlers.
 
-use crate::main_thread;
+use crate::{main_thread, spaces, windows};
 use anyhow::{Context, Result, anyhow, bail};
 use block2::RcBlock;
 use objc2::{rc::Retained, rc::autoreleasepool};
@@ -12,7 +12,7 @@ use objc2_foundation::{NSArray, NSBundle, NSError, NSString, NSURL};
 use std::{
     path::{Path, PathBuf},
     sync::mpsc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 const OPEN_TIMEOUT: Duration = Duration::from_secs(5);
@@ -30,14 +30,17 @@ pub struct App {
     pub regular: bool,
 }
 
+/// AppKit answers `isActive`, `isHidden` and `frontmostApplication` from copies that can be seconds out of date, so
+/// those come from the system.
 pub(crate) fn describe(app: &NSRunningApplication) -> App {
+    let pid = app.processIdentifier();
     App {
-        pid: app.processIdentifier(),
+        pid,
         bundle: app.bundleIdentifier().map(|id| id.to_string()).unwrap_or_default(),
         name: app.localizedName().map(|name| name.to_string()).unwrap_or_default(),
         path: app.bundleURL().and_then(|url| url.to_file_path()),
-        active: app.isActive(),
-        hidden: app.isHidden(),
+        active: spaces::front_pid().is_ok_and(|front| front == pid),
+        hidden: spaces::is_hidden(pid).unwrap_or_default(),
         regular: app.activationPolicy() == NSApplicationActivationPolicy::Regular,
     }
 }
@@ -46,8 +49,33 @@ pub fn running() -> Vec<App> {
     autoreleasepool(|_| NSWorkspace::sharedWorkspace().runningApplications().iter().map(|app| describe(&app)).collect())
 }
 
+/// Asks whether a shortcut may run, and stays in front of the person's app while the allowed action works.
+const SHORTCUTS_QUESTION: &str = "com.apple.WorkflowKit.ShortcutsViewService";
+
+/// The app a person works in.
 pub fn frontmost() -> Option<App> {
-    autoreleasepool(|_| NSWorkspace::sharedWorkspace().frontmostApplication().map(|app| describe(&app)))
+    autoreleasepool(|_| {
+        let front = describe(&*by_pid(spaces::front_pid().ok()?).ok()?);
+        if front.bundle != SHORTCUTS_QUESTION {
+            return Some(front);
+        }
+        let behind = windows::on_screen().into_iter().find(|window| window.layer == 0 && window.pid != front.pid);
+        Some(describe(&*by_pid(behind?.pid).ok()?))
+    })
+}
+
+/// Waits until the question is gone, at most `limit`. Its end is an app switch, which closes an open menu bar window.
+pub fn wait_for_shortcuts_question(limit: Duration) {
+    let end = Instant::now() + limit;
+    let asking = || {
+        autoreleasepool(|_| {
+            let front = spaces::front_pid().and_then(by_pid);
+            front.is_ok_and(|app| app.bundleIdentifier().is_some_and(|id| id.to_string() == SHORTCUTS_QUESTION))
+        })
+    };
+    while asking() && Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(50));
+    }
 }
 
 pub fn find(bundle: &str) -> Vec<App> {

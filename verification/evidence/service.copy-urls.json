@@ -1,0 +1,18 @@
+{
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.copy-urls",
+    "select this text in TextEdit: See https://example.com/one and www.example.org/two, or nothing.",
+    "click TextEdit > Services > Copy URLs",
+    "select this text in TextEdit: See https://example.com/one and www.example.org/two, or nothing.",
+    "click TextEdit > Services > Copy URLs"
+  ],
+  "observed": "the clipboard held https://example.com/one and https://www.example.org/two",
+  "artifacts": [
+    "verification/scripts/finder-menu/open-elsewhere.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

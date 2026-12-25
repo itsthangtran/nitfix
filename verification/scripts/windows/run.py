@@ -49,8 +49,14 @@ def mission_close(slug):
     enter_mission(); x, y = center(in_mission("doc1")["frame"])
     desk("click", "middle", x, y); step("set middle-click to minimize and middle click doc1")
     until("middle click minimizes", lambda: minimized(TEXT) == ["doc1"])
-    leave_mission(); ctl("set", slug, "{}")
-    return seen + ". Right click closed doc2, and middle click minimized doc1 when set to"
+    leave_mission(); docs(2)
+    ctl("set", slug, json.dumps({"right-click": "hide", "middle-click": "quit"})); time.sleep(0.4)
+    for button, what, done in (("right", "hide", lambda: hidden(TEXT)), ("middle", "quit", lambda: not runs(TEXT))):
+        activate(TEXT); enter_mission(); x, y = center(until("doc1", lambda: in_mission("doc1"))["frame"])
+        desk("click", button, x, y); step(f"set {button}-click to {what} and {button} click doc1")
+        until(f"{button} click: {what}", done); expect("Mission Control stays open", read("mission")); leave_mission()
+    ctl("set", slug, "{}")
+    return seen + ". Right click closed doc2. Set to minimize, hide and quit, clicks did that too"
 
 
 def mission_minimize(slug):
@@ -102,7 +108,7 @@ def one_space():
 
 
 def right_click_space(index):
-    desk("move", 512, 40); time.sleep(0.9)
+    desk("move", 512, 12); time.sleep(1.2)
     shown = [one for one in read("mission")["spaces"] if one["id"] == "mc.spaces.list"]
     print("  spaces:", shown, flush=True); shot("spaces")
     # macOS reports the center of a thumbnail as its origin.
@@ -110,7 +116,7 @@ def right_click_space(index):
 
 
 def close_space(slug):
-    add_space(); before = spaces()["all"]
+    one_space(); add_space(); before = spaces()["all"]
     enter_mission(); right_click_space(-1)
     stays("before, a right click removes nothing", lambda: spaces()["all"] == before)
     leave_mission(); enable(slug)
@@ -139,9 +145,49 @@ def unminimize_on_activate(slug):
     enable(slug, {"mode": "one-if-all-minimized"}); start(); desk("activate", TEXT); step("mode one-if-all-minimized")
     until("one window back", lambda: len(opened(TEXT)) == 1)
     stays("only one", lambda: len(opened(TEXT)) == 1)
-    ctl("set", slug, "{}"); off(slug); start(); desk("activate", TEXT)
+    ctl("set", slug, "{}")
+    apart(slug)
+    finder_stays(slug)
+    off(slug); start(); desk("activate", TEXT)
     stays("once off, nothing is restored", lambda: len(minimized(TEXT)) == 3)
-    return "Activating TextEdit restored all three, only a missing one in mode all, or exactly one, as set; nothing before and once off"
+    return "Activating TextEdit restored all three, only a missing one in mode all, or exactly one, as set; nothing before and once off. Next to a fullscreen window and from another Space nothing was restored. Finder stayed minimized when it came forward because Calculator quit or hid, and was restored when activated"
+
+
+def apart(slug):
+    """Windows in fullscreen and on other Spaces."""
+    docs(2); keys("cmd+", "ctrl+", 3, "ctrl-", "cmd-"); full = until("fullscreen", lambda: [title for title, one in ax(TEXT).items() if one["full"]])[0]; time.sleep(1.5)
+    other = "doc1" if full == "doc2" else "doc2"
+    keys("ctrl+", LEFT, "ctrl-"); time.sleep(1.5); activate(FINDER); time.sleep(1)
+    before = len(desk_ids(TEXT)); step(f"{full} is in fullscreen; minimize {other} and activate TextEdit")
+    for title in minimizable(other): desk("minimize", TEXT, title, 1)
+    time.sleep(1.2); desk("activate", TEXT)
+    stays("the minimized window stays next to a fullscreen one", lambda: other in minimized(TEXT) or other not in ax(TEXT), 2)
+    print("  fullscreen:", before, ax(TEXT), flush=True)
+    stop(TEXT); time.sleep(1.5)
+    one_space(); add_space(); keys("ctrl+", RIGHT, "ctrl-"); second = until("Space 2", lambda: spaces()["current"] == spaces()["all"][1]); time.sleep(1.2)
+    docs(1); desk("minimize", TEXT, "doc1", 1); until("minimized", lambda: minimized(TEXT) == ["doc1"]); time.sleep(0.8)
+    keys("ctrl+", LEFT, "ctrl-"); until("Space 1", lambda: spaces()["current"] == spaces()["all"][0]); time.sleep(1.2)
+    activate(FINDER); desk("activate", TEXT); step("minimize a window on Space 2 and activate TextEdit on Space 1")
+    time.sleep(2); print("  other Space:", spaces(), ax(TEXT), sorted(visible()), flush=True)
+    expect("the window of Space 2 stays minimized", not opened(TEXT)); stop(TEXT); one_space()
+
+
+def minimizable(title):
+    return [one for one in ax(TEXT) if one == title]
+
+
+def desk_ids(bundle):
+    return [one["id"] for one in read("windows") if one["bundle"] == bundle]
+
+
+def finder_stays(slug):
+    stop(TEXT, CALC); sh("open", HOME); in_front(FINDER); time.sleep(0.8); name = next(iter(ax(FINDER)))
+    for what, press in (("quits", Q), ("hides", H)):
+        desk("minimize", FINDER, name, 1); until("Finder minimized", lambda: minimized(FINDER) == [name]); calculator()
+        keys("cmd+", press, "cmd-"); step(f"minimize Finder's window; Calculator {what}"); in_front(FINDER)
+        stays(f"Finder stays minimized when Calculator {what}", lambda: minimized(FINDER) == [name], 2)
+    calculator(); activate(FINDER); step("activate Finder from Calculator")
+    until("Finder's window returns", lambda: opened(FINDER) == [name]); stop(CALC)
 
 
 def guard_w(slug):
@@ -207,9 +253,19 @@ def quit_last(slug):
     stays("a plain click only closes", lambda: runs(TEXT), 2.5)
     docs(1); light("doc1", "Close", button="right"); step("trigger right-click: right click the red button")
     until("the right click quits", lambda: not runs(TEXT))
-    ctl("set", slug, "{}"); off(slug); docs(1); light("doc1", "Close")
+    ctl("set", slug, "{}"); time.sleep(0.4); docs(1); keys("cmd+", "ctrl+", 3, "ctrl-", "cmd-"); until("fullscreen", lambda: ax(TEXT)["doc1"]["full"]); time.sleep(1.5)
+    desk("move", 512, 0); time.sleep(1.2); light("doc1", "Close"); step("click the red button of a fullscreen window")
+    until("the fullscreen window closes", lambda: not opened(TEXT)); stays("TextEdit keeps running", lambda: runs(TEXT), 3); time.sleep(1)
+    shutil.rmtree(HOME / "v/Tray.app", ignore_errors=True); tray = sample(HOME / "v", name="Tray", menu_bar=True)
+    for close in (lambda: light("Test", "Close", bundle="test.tray"), lambda: keys("cmd+", W, "cmd-")):
+        sh("open", tray); until("its window", lambda: opened("test.tray")); time.sleep(0.8); close(); step("close the only window of a menu bar app")
+        until("the window closes", lambda: not opened("test.tray")); stays("the menu bar app stays", lambda: runs("test.tray"), 3); stop("test.tray")
+    sample_app = HOME / "v/Sample.app"; shutil.rmtree(sample_app, ignore_errors=True); sample(HOME / "v"); sh("open", sample_app)
+    until("its window", lambda: opened("test.sample")); time.sleep(0.8); light("Test", "Close", bundle="test.sample"); step("close the same window in an app with a Dock icon")
+    until("the app with a Dock icon quits", lambda: not runs("test.sample"))
+    off(slug); docs(1); light("doc1", "Close")
     until("the window closes", lambda: not opened(TEXT)); stays("once off, TextEdit stays", lambda: runs(TEXT), 2.5)
-    return "Closing the last window by button or Command+W quit TextEdit; excluded, with another trigger, or once off it kept running"
+    return "Closing the last window by button or Command+W quit TextEdit; excluded, with another trigger, or once off it kept running. The red button of a fullscreen window and closing the only window of a menu bar app did not quit; the same app with a Dock icon did"
 
 
 def red_block(slug):
@@ -255,8 +311,10 @@ def hide_all(slug):
     hotkey(slug)
     until("no app window on screen", lambda: not visible() & {TEXT, CALC, FINDER}); shot(slug)
     stays("they stay hidden", lambda: not visible() & {TEXT, CALC, FINDER})
-    hotkey_off(slug); activate(TEXT); chord(); stays("once off, nothing hides", lambda: TEXT in visible())
-    return "TextEdit, Calculator and Finder windows all left the screen; once off the keys did nothing"
+    activate(TEXT); step("activate TextEdit again"); expect("only TextEdit comes back", visible() & {TEXT, CALC, FINDER} == {TEXT})
+    until("Nitfix gives up its place in the Dock", lambda: not any(one["running"] for one in read("dock") if one["title"] == "Nitfix"))
+    hotkey_off(slug); chord(); stays("once off, nothing hides", lambda: TEXT in visible())
+    return "TextEdit, Calculator and Finder windows all left the screen while Nitfix stood in with a Dock icon; activating TextEdit brought back only TextEdit, and Nitfix then stayed only among the recent apps of the Dock; once off the keys did nothing"
 
 
 def isolate(slug):
@@ -341,7 +399,8 @@ def previous_space(slug):
 
 
 def space(slug, start, goal):
-    if len(spaces()["all"]) < 2: add_space()
+    if len(spaces()["all"]) != 2:
+        one_space(); add_space()
     all_spaces = spaces()["all"]
     if spaces()["current"] != all_spaces[start]:
         keys("ctrl+", RIGHT if start else LEFT, "ctrl-")

@@ -1,0 +1,20 @@
+{
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.delete-immediately",
+    "right click gone-12555.txt, gone-12555 in Finder and click Delete Immediately…",
+    "Cancel keeps the items",
+    "right click gone-12555.txt, gone-12555 in Finder and click Delete Immediately…",
+    "click Delete in the question",
+    "right click keep.txt: no Delete Immediately row",
+    "turned finder-menu.delete-immediately off first, so Finder's menu is back to normal"
+  ],
+  "observed": "after the question a file and a folder were gone and not in the Trash; Cancel kept them",
+  "artifacts": [
+    "verification/scripts/finder-menu/change-files.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "commit": "e799117",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-get-auto-quit",
+    "shortcuts run nf-get-auto-quit",
+    "shortcuts run nf-get-auto-quit"
+  ],
+  "observed": "returns while on: Yes; returns while off: No; returns while on: Yes",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}

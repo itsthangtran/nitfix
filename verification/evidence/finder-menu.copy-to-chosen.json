@@ -1,0 +1,22 @@
+{
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.copy-to-chosen",
+    "right click a.txt in Finder and click Copy To…",
+    "open the panel again and cancel it",
+    "list finder-menu.copy-to-chosen: from, from/a.txt, to",
+    "right click a.txt in Finder and click Copy To…",
+    "go to to in the panel and click Copy",
+    "list finder-menu.copy-to-chosen: from, from/a.txt, to, to/a.txt",
+    "right click a.txt: no Copy To… row",
+    "turned finder-menu.copy-to-chosen off first, so Finder's menu is back to normal"
+  ],
+  "observed": "the panel asked for a folder; Cancel changed nothing; choosing one copied the file there",
+  "artifacts": [
+    "verification/scripts/finder-menu/move-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "commit": "765d4e6b2d13dfe5c28c19f349c514886eafd111",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "set the hotkey cmd+ctrl+alt+k for toggle-terminal",
+    "press it",
+    "press it again",
+    "and again",
+    "close its window, press it",
+    "remove the hotkey and turn the action off"
+  ],
+  "observed": "The hotkey opened Terminal with a window, hid it and returned to TextEdit, and made a new window when there was none",
+  "artifacts": [
+    "verification/scripts/apps/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

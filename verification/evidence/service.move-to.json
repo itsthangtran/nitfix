@@ -1,0 +1,19 @@
+{
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.move-to",
+    "select a.txt in Finder and click Finder > Services > Move To…",
+    "open the panel again and cancel it",
+    "select a.txt in Finder and click Finder > Services > Move To…",
+    "go to to in the panel and click Move",
+    "turn service.move-to off and click it: nothing changes"
+  ],
+  "observed": "the panel asked for a folder; Cancel changed nothing; choosing one moved the file there",
+  "artifacts": [
+    "verification/scripts/services/finder-services.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

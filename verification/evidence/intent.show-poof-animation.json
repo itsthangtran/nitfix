@@ -1,0 +1,12 @@
+{
+  "commit": "e799117",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-show-poof-animation with the pointer at 500, 400"
+  ],
+  "observed": "finishes; a Nitfix window appeared around the pointer; the feature's own switch afterwards: off",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}

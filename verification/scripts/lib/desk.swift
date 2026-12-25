@@ -37,6 +37,10 @@ func window(_ bundle: String, _ title: String) -> AXUIElement {
     return found
 }
 
+func labels(_ element: AXUIElement, _ depth: Int) -> [String] {
+    children(element).flatMap { [text($0, "AXRole") + ":" + text($0, "AXTitle")] + (depth > 0 ? labels($0, depth - 1) : []) }
+}
+
 let words = Array(CommandLine.arguments.dropFirst())
 func word(_ index: Int) -> String { words.count > index ? words[index] : { fail("more arguments, please") }() }
 func number(_ index: Int) -> Double { Double(word(index)) ?? { fail("\(word(index)) is not a number") }() }
@@ -75,6 +79,21 @@ func button(_ name: String, _ down: Bool, _ at: CGPoint, _ mods: CGEventFlags, _
     post(event)
 }
 
+/// Copied into a test bundle, this file is an app with one window. Info.plist decides whether it has a Dock icon.
+if Bundle.main.bundleIdentifier?.hasPrefix("test.") == true {
+    let app = NSApplication.shared, menu = NSMenu(), item = NSMenuItem(), inner = NSMenu()
+    inner.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+    item.submenu = inner
+    menu.addItem(item)
+    app.mainMenu = menu
+    let window = NSWindow(contentRect: NSRect(x: 200, y: 300, width: 400, height: 220), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+    window.title = "Test"
+    window.isReleasedWhenClosed = false
+    window.makeKeyAndOrderFront(nil)
+    app.activate(ignoringOtherApps: true)
+    app.run()
+}
+
 switch words.first ?? "" {
 case "windows": // on screen, front to back
     let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], 0) as? [[String: Any]] ?? []
@@ -111,7 +130,7 @@ case "button": // button <bundle> <title> <Close|Minimize|Zoom>: its center
 case "dock":
     let lists = children(root("com.apple.dock")).filter { text($0, "AXRole") == "AXList" }
     show(lists.flatMap(children).map { item -> [String: Any] in
-        ["title": text(item, "AXTitle"), "kind": text(item, "AXSubrole"), "frame": list(frame(item)), "running": flag(item, "AXIsApplicationRunning"), "menu": !children(item).isEmpty]
+        ["title": text(item, "AXTitle"), "kind": text(item, "AXSubrole"), "frame": list(frame(item)), "running": flag(item, "AXIsApplicationRunning"), "menu": children(item).contains { text($0, "AXRole") == "AXMenu" }, "inside": labels(item, 4)]
     })
 case "mission": // windows and Spaces of Mission Control, or null
     var shown: [[String: Any]] = [], spaces: [[String: Any]] = [], kind = ""
@@ -179,7 +198,8 @@ case "keys": // keys <step...>: cmd down/up is `cmd+` and `cmd-`, 12 a press, 12
     var held: CGEventFlags = []
     func press(_ code: CGKeyCode, _ down: Bool) {
         let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
-        event?.flags = held
+        // The system's own shortcuts compare the flags that arrow keys carry on a real keyboard.
+        event?.flags = (123...126).contains(code) ? held.union([.maskSecondaryFn, .maskNumericPad]) : held
         post(event)
     }
     for step in words.dropFirst() {

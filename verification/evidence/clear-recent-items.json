@@ -1,0 +1,13 @@
+{
+  "commit": "17b493a",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "set the hotkey of clear-recent-items to Control-Option-Shift-Command-K",
+    "press the hotkey"
+  ],
+  "observed": "before: Recent Items lists TextEdit; Recent Items no longer lists TextEdit or the file",
+  "artifacts": [
+    "verification/scripts/toggles/run.py"
+  ]
+}

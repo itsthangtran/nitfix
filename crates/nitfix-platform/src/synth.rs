@@ -15,6 +15,11 @@ pub fn post(events: &[Synth]) {
     events.iter().flat_map(build).for_each(|event| send(&event));
 }
 
+/// Posts keys to one app, also while another one has the keyboard.
+pub fn post_to(pid: i32, events: &[Synth]) {
+    events.iter().flat_map(build).for_each(|event| CGEvent::post_to_pid(pid, Some(&event)));
+}
+
 /// Types text through the focused app, whatever the keyboard layout.
 pub fn text(text: &str) {
     let mut units = [0u16; 2];
@@ -75,7 +80,7 @@ pub(crate) fn build(event: &Synth) -> Vec<CFRetained<CGEvent>> {
             [true, false].iter().filter_map(|down| mouse_event(*button, *at, *mods, *down)).collect()
         }
         Synth::Press { button, at } => mouse_event(*button, *at, Mods::default(), true).into_iter().collect(),
-        Synth::Release { button, at } => mouse_event(*button, *at, Mods::default(), false).into_iter().collect(),
+        Synth::Release { button, at, mods } => mouse_event(*button, *at, *mods, false).into_iter().collect(),
     }
 }
 
@@ -134,4 +139,18 @@ pub(crate) fn media_event(code: u8, down: bool) -> Option<CFRetained<CGEvent>> {
         -1,
     )?;
     Some(mark(event.CGEvent()?.into()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_release_carries_its_modifiers() {
+        let release = |mods| build(&Synth::Release { button: MouseButton::Left, at: (1.0, 2.0), mods });
+        let events = release(Mods { command: true, ..Mods::default() });
+        assert_eq!(events.len(), 1);
+        assert!(CGEvent::flags(Some(&events[0])).contains(CGEventFlags::MaskCommand));
+        assert!(!CGEvent::flags(Some(&release(Mods::default())[0])).contains(CGEventFlags::MaskCommand));
+    }
 }

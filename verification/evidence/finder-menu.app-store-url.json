@@ -1,0 +1,19 @@
+{
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.app-store-url",
+    "right click WhatsApp.app in Finder and click App: Copy App Store URL",
+    "pick the row for an app that is not on the store",
+    "right click Mine.app in Finder and click App: Copy App Store URL",
+    "right click WhatsApp.app: no App: Copy App Store URL row",
+    "turned finder-menu.app-store-url off first, so Finder's menu is back to normal"
+  ],
+  "observed": "copied https://apps.apple.com/app/id310633997, which Apple lists as 'WhatsApp'; an unknown app gave an alert",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

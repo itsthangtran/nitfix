@@ -11,27 +11,27 @@ select_all() { sleep 1.2; drive drag $((x + 8)) $((y + 60)) $((x + w - 8)) $((y 
 clip() { pbpaste | grep -qF -- "$1"; }
 
 S=scan-code-screen
-echo old | pbcopy; press 12; sleep 1; drive key 53; sleep 1; check $S "Escape keeps the clipboard" eq "$(pbpaste)" old
-press 12; select_all; check $S "the code is copied" until_true 60 clip "$url"; shot scan-screen; pbpaste; echo
-check $S "exactly the code" eq "$(pbpaste)" "$url"; verdict $S
+echo old | pbcopy; press 12; sleep 1; drive key 53; sleep 1; check $S "Escape keeps the clipboard" clip_is old
+press 12; select_all; check $S "the code is copied" until_true 60 clip "$url"; shot scan-screen
+check $S "exactly the code" clip_is "$url"; verdict $S
 
 B=scan-code-clipboard
 osascript -e "set the clipboard to (read (POSIX file \"$pic\") as «class PNGf»)"; press 11
 check $B "a copied image is read" until_true 30 clip "$url"
 osascript -e "tell application \"Finder\" to set the clipboard to (POSIX file \"$pic\")"; press 11
 check $B "a copied file is read" until_true 30 clip "$url"
-echo none | pbcopy; press 11; sleep 1; shot scan-clipboard-none; check $B "no image keeps the clipboard" eq "$(pbpaste)" none; verdict $B
+echo none | pbcopy; press 11; sleep 1; shot scan-clipboard-none; check $B "no image keeps the clipboard" clip_is none; verdict $B
 
 K=pick-color
 at() { drive move $1 $2; sleep 0.4; drive click $1 $2; }
 for format in hex rgb oklch; do
   nitfixctl set $K "{\"format\":\"$format\"}"; echo none | pbcopy; press 8; sleep 1.2
   # The square is at 620..760, 260..360 of an 800 by 400 picture below the toolbar.
-  at $((x + w * 69 / 80)) $((y + h - 90)); sleep 1; echo "  $format: $(pbpaste)"; eval "got_$format=\$(pbpaste)"
+  at $((x + w * 69 / 80)) $((y + h - 90)); sleep 1; eval "got_$format=\$(pbpaste)"
 done
 check $K hex eq "$got_hex" "#336699"; check $K rgb eq "$got_rgb" "rgb(51, 102, 153)"
 check $K oklch eq "$(echo "$got_oklch" | cut -c1-9)" "oklch(50%"
-echo none | pbcopy; press 8; sleep 1; shot color-loupe; drive key 53; sleep 1; check $K "Escape keeps the clipboard" eq "$(pbpaste)" none; verdict $K
+echo none | pbcopy; press 8; sleep 1; shot color-loupe; drive key 53; sleep 1; check $K "Escape keeps the clipboard" clip_is none; verdict $K
 
 osascript -e 'tell application "Preview" to quit'
 log show --last 4m --predicate 'process == "nitfix" AND subsystem CONTAINS "nitfix"' --style compact | tail -20

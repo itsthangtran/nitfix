@@ -1,0 +1,15 @@
+{
+  "commit": "276a10d79aaa5c26a77a32adb65ec90ead81c6ac",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run audio/inputs.sh in the VM through tools/vm.sh lease",
+    "the hotkey selects the next input",
+    "and wraps around",
+    "returns the name"
+  ],
+  "observed": "PASS. With two virtual BlackHole devices as inputs, the hotkey selected the next input, showed its name, and wrapped around.",
+  "artifacts": [
+    "verification/scripts/audio/inputs.sh"
+  ]
+}

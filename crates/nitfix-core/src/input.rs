@@ -100,6 +100,7 @@ pub enum Synth {
     Release {
         button: MouseButton,
         at: (f64, f64),
+        mods: Mods,
     },
 }
 

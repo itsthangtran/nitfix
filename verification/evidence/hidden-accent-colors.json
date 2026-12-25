@@ -1,0 +1,15 @@
+{
+  "commit": "17b493a",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "set the hotkey of hidden-accent-colors to Control-Option-Shift-Command-K",
+    "press the hotkey",
+    "click iMac orange",
+    "click Use color"
+  ],
+  "observed": "before: default; the color panel opens; it offers iMac orange; Use color is offered; macOS simulates that Mac's color; choosing the default removes it",
+  "artifacts": [
+    "verification/scripts/toggles/run.py"
+  ]
+}

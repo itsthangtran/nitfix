@@ -1,0 +1,13 @@
+{
+  "commit": "e799117",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-toggle-terminal",
+    "shortcuts run nf-toggle-terminal"
+  ],
+  "observed": "before: TextEdit is in front; toggle-terminal finishes; com.apple.Terminal is in front; toggle-terminal finishes; a second run hides it",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}

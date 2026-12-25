@@ -1,42 +1,64 @@
-"""Puts a shortcut into the Shortcuts app that copies the names of the files it gets."""
-import json, plistlib, subprocess, time
+"""Makes a shortcut in the Shortcuts app that copies the files it gets.
+
+It is built by hand because signing a shortcut file needs iCloud, and one written to the database
+does not show in `shortcuts list`, which Nitfix reads.
+"""
+import subprocess, time
 
 import drive as d
 
+APP = "com.apple.shortcuts"
 NAME = "Nitfix Check"
 
 
-def listed():
-    return NAME in d.sh("shortcuts", "list", check=False).splitlines()
+def names():
+    return d.sh("shortcuts", "list", check=False).splitlines()
 
 
 def install():
-    if listed():
+    if NAME in names():
         return
-    text = lambda name, output: {"Value": {"Type": "ActionOutput", "OutputName": name, "OutputUUID": output}, "WFSerializationType": "WFTextTokenAttachment"}
-    names, joined = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
-    actions = [
-        ("getitemname", {"UUID": names, "WFInput": {"Value": {"Type": "ExtensionInput"}, "WFSerializationType": "WFTextTokenAttachment"}}),
-        ("text.combine", {"UUID": joined, "WFTextSeparator": "New Lines", "text": text("Name", names)}),
-        ("setclipboard", {"WFInput": text("Combined Text", joined)}),
-    ]
-    flow = {
-        "WFWorkflowActions": [{"WFWorkflowActionIdentifier": f"is.workflow.actions.{name}", "WFWorkflowActionParameters": options} for name, options in actions],
-        "WFWorkflowClientVersion": "2607.0.4",
-        "WFWorkflowMinimumClientVersion": 900,
-        "WFWorkflowMinimumClientVersionString": "900",
-        "WFWorkflowIcon": {"WFWorkflowIconStartColor": 463140863, "WFWorkflowIconGlyphNumber": 59511},
-        "WFWorkflowImportQuestions": [],
-        "WFWorkflowInputContentItemClasses": ["WFGenericFileContentItem", "WFStringContentItem"],
-        "WFWorkflowTypes": [],
-        "WFWorkflowHasShortcutInputVariables": True,
-    }
-    folder = d.fresh("shortcut")
-    plain, signed = folder / "plain.shortcut", folder / f"{NAME}.shortcut"
-    plain.write_bytes(plistlib.dumps(flow, fmt=plistlib.FMT_BINARY))
-    d.sh("shortcuts", "sign", "--mode", "anyone", "--input", plain, "--output", signed)
-    d.sh("open", signed)
-    d.until("the import window", lambda: "Add Shortcut" in d.ui("texts", "Shortcuts", check=False), 40)
-    d.ui("press", "Shortcuts", "Add Shortcut", "AXButton")
-    d.until("the shortcut", listed, 20)
     subprocess.run(["killall", "Shortcuts"], capture_output=True)
+    time.sleep(1)
+    d.sh("open", "-a", "Shortcuts")
+    d.until("Shortcuts", lambda: d.ui("front") == APP, 20)
+    time.sleep(3)
+    d.ui("key", 45, "cmd")
+    time.sleep(3)
+    d.ui("click", 870, 104)
+    d.ui("type", "Copy to Clipboard")
+    time.sleep(3)
+    d.ui("double", 817, 151)
+    time.sleep(2)
+    d.ui("click", 164, 124)  # the empty Content of the action opens a list
+    time.sleep(1.5)
+    d.shot("shortcut-content")
+    d.ui("click", 194, 228)  # Shortcut Input
+    time.sleep(1.5)
+    d.ui("double", 160, 56)  # the title
+    d.ui("key", 0, "cmd")
+    d.ui("type", NAME)
+    d.ui("key", d.RETURN)
+    time.sleep(1.5)
+    d.shot("shortcut-made")
+    d.until("the shortcut", lambda: NAME in names(), 20)
+    subprocess.run(["killall", "Shortcuts"], capture_output=True)
+
+
+def allow():
+    """macOS asks once whether the shortcut may pass on the files."""
+    end = time.time() + 12
+    while time.time() < end:
+        if '"Always Allow"' in d.ui("texts", "Shortcuts", check=False):
+            time.sleep(0.6)
+            d.shot("shortcut-allow")
+            d.ui("press", "Shortcuts", "Always Allow", "AXButton")
+            d.step("click Always Allow in the question macOS shows the first time")
+            return
+        time.sleep(0.5)
+
+
+def copied():
+    """The text of every item on the clipboard."""
+    script = 'ObjC.import("AppKit"); $.NSPasteboard.generalPasteboard.pasteboardItems.js.map(i => ObjC.unwrap(i.stringForType("public.utf8-plain-text")) || "").join("|")'
+    return d.sh("osascript", "-l", "JavaScript", "-e", script, check=False)

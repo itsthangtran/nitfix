@@ -1,0 +1,12 @@
+{
+  "commit": "e799117",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-set-default-browser, then answer the question of Nitfix with Return"
+  ],
+  "observed": "before: Safari; set-default-browser finishes; the default browser is test.browser",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}

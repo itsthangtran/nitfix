@@ -1,0 +1,15 @@
+{
+  "commit": "7763a2069c3ed306216ace7be93669b80cc83951",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "click the inspector's row in the menu, press Detect, then Command+Space",
+    "press Stop, right-click an app and choose Copy path, then Show in Finder"
+  ],
+  "observed": "it named Spotlight for Command+Space, and the right-click menu copied an app's path and showed the app in Finder",
+  "artifacts": [
+    "verification/scripts/surfaces/live-menu.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

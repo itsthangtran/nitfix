@@ -1,0 +1,17 @@
+{
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on eject-all-disks",
+    "attach two disk images, click Eject all disks in the menu bar menu: both are gone",
+    "exclude NitfixTwo and click again: only NitfixOne is gone",
+    "turn it off: the row is gone and the disk stays"
+  ],
+  "observed": "two mounted disk images were ejected; an excluded one stayed mounted",
+  "artifacts": [
+    "verification/scripts/files/downloads-and-disks.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

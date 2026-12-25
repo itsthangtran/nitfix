@@ -91,19 +91,20 @@ fn app_row(app: &FoundApp, why: &str, k: &Kit) -> El {
     let name = if app.name.is_empty() { detail } else { &app.name };
     let shown = text(detail.clone()).font(k.ty.small).color(k.c.text_muted);
     let has_bundle = !bundle.is_empty();
-    line(&format!("app-{detail}-{}", app.evidence), setting(title(name, k), why, shown, k)).system_context_menu(
-        move |_: &State| {
-            PopupMenu::new()
+    line(&format!("app-{detail}-{}", app.evidence), setting(title(name, k), why, shown, k)).on_secondary_press(
+        move |_: &mut State, press, tx: &mut Tx| {
+            let menu = PopupMenu::new()
                 .item(PopupItem::new("reveal", "Show in Finder"))
                 .separator()
                 .item(PopupItem::new("path", "Copy path"))
-                .item(PopupItem::new("bundle", "Copy bundle identifier").enabled(has_bundle))
-        },
-        move |s: &mut State, picked: &str, _: &mut Tx| match picked {
-            "reveal" => s.send(Command::RevealApp(path.clone())),
-            "path" => s.send(Command::Copy(path.clone())),
-            "bundle" => s.send(Command::Copy(bundle.clone())),
-            _ => {}
+                .item(PopupItem::new("bundle", "Copy bundle identifier").enabled(has_bundle));
+            let (path, bundle) = (path.clone(), bundle.clone());
+            tx.popup_menu(menu, press, move |s: &mut State, picked, _| match picked {
+                Some("reveal") => s.send(Command::RevealApp(path)),
+                Some("path") => s.send(Command::Copy(path)),
+                Some("bundle") => s.send(Command::Copy(bundle)),
+                _ => {}
+            });
         },
     )
 }

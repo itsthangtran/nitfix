@@ -10,7 +10,7 @@ use nitfix_core::ipc::{Request, Response};
 use nitfix_platform::{log, peer};
 use std::{
     fs,
-    io::{BufRead, BufReader, Read, Write},
+    io::{BufRead, BufReader, ErrorKind, Read, Write},
     os::unix::{
         fs::PermissionsExt,
         net::{UnixListener, UnixStream},
@@ -67,12 +67,15 @@ fn bind(socket: &Path) -> Result<UnixListener> {
 impl Drop for Server {
     fn drop(&mut self) {
         self.stopping.store(true, Ordering::Release);
-        // Wakes the blocked accept.
-        let woken = UnixStream::connect(&self.socket).is_ok();
-        if let Some(thread) = self.thread.take().filter(|_| woken) {
+        // Wakes the blocked accept. A refusal means another connection woke it first.
+        let ends = match UnixStream::connect(&self.socket) {
+            Ok(_) => true,
+            Err(error) => error.kind() == ErrorKind::ConnectionRefused,
+        };
+        if let Some(thread) = self.thread.take().filter(|_| ends) {
             let _ = thread.join();
         }
-        if woken && let Err(error) = fs::remove_file(&self.socket) {
+        if ends && let Err(error) = fs::remove_file(&self.socket) {
             log::error(format_args!("control socket was not removed: {error}"));
         }
     }

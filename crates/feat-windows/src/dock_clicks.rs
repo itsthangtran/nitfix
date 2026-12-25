@@ -201,7 +201,7 @@ impl<S: Fn(&[Synth]) + Send> InputFilter for ClickFilter<S> {
                 }
                 let mut grip = lock(&self.grip);
                 if grip.returned.take_if(|returned| returned == button).is_some() {
-                    (self.send)(&[Synth::Release { button: *button, at: *at }]);
+                    (self.send)(&[Synth::Release { button: *button, at: *at, mods: NONE }]);
                     return Verdict::Consume;
                 }
                 let Some(press) = grip.press.take_if(|press| press.button == *button) else { return Verdict::Pass };
@@ -468,7 +468,7 @@ mod tests {
                 (_, "down") => {
                     lock(&grip).press = Some(Press { number: 1, button, at, act: Act::Active("notes".into()) })
                 }
-                (Verdict::Pass, "up") => send(&[Synth::Release { button, at }]),
+                (Verdict::Pass, "up") => send(&[Synth::Release { button, at, mods: NONE }]),
                 _ => {}
             }
         }
@@ -479,7 +479,7 @@ mod tests {
     fn a_press_given_back_to_the_dock_is_always_released_after_it() {
         let button = MouseButton::Left;
         let press = Synth::Press { button, at: AT };
-        let release = |dx: f64| Synth::Release { button, at: (AT.0 + dx, AT.1) };
+        let release = |dx: f64| Synth::Release { button, at: (AT.0 + dx, AT.1), mods: NONE };
         assert_eq!(play(&[("down", 0.0), ("drag", 9.0), ("drag", 30.0), ("up", 30.0)]), [press.clone(), release(30.0)]);
         assert_eq!(play(&[("down", 0.0), ("timer", 0.0), ("up", 0.0)]), [press.clone(), release(0.0)]);
         assert_eq!(play(&[("down", 0.0), ("timer", 0.0), ("drag", 30.0), ("up", 30.0)]), [press, release(30.0)]);

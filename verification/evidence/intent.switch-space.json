@@ -1,0 +1,13 @@
+{
+  "commit": "e799117",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-switch-space-next",
+    "shortcuts run nf-switch-space-previous"
+  ],
+  "observed": "there are two Spaces; switch-space-next finishes; next changes the Space; switch-space-previous finishes; previous brings the first Space back",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}

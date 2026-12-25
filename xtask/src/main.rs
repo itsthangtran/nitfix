@@ -7,13 +7,15 @@ mod process;
 mod sign;
 mod status;
 
-use anyhow::{Result, bail};
-use process::{Workspace, cargo, run};
+use anyhow::{Result, bail, ensure};
+use process::{Workspace, capture, cargo, run};
+use std::process::Command;
 
 const USAGE: &str = "cargo xtask <command>
 
   bundle [--release] [--sign <identity>]  Build build/Nitfix.app, with nitfixctl unless --release
   dist                                    Zip an ad-hoc signed release into build/dist
+  publish                                 Upload that zip as a draft release of the pushed tag
   notarize                                Zip a Developer ID signed, notarized release into build/dist
   check                                   Format, lint, test and boundary checks
   boundaries                              Check which crates may touch Apple APIs
@@ -31,6 +33,7 @@ fn main() -> Result<()> {
             Ok(())
         }
         ["dist"] => dist::dist(&workspace),
+        ["publish"] => dist::publish(&workspace),
         ["notarize"] => dist::notarize(&workspace),
         ["check"] => check(&workspace),
         ["boundaries"] => boundaries::check(&workspace),
@@ -53,5 +56,16 @@ fn check(workspace: &Workspace) -> Result<()> {
         "warnings",
     ]))?;
     run(cargo(workspace).args(["test", "--workspace"]))?;
+    no_captures(workspace)?;
     boundaries::check(workspace)
+}
+
+/// Screenshots and logs from the VMs can show anything that was on screen, and this repository is public.
+fn no_captures(workspace: &Workspace) -> Result<()> {
+    let tracked = capture(Command::new("git").arg("-C").arg(&workspace.root).args(["ls-files", "verification/runs"]))?;
+    ensure!(
+        tracked.is_empty(),
+        "raw captures are tracked by Git; run git rm -r --cached verification/runs:\n{tracked}"
+    );
+    Ok(())
 }

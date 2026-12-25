@@ -3,6 +3,7 @@
 
 usage: evidence.py <group> <script> <slug>...
 Name only slugs whose run and screenshots you have looked at.
+Set COMMIT when the bundle was built from an earlier commit than the current one.
 """
 import json, os, subprocess, sys
 
@@ -11,6 +12,7 @@ group, script, *slugs = sys.argv[1:]
 with open(f"{root}/verification/runs/results-{group}.json") as file:
     results = json.load(file)
 commit = subprocess.run(["git", "-C", root, "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+commit = os.environ.get("COMMIT", commit)
 os.makedirs(f"{root}/verification/evidence", exist_ok=True)
 for slug in slugs:
     result = results[slug]

@@ -59,7 +59,7 @@ title = "Paste clipboard content as a file"
 detail = "Command+V in Finder or on the desktop saves a copied image (PNG or JPEG) or plain text (text or Markdown) as a file, optionally named by Apple Intelligence. Copied files paste normally."
 kind = "behavior"
 needs = ["accessibility", "automation"]
-lane = "vm"
+lane = "hardware"
 
 [[feature]]
 id = "escape-to-parent"
@@ -85,7 +85,6 @@ group = "finder"
 title = "Fit column view widths automatically"
 detail = "Keeps Finder column view columns wide enough for the longest filename as folders are browsed. Best effort in synced folders and narrow windows."
 kind = "behavior"
-needs = ["accessibility"]
 lane = "vm"
 
 [[feature]]
@@ -443,7 +442,6 @@ group = "dock"
 title = "Keep the Dock from appearing at the edge"
 detail = "Pointer at the screen edge no longer reveals the Dock. Turns on auto-hide and restores the earlier setting when disabled; fullscreen is unaffected."
 kind = "behavior"
-needs = ["accessibility"]
 lane = "vm"
 
 [[feature]]
@@ -901,7 +899,7 @@ group = "clipboard"
 title = "Turn off Universal Clipboard"
 detail = "Stops clipboard sync with other Apple devices while keeping Handoff. The system setting persists without the app until turned off."
 kind = "behavior"
-lane = "vm"
+lane = "hardware"
 
 [[feature]]
 id = "clear-clipboard"
@@ -1260,6 +1258,7 @@ group = "toggles"
 title = "Toggle iPhone notifications"
 detail = "Menu item with checkmark turns mirrored iPhone notifications off or on; needs a Mac that supports them."
 kind = "action"
+needs = ["accessibility"]
 lane = "hardware"
 
 [[feature]]
@@ -1268,7 +1267,7 @@ group = "apple-apps"
 title = "Copy a link to a Mail message"
 detail = "With Mail frontmost, a shortcut or menu item copies message:// links, titled by subject, for the selected messages. Messages without a message ID cannot be linked."
 kind = "action"
-needs = ["accessibility", "automation"]
+needs = ["automation"]
 lane = "vm"
 
 [[feature]]
@@ -1277,7 +1276,7 @@ group = "apple-apps"
 title = "Copy a link to a note"
 detail = "With Notes frontmost, a shortcut or menu item copies applenotes:note links, titled by note name, for the selected notes."
 kind = "action"
-needs = ["accessibility", "automation", "full-disk-access"]
+needs = ["automation", "full-disk-access"]
 lane = "vm"
 
 [[feature]]
@@ -1296,7 +1295,7 @@ title = "TextEdit opens a blank document"
 detail = "TextEdit launches to a new document instead of the file picker; offers to restart it."
 kind = "behavior"
 needs = ["full-disk-access"]
-lane = "vm"
+lane = "hardware"
 
 [[feature]]
 id = "maps-language"
@@ -1329,7 +1328,7 @@ group = "system"
 title = "Open Hide My Email settings"
 detail = "Jumps straight to the Hide My Email pane in System Settings."
 kind = "action"
-lane = "vm"
+lane = "hardware"
 
 [[feature]]
 id = "open-private-relay"
@@ -1337,7 +1336,7 @@ group = "system"
 title = "Open Private Relay settings"
 detail = "Jumps straight to the iCloud Private Relay pane in System Settings."
 kind = "action"
-lane = "vm"
+lane = "hardware"
 
 [[feature]]
 id = "open-vpn-filters"
@@ -1378,6 +1377,7 @@ group = "system"
 title = "Stop text clipping files"
 detail = "Disables dragging of selected text everywhere, so no .textClipping files get created; apps must reopen."
 kind = "behavior"
+needs = ["accessibility"]
 lane = "vm"
 
 [[feature]]
@@ -2295,7 +2295,6 @@ group = "shortcuts"
 title = "Set Dock Edge Activation"
 detail = "Allows or blocks the Dock appearing from the screen edge."
 kind = "intent"
-needs = ["accessibility"]
 lane = "vm"
 
 [[feature]]
@@ -2336,7 +2335,7 @@ group = "shortcuts"
 title = "Get Microphone Mute State"
 detail = "Returns whether the microphone is muted."
 kind = "intent"
-lane = "hardware"
+lane = "vm"
 
 [[feature]]
 id = "intent.set-mic-mute"
@@ -2344,7 +2343,7 @@ group = "shortcuts"
 title = "Set Microphone Mute State"
 detail = "Mutes, unmutes, or toggles the microphone."
 kind = "intent"
-lane = "hardware"
+lane = "vm"
 
 [[feature]]
 id = "intent.toggle-finder"

@@ -1,0 +1,21 @@
+{
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.open-in-app with {'apps': ['com.apple.TextEdit']}",
+    "right click note.txt in Finder and click Open in TextEdit",
+    "TextEdit has note.txt open",
+    "right click data.bin: no Open in row",
+    "add the code editor CotEditor: its row shows for a text file, a folder and the empty area",
+    "right click note.txt in Finder and click Open in CotEditor",
+    "right click note.txt: no Open in row",
+    "turned finder-menu.open-in-app off first, so Finder's menu is back to normal"
+  ],
+  "observed": "TextEdit opened the text file and has no row for a type it cannot open; a code editor also showed for a folder and the empty area",
+  "artifacts": [
+    "verification/scripts/finder-menu/open-elsewhere.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

@@ -190,7 +190,9 @@ def item_id(path):
 
 def alert(seconds=8):
     """The labels of the open alert."""
-    return until("an alert", lambda: json.loads(ui("texts", ALERTS)), seconds)
+    labels = until("an alert", lambda: json.loads(ui("texts", ALERTS)), seconds)
+    time.sleep(0.6)  # it still grows into place
+    return labels
 
 
 def no_alert(seconds=1.0):
@@ -221,16 +223,18 @@ def in_panel(path, button):
     until("the panel", lambda: ui("front") == "io.github.itsthangtran.nitfix" and button in ui("texts", "Nitfix"))
     time.sleep(0.8)
     shot(f"panel-{button.replace(' ', '-').lower()}")
-    fields = lambda: [line for line in ui("dump", "Nitfix").splitlines() if "AXTextField" in line and "AXSearchField" not in line]
-    before = len(fields())
+    field = lambda: next((line for line in ui("dump", "Nitfix").splitlines() if "PathTextField" in line), "")
     ui("key", 5, "cmd+shift")
-    until("the Go to Folder field", lambda: len(fields()) > before)
+    until("the Go to Folder field", field)
+    time.sleep(0.5)
     ui("key", 0, "cmd")
     ui("type", str(path))
-    until("the typed path", lambda: any(str(path) in line for line in fields()))
-    time.sleep(0.8)
+    time.sleep(1)
+    if str(path) not in field():
+        shot("panel-path")
+        raise Failed(f"typed {path}, the panel has {field().strip() or 'no path field'}")
     ui("key", RETURN)
-    until("the field to close", lambda: len(fields()) <= before)
+    until("the field to close", lambda: not field())
     time.sleep(0.8)
     ui("press", "Nitfix", button, "AXButton")
     step(f"go to {path.name} in the panel and click {button}")
