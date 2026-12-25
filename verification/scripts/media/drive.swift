@@ -34,7 +34,7 @@ func dump(_ element: AXUIElement, _ depth: Int, _ limit: Int) {
     var actions: CFArray?
     AXUIElementCopyActionNames(element, &actions)
     let named = ((actions as? [String]) ?? []).map { $0.split(separator: "\n").first.map(String.init) ?? "" }.joined(separator: ",")
-    let state = (value(element, "AXValue") as? NSNumber).map { "=\($0)" } ?? ""
+    let state = (value(element, "AXValue") as? NSNumber).map { "=\($0)" } ?? (value(element, "AXValue") as? String).map { "=" + $0.prefix(60) } ?? ""
     print(String(repeating: "  ", count: depth) + (texts + [pair(element, "AXPosition"), pair(element, "AXSize"), named + state]).joined(separator: "|"))
     guard depth < limit, texts[0] != "AXTextArea", texts[0] != "AXOutline" else { return }
     (value(element, "AXChildren") as? [AXUIElement] ?? []).forEach { dump($0, depth + 1, limit) }
@@ -47,6 +47,22 @@ func audio<T>(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, 
     return found
 }
 let output = audio(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice, AudioObjectID(0))
+
+/// The loudest sample a device records in two seconds.
+func listen(_ device: AudioObjectID) -> String {
+    var callback: AudioDeviceIOProcID?, loudest: Float = 0, calls = 0
+    AudioDeviceCreateIOProcIDWithBlock(&callback, device, nil) { _, input, _, _, _ in
+        calls += 1
+        for buffer in UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input)) {
+            let samples = UnsafeBufferPointer(start: buffer.mData?.assumingMemoryBound(to: Float.self), count: Int(buffer.mDataByteSize) / 4)
+            loudest = samples.reduce(loudest) { max($0, abs($1)) }
+        }
+    }
+    AudioDeviceStart(device, callback)
+    sleep(2)
+    AudioDeviceStop(device, callback)
+    return calls == 0 ? "no sound data" : String(format: "%.4f", loudest)
+}
 
 switch args.first {
 case "output": print(audio(output, kAudioObjectPropertyName, "" as CFString))
@@ -65,6 +81,44 @@ case "outputs": // every device as "id name", and the default first
     AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &ids)
     print("default \(output)")
     for id in ids.prefix(Int(size) / 4) { print(id, audio(id, kAudioObjectPropertyName, "" as CFString)) }
+case "hear": print(listen(AudioObjectID(numbers[0]))) // hear <id>: what a loopback device received
+case "input": print(audio(audio(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultInputDevice, AudioObjectID(0)), kAudioObjectPropertyName, "" as CFString))
+case "record": // record <seconds>: keeps the microphone in use
+    let input = audio(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultInputDevice, AudioObjectID(0))
+    var callback: AudioDeviceIOProcID?
+    AudioDeviceCreateIOProcIDWithBlock(&callback, input, nil) { _, _, _, _, _ in }
+    AudioDeviceStart(input, callback)
+    sleep(UInt32(numbers[0]))
+    AudioDeviceStop(input, callback)
+case "typing-mute": // types ten letters; prints ms from the first key to mute, ms unmuted between keys, ms from the last key to unmute
+    let input = audio(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultInputDevice, AudioObjectID(0))
+    func muted() -> Bool {
+        var state = UInt32(0), size = UInt32(4)
+        var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyMute, mScope: kAudioObjectPropertyScopeInput, mElement: 0)
+        AudioObjectGetPropertyData(input, &address, 0, nil, &size, &state)
+        return state == 1
+    }
+    func now() -> Int { Int(DispatchTime.now().uptimeNanoseconds / 1_000_000) }
+    let start = now()
+    var last = start, on = -1, gaps = 0
+    for _ in 0..<10 {
+        for down in [true, false] { CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down)!.post(tap: .cghidEventTap) }
+        last = now()
+        while now() < last + 150 {
+            usleep(10_000)
+            if muted() { if on < 0 { on = now() - start } } else if on >= 0 { gaps += 10 }
+        }
+    }
+    while muted() && now() < last + 5000 { usleep(10_000) }
+    print(on, gaps, on < 0 ? -1 : now() - last)
+case "input-muted": // mute switch and volume of the default input
+    let input = audio(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultInputDevice, AudioObjectID(0))
+    var muted = UInt32(9), volume = Float(-1), size = UInt32(4)
+    var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyMute, mScope: kAudioObjectPropertyScopeInput, mElement: 0)
+    AudioObjectGetPropertyData(input, &address, 0, nil, &size, &muted)
+    address.mSelector = kAudioDevicePropertyVolumeScalar
+    AudioObjectGetPropertyData(input, &address, 0, nil, &size, &volume)
+    print(muted == 9 ? "none" : "\(muted)", volume)
 case "set-output":
     var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: 0)
     var id = AudioObjectID(numbers[0])
@@ -73,6 +127,7 @@ case "set-output":
 case "click": click()
 case "optclick": click(.maskAlternate)
 case "move": mouse(.mouseMoved, numbers[0], numbers[1])
+case "pointer": print(Int(pointer.x), Int(pointer.y))
 case "drag":
     let (x1, y1, x2, y2) = (numbers[0], numbers[1], numbers[2], numbers[3])
     mouse(.mouseMoved, x1, y1)
@@ -108,26 +163,16 @@ case "tree": // tree <process name> [depth]: role|subrole|description|title|help
 case "level": // the loudest sample of all apps in two seconds; needs the audio capture permission
     let about = CATapDescription(stereoGlobalTapButExcludeProcesses: [])
     about.isPrivate = true
-    var tap = AudioObjectID(0), device = AudioObjectID(0), callback: AudioDeviceIOProcID?, loudest: Float = 0, calls = 0
+    var tap = AudioObjectID(0), device = AudioObjectID(0)
     guard AudioHardwareCreateProcessTap(about, &tap) == noErr else { print("no tap"); exit(1) }
     let parts: [String: Any] = [
         kAudioAggregateDeviceNameKey: "Level", kAudioAggregateDeviceUIDKey: "nitfix-level-\(getpid())", kAudioAggregateDeviceIsPrivateKey: true,
         kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: about.uuid.uuidString, kAudioSubTapDriftCompensationKey: true]],
     ]
     guard AudioHardwareCreateAggregateDevice(parts as CFDictionary, &device) == noErr else { print("no device"); exit(1) }
-    AudioDeviceCreateIOProcIDWithBlock(&callback, device, nil) { _, input, _, _, _ in
-        calls += 1
-        for buffer in UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input)) {
-            let samples = UnsafeBufferPointer(start: buffer.mData?.assumingMemoryBound(to: Float.self), count: Int(buffer.mDataByteSize) / 4)
-            loudest = samples.reduce(loudest) { max($0, abs($1)) }
-        }
-    }
-    AudioDeviceStart(device, callback)
-    sleep(2)
-    AudioDeviceStop(device, callback)
+    print(listen(device))
     AudioHardwareDestroyAggregateDevice(device)
     AudioHardwareDestroyProcessTap(tap)
-    print(calls == 0 ? "no sound data" : String(format: "%.4f", loudest))
 case "locked": print((CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Int ?? 0)
 default: exit(2)
 }

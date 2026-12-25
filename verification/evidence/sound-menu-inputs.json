@@ -1,0 +1,18 @@
+{
+  "commit": "276a10d79aaa5c26a77a32adb65ec90ead81c6ac",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run audio/inputs.sh in the VM through tools/vm.sh lease",
+    "off: only outputs",
+    "off: Option-click lists inputs",
+    "on: a plain click lists inputs",
+    "on: it works again",
+    "on: a second click closes it",
+    "off again: only outputs"
+  ],
+  "observed": "PASS. With two virtual BlackHole devices, a plain click on the Sound icon listed the inputs that otherwise need an Option-click. Turned off, a click lists only outputs.",
+  "artifacts": [
+    "verification/scripts/audio/inputs.sh"
+  ]
+}
