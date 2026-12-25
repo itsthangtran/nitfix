@@ -1,0 +1,12 @@
+{
+  "commit": "f1e6a84",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "turn block-text-drag on, start TextEdit again and drag a selected word"
+  ],
+  "observed": "before: dragging a selected word moves it; the text after the same drag: alphabet soup is served here; the pointer stays where the drag ended; dragging over text still selects it; turned off again: the word moves",
+  "artifacts": [
+    "verification/scripts/toggles/run.py"
+  ]
+}

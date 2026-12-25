@@ -1,0 +1,14 @@
+{
+  "commit": "f1e6a84",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "set the hotkey of flush-dns to Control-Option-Shift-Command-K",
+    "press the hotkey",
+    "type the administrator password"
+  ],
+  "observed": "mDNSResponder says it emptied its cache",
+  "artifacts": [
+    "verification/scripts/toggles/run.py"
+  ]
+}
