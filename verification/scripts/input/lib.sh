@@ -6,6 +6,8 @@ ONLY="$*"
 [ -x "$UI" ] || clang -fobjc-arc -w -framework AppKit -framework ApplicationServices -framework Carbon -o "$UI" "$here/ui.m" || exit 1
 # Screenshots make macOS ask once more, in front of everything.
 [ -z "$("$UI" tree com.apple.UserNotificationCenter 1)" ] || osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to click button "Allow" of window 1' >/dev/null
+# A password prompt that an earlier run left open turns Secure Keyboard Entry on.
+pgrep -xq SecurityAgent && { sudo killall -9 SecurityAgent; sudo killall authd; sleep 1.5; }
 failed=0
 : >"$OUT/results-$GROUP.txt"
 

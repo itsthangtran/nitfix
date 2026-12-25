@@ -1,0 +1,19 @@
+{
+  "commit": "3a0eac78329e3f1899c522f4f70a84185a7d7b8c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.restore-original-name",
+    "right click z.png: no Restore Original Name row",
+    "right click Kyoto hotel.png in Finder and click Restore Original Name",
+    "right click Screenshot 1.png: no Restore Original Name row",
+    "right click Screenshot 1.png: no Restore Original Name row",
+    "turned finder-menu.restore-original-name off first, so Finder's menu is back to normal"
+  ],
+  "observed": "a file with the mark an AI rename leaves went back to Screenshot 1.png and lost the mark; no row on other files",
+  "artifacts": [
+    "verification/scripts/finder-menu/change-files.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

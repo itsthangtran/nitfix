@@ -1,22 +1,15 @@
-//! Windows and gesture blocking for the modes that lock input, and the checks that end them.
+//! Windows for the modes that lock input, and the checks that end them.
 
-use crate::{log, main_thread, main_thread::AssertSend, screens};
+use crate::{main_thread, main_thread::AssertSend, screens};
 use anyhow::{Result, anyhow};
 use objc2::{MainThreadMarker, MainThreadOnly, rc::Retained};
 use objc2_app_kit::{
     NSBackingStoreType, NSColor, NSFont, NSPanel, NSScreen, NSTextAlignment, NSTextField, NSWindowCollectionBehavior,
     NSWindowStyleMask,
 };
-use objc2_core_foundation::{
-    CFBoolean, CFDictionary, CFMachPort, CFNumber, CFRetained, CFRunLoop, CFString, CFType, CGPoint, CGRect, CGSize,
-    kCFRunLoopDefaultMode,
-};
-use objc2_core_graphics::{
-    CGEvent, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement, CGEventTapProxy, CGEventType,
-    CGSessionCopyCurrentDictionary, CGShieldingWindowLevel,
-};
+use objc2_core_foundation::{CFBoolean, CFDictionary, CFNumber, CFRetained, CFString, CFType, CGPoint, CGRect, CGSize};
+use objc2_core_graphics::{CGSessionCopyCurrentDictionary, CGShieldingWindowLevel};
 use objc2_foundation::NSString;
-use std::{ffi::c_void, ptr, ptr::NonNull, sync::mpsc, thread::JoinHandle};
 
 const LINE: f64 = 24.0;
 const NOTICE: CGSize = CGSize { width: 460.0, height: 44.0 };
@@ -137,70 +130,4 @@ pub fn secure_input_owner() -> Option<i32> {
 
 pub fn screen_locked() -> bool {
     session("CGSSessionScreenIsLocked", |value| Some(value.downcast_ref::<CFBoolean>()?.as_bool())).unwrap_or(false)
-}
-
-/// Swallows trackpad gestures, which the shared tap does not see. Ends when dropped, and with
-/// the process.
-pub struct GestureBlock {
-    run_loop: AssertSend<CFRetained<CFRunLoop>>,
-    thread: Option<JoinHandle<()>>,
-}
-
-/// Gesture, magnify, swipe, rotate, smart zoom, look up, pressure and Dock swipe events.
-const GESTURES: [u32; 9] = [18, 19, 20, 29, 30, 31, 32, 33, 34];
-
-pub fn block_gestures() -> Result<GestureBlock> {
-    let (tx, rx) = mpsc::channel();
-    let thread = std::thread::Builder::new().name("nitfix-gestures".into()).spawn(move || {
-        let mask = GESTURES.iter().fold(0u64, |mask, kind| mask | 1 << kind);
-        let port = unsafe {
-            CGEvent::tap_create(
-                CGEventTapLocation::SessionEventTap,
-                CGEventTapPlacement::HeadInsertEventTap,
-                CGEventTapOptions::Default,
-                mask,
-                Some(swallow),
-                ptr::null_mut(),
-            )
-        };
-        let source = port.as_ref().and_then(|port| CFMachPort::new_run_loop_source(None, Some(port), 0));
-        let (Some(port), Some(source), Some(run_loop)) = (port, source, CFRunLoop::current()) else {
-            let _ = tx.send(None);
-            return;
-        };
-        let mode = unsafe { kCFRunLoopDefaultMode };
-        run_loop.add_source(Some(&source), mode);
-        CGEvent::tap_enable(&port, true);
-        // The loop reference is only used to stop it, which any thread may do.
-        let _ = tx.send(Some(unsafe { AssertSend::new(run_loop.clone()) }));
-        CFRunLoop::run();
-        port.invalidate();
-    })?;
-    let run_loop = rx.recv().ok().flatten().ok_or_else(|| anyhow!("Trackpad gestures could not be blocked"))?;
-    Ok(GestureBlock { run_loop, thread: Some(thread) })
-}
-
-impl Drop for GestureBlock {
-    fn drop(&mut self) {
-        let run_loop = self.run_loop.get();
-        let stop = block2::RcBlock::new(|| {
-            if let Some(current) = CFRunLoop::current() {
-                current.stop();
-            }
-        });
-        unsafe { run_loop.perform_block(kCFRunLoopDefaultMode.map(|mode| mode.as_ref()), Some(&stop)) };
-        run_loop.wake_up();
-        if self.thread.take().is_some_and(|thread| thread.join().is_err()) {
-            log::error("gesture thread panicked");
-        }
-    }
-}
-
-unsafe extern "C-unwind" fn swallow(
-    _: CGEventTapProxy,
-    kind: CGEventType,
-    event: NonNull<CGEvent>,
-    _: *mut c_void,
-) -> *mut CGEvent {
-    if GESTURES.contains(&kind.0) { ptr::null_mut() } else { event.as_ptr() }
 }
