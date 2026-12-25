@@ -22,13 +22,8 @@ use std::{
 /// `audit_token_t`.
 type AuditToken = [u32; 8];
 
-struct Part {
-    path: PathBuf,
-    requirement: String,
-}
-
 /// The parts of this app that may connect.
-pub struct Trusted(Vec<Part>);
+pub struct Trusted(Vec<String>);
 
 fn status(code: i32, what: &str) -> Result<()> {
     if code == 0 { Ok(()) } else { Err(anyhow!("{what} ({code})")) }
@@ -134,7 +129,7 @@ impl Trusted {
             .map(|(path, identifier)| {
                 let path = contents.join(path).canonicalize().with_context(|| format!("{path} is missing"))?;
                 let hash = code_hash(&*at(&path)?)?;
-                Ok(Part { path, requirement: format!("identifier \"{identifier}\" and cdhash H\"{hash}\"") })
+                Ok(format!("identifier \"{identifier}\" and cdhash H\"{hash}\""))
             })
             .collect::<Result<Vec<_>>>()?;
         let nested = SecCSFlags(kSecCSCheckNestedCode);
@@ -161,12 +156,15 @@ impl Trusted {
         status(found, what)?;
         let code = owned(code, what)?;
         let path = location(&*on_disk(&code)?)?;
-        let Some(part) = self.0.iter().find(|part| part.path == path) else {
-            bail!("{} is not part of Nitfix", path.display());
-        };
-        let requirement = requirement(&part.requirement)?;
-        let valid = unsafe { code.check_validity(SecCSFlags::DefaultFlags, Some(&requirement)) };
-        status(valid, &format!("{} has another signature", path.display()))
+        // The hash names the exact code. The path says nothing more: macOS may run a downloaded app
+        // from a temporary place and its extension from another copy.
+        for part in &self.0 {
+            let valid = unsafe { code.check_validity(SecCSFlags::DefaultFlags, Some(&*requirement(part)?)) };
+            if valid == 0 {
+                return Ok(());
+            }
+        }
+        bail!("{} is not part of Nitfix", path.display())
     }
 }
 
@@ -249,8 +247,12 @@ mod tests {
         let copy = dir.join("Part.appex");
         fs::create_dir_all(&copy)?;
         ensure!(Command::new("/bin/cp").arg("-R").arg(part.join("Contents")).arg(&copy).status()?.success());
-        let outside = check_program(&trusted, &copy.join("Contents/MacOS/Part"), &socket)?;
-        assert!(outside.is_err_and(|error| error.to_string().contains("not part of Nitfix")));
+        // macOS may start the extension from another copy of the app.
+        let moved = copy.join("Contents/MacOS/Part");
+        check_program(&trusted, &moved, &socket)??;
+        sign(&copy, "test.nitfix.other")?;
+        let renamed = check_program(&trusted, &moved, &socket)?;
+        assert!(renamed.is_err_and(|error| error.to_string().contains("not part of Nitfix")));
 
         // Other code in the right place with the right identifier, while the app runs and before
         // it starts.
@@ -260,7 +262,7 @@ mod tests {
         fs::copy(std::env::current_exe()?, &program)?;
         sign(&part, "test.nitfix.part")?;
         let replaced = check_program(&trusted, &program, &socket)?;
-        assert!(replaced.is_err_and(|error| error.to_string().contains("another signature")));
+        assert!(replaced.is_err_and(|error| error.to_string().contains("not part of Nitfix")));
         assert!(Trusted::inside(&*at(&app)?, PARTS).is_err());
         fs::remove_dir_all(&dir)?;
         Ok(())

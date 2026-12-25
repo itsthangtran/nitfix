@@ -201,7 +201,8 @@ def app_store_url(slug):
     on(slug)
     pick(["App: Copy App Store URL"], [app])
     link = d.until("a link", lambda: re.fullmatch(r"https://apps\.apple\.com/app/id\d+", d.clipboard()), 25).group()
-    title = d.sh("bash", "-c", f"curl -sL {link} | grep -o '<title>[^<]*' | head -1")
+    number = link.rsplit("id")[-1]
+    title = json.loads(d.sh("curl", "-s", "--max-time", "20", f"https://itunes.apple.com/lookup?id={number}"))["results"][0]["trackName"]
     d.expect(f"{link} is {title!r}", "WhatsApp" in title)
     d.step("pick the row for an app that is not on the store")
     pick(["App: Copy App Store URL"], [mine])
@@ -210,7 +211,7 @@ def app_store_url(slug):
     d.shot("alert-app-store")
     d.answer("OK")
     off(slug, "App: Copy App Store URL", [app])
-    return f"copied {link}, whose page is titled {title.removeprefix('<title>')!r}; an unknown app gave an alert"
+    return f"copied {link}, which Apple lists as {title!r}; an unknown app gave an alert"
 
 
 def app_store_show(slug):
@@ -219,6 +220,10 @@ def app_store_show(slug):
     on(slug)
     pick(["App: Show on App Store"], [app])
     d.until("the App Store in front", lambda: d.ui("front") == "com.apple.AppStore", 40)
+    time.sleep(5)
+    if "Continue" in d.ui("texts", "com.apple.AppStore"):
+        d.ui("press", "com.apple.AppStore", "Continue", "AXButton")
+        d.step("close the App Store's welcome window")
     texts = d.until("the WhatsApp page", lambda: [t for t in json.loads(d.ui("texts", "com.apple.AppStore")) if "WhatsApp" in t], 60)
     d.shot("app-store-show")
     subprocess.run(["killall", "App Store"])
@@ -274,11 +279,11 @@ def compare_window(slug):
     first = d.until("the grouped result", lambda: (t := shown()) and "Identical: 2 files" in t and "Unique: 1 file" in t and t)
     d.shot("compare-window")
     d.step("drag e.txt from Finder onto the window")
-    d.sh("osascript", "-e", 'tell application "System Events" to tell process "Nitfix" to set position of window "Compare files" to {480, 330}')
+    d.sh("osascript", "-e", 'tell application "System Events" to tell process "Nitfix" to set position of window "Compare files" to {480, 200}')
     d.script('tell application "Finder" to activate')
     d.script('tell application "Finder" to set selection to {}')
     x, y = d.row_of("e.txt")
-    d.ui("drag", x, y, 850, 600)
+    d.ui("drag", x, y, 850, 450)
     second = d.until("three identical files", lambda: (t := shown()) and "Identical: 3 files" in t and "Unique: 1 file" in t and t)
     d.shot("compare-window-dropped")
     d.ui("press", "Nitfix", "Clear", "AXButton")

@@ -1,0 +1,17 @@
+{
+  "commit": "58749644e6b3ce15065af053c3a5dc87336ad265",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn it on and hold the pointer at the bottom edge for three seconds",
+    "kill the app and start it again",
+    "turn dock-block-edge-reveal off"
+  ],
+  "observed": "The Dock stayed hidden for three seconds at the edge, also after a crash; the settings went back to (None, None)",
+  "artifacts": [
+    "verification/scripts/dock/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

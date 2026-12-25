@@ -1,0 +1,19 @@
+{
+  "commit": "b8be43d16b4bcf6459536bc2fbb34d928dea92bf",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.app-bundle-id",
+    "right click Small.app in Finder and click Bundle ID: example.nitfix.small",
+    "read the clipboard",
+    "right click folder: no Bundle ID row",
+    "right click Small.app: no Bundle ID row",
+    "turned finder-menu.app-bundle-id off first, so Finder's menu is back to normal"
+  ],
+  "observed": "the row showed the app's bundle id and a click copied it; absent for a folder",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

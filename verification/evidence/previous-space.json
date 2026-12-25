@@ -1,0 +1,17 @@
+{
+  "commit": "58749644e6b3ce15065af053c3a5dc87336ad265",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "set the hotkey cmd+ctrl+alt+k for previous-space",
+    "press it",
+    "remove the hotkey and turn the action off"
+  ],
+  "observed": "The Space changed after 0.7 s including the key press, stopped at the edge, and did not change once off",
+  "artifacts": [
+    "verification/scripts/windows/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

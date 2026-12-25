@@ -16,7 +16,7 @@ key 6 c; sleep 1.2; is $s "undo moves it back" "$LONG,a.txt,b.txt,sub" "$(files 
 go "$W"; pick "$W/a.txt"; key 7 c; pick "$W/b.txt"; key 8 c; go "$W/sub"; key 9 c; sleep 1.2
 is $s "a copy after the cut pastes a copy" "b.txt,deep|$LONG,a.txt,b.txt,sub" "$(files "$W/sub")|$(files "$W")"
 go "$W"; pick "$W/a.txt"; key 36; is $s "renaming started" AXTextField "$(focus)"
-key 0 c; key 7 c; is $s "Command+X cuts text while renaming" a.txt "$(pbpaste)"
+key 0 c; key 7 c; is $s "Command+X cuts text while renaming" yes "$(same a.txt "$(pbpaste)")"
 key 53
 off $s; is $s "off again: Command+X ignored" 0 "$(pick "$W/b.txt"; before=$(osascript -e 'clipboard info' | wc -c); key 7 c; [ "$before" = "$(osascript -e 'clipboard info' | wc -c)" ]; echo $?)"
 

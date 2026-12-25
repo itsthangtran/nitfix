@@ -1,0 +1,20 @@
+{
+  "commit": "3dd2f6b",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "off: Command+X does nothing",
+    "cut leaves the file in place",
+    "paste moves it",
+    "source is gone",
+    "undo moves it back",
+    "a copy after the cut pastes a copy",
+    "renaming started",
+    "Command+X cuts text while renaming",
+    "off again: Command+X ignored"
+  ],
+  "observed": "off: Command+X does nothing [a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; cut leaves the file in place [a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; paste moves it [a.txt,deep]; source is gone [a much longer file name that needs a wide column.txt,b.txt,sub]; undo moves it back [a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; a copy after the cut pastes a copy [b.txt,deep|a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; renaming started [AXTextField]; Command+X cuts text while renaming [yes]; off again: Command+X ignored [0]. ForkLift was not installed and is not covered",
+  "artifacts": [
+    "verification/scripts/finder/keys.sh"
+  ]
+}

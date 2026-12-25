@@ -1,0 +1,18 @@
+{
+  "commit": "0ba9b36c65dbe925da1a1685f4e14f8214d2cd64",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run audio/lock.sh in the VM through tools/vm.sh lease",
+    "the guest locks and unlocks",
+    "off: the volume stays",
+    "on: lowered to the limit",
+    "on: never raised",
+    "a muted Mac stays muted",
+    "off again: the volume stays"
+  ],
+  "observed": "PASS. Unlocking lowered 80 to the limit of 40, left 20 alone and kept a muted Mac muted. Turned off, 80 stays. Wake from sleep was not tried, because the VM cannot sleep; it runs the same step.",
+  "artifacts": [
+    "verification/scripts/audio/lock.sh"
+  ]
+}

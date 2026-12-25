@@ -1,0 +1,17 @@
+{
+  "commit": "58749644e6b3ce15065af053c3a5dc87336ad265",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "open a disk image with a license, then turn the feature on",
+    "open it again",
+    "turn dmg-accept-license off"
+  ],
+  "observed": "The image mounted without a click on Agree while on, and waited for the license before and once off",
+  "artifacts": [
+    "verification/scripts/apps/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

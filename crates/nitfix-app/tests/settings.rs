@@ -223,6 +223,14 @@ fn the_inspector_starts_shows_a_result_and_stops_when_left() {
     ] {
         assert!(tree.contains(shown), "{shown} is not shown");
     }
+    let (x, y) = window.rt.find("app-org.pqrs.Karabiner-tap").expect("the app row");
+    window.rt.secondary_down(x, y);
+    window.rt.secondary_up(x, y);
+    window.settle();
+    assert!(window.rt.popup_menu().is_some());
+    window.rt.resolve_popup(Some("path")).expect("the menu item");
+    window.settle();
+    assert_eq!(window.sent.borrow().last(), Some(&Command::Copy("/Applications/Karabiner.app".into())));
     window.click("page-General");
     assert_eq!(window.sent.borrow().last(), Some(&Command::Inspect(false)));
 }

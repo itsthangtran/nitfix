@@ -1,0 +1,17 @@
+{
+  "commit": "3dd2f6b",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "in the subfolder",
+    "off: Delete stays",
+    "Delete goes back",
+    "the folder left is selected",
+    "Shift+Delete goes forward",
+    "off again: Delete stays"
+  ],
+  "observed": "in the subfolder [~/nitfix-finder/sub/]; off: Delete stays [~/nitfix-finder/sub/]; Delete goes back [~/nitfix-finder/]; the folder left is selected [sub]; Shift+Delete goes forward [~/nitfix-finder/sub/]; off again: Delete stays [~/nitfix-finder/sub/]",
+  "artifacts": [
+    "verification/scripts/finder/keys.sh"
+  ]
+}

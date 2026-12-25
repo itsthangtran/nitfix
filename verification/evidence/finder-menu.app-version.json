@@ -1,0 +1,18 @@
+{
+  "commit": "b8be43d16b4bcf6459536bc2fbb34d928dea92bf",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.app-version",
+    "right click Small.app in Finder and click Version: 3.2.1",
+    "read the clipboard",
+    "right click Small.app: no Version:  row",
+    "turned finder-menu.app-version off first, so Finder's menu is back to normal"
+  ],
+  "observed": "the row showed version 3.2.1, equal to Info.plist, and a click copied it",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

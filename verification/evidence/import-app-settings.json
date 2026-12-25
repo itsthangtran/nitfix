@@ -1,0 +1,17 @@
+{
+  "commit": "58749644e6b3ce15065af053c3a5dc87336ad265",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "open TextEdit.app-settings from Finder",
+    "click Cancel",
+    "open it again and click Replace"
+  ],
+  "observed": "Opening the file asked first; Replace restored the exported settings, reopened TextEdit and left TextEdit before import.app-settings in the Trash",
+  "artifacts": [
+    "verification/scripts/apps/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

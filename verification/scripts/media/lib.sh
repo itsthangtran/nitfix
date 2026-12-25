@@ -32,3 +32,18 @@ killall screencaptureui Preview 2>/dev/null
 for key in show-thumbnail name showsCursor; do defaults delete com.apple.screencapture $key 2>/dev/null; done
 rm -f ~/Desktop/*.png
 windows() { osascript -e "with timeout of 5 seconds" -e "tell application \"System Events\" to get {name, position, size} of windows of process \"$1\"" -e "end timeout" 2>&1; }
+# grant <service> [apple event target]: gives Nitfix and the guest agent a permission the golden VM lacks.
+grant() {
+  local db kind=NULL id type
+  [ -z "${2:-}" ] || kind=0
+  db=$(sudo lsof -c tccd -Fn 2>/dev/null | sed -n 's/^n\(.*TCC\.db\)$/\1/p' | sort -u | grep -v '^/Library' | head -1)
+  while read -r id type; do
+    sudo sqlite3 "$db" ".timeout 20000" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier_type, indirect_object_identifier) VALUES ('kTCCService$1','$id',$type,2,4,1,$kind,'${2:-UNUSED}');"
+  done <<CLIENTS
+io.github.itsthangtran.nitfix 0
+$(readlink -f /opt/homebrew/bin/tart-guest-agent) 1
+CLIENTS
+  sudo killall tccd; sleep 1
+}
+# Compares the clipboard without printing what it holds.
+clip_is() { [ "$(pbpaste)" = "$1" ] || { echo "       the clipboard holds something else than '$1'"; return 1; }; }

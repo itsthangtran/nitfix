@@ -1,0 +1,14 @@
+{
+  "commit": "0ba9b36c65dbe925da1a1685f4e14f8214d2cd64",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run screen-capture/text.sh in the VM through tools/vm.sh lease",
+    "the text is copied",
+    "Escape keeps the clipboard"
+  ],
+  "observed": "PASS. A real drag over the sample in Preview copied its text and a message said so; Escape copied nothing.",
+  "artifacts": [
+    "verification/scripts/screen-capture/text.sh"
+  ]
+}
