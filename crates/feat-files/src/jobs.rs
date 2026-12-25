@@ -1,8 +1,10 @@
 //! Runs work off the engine thread and tells the user when it fails.
 
+use crate::tickets::Ticket;
 use anyhow::{Result, anyhow};
 use nitfix_core::Output;
 use nitfix_platform::{log, panels};
+use serde_json::Value;
 use std::{fmt, sync::mpsc, thread, time::Duration};
 
 /// How long the engine waits before it lets a job finish on its own.
@@ -21,7 +23,12 @@ impl fmt::Display for Cancelled {
 impl std::error::Error for Cancelled {}
 
 /// Quick jobs return their result; slower ones return nothing now and finish in the background.
-pub fn run(title: &'static str, work: impl FnOnce() -> Result<Output> + Send + 'static) -> Result<Output> {
+/// With `args.ticket` the caller polls for the result, so a failure goes there and not to an alert.
+pub fn run(title: &'static str, args: &Value, work: impl FnOnce() -> Result<Output> + Send + 'static) -> Result<Output> {
+    if let Some(ticket) = Ticket::open(args) {
+        thread::Builder::new().name("nitfix-file-job".into()).spawn(move || ticket.close(work()))?;
+        return Ok(Output::default());
+    }
     let (tx, rx) = mpsc::channel();
     thread::Builder::new().name("nitfix-file-job".into()).spawn(move || {
         let result = match work() {

@@ -25,6 +25,7 @@ mod meta;
 mod open;
 mod settling;
 mod share_menu;
+mod tickets;
 mod tool;
 mod video;
 

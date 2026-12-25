@@ -1,11 +1,10 @@
-"""Shared helpers for verification scripts. Runs inside the VM, started by verification/scripts/run.sh."""
+"""Shared helpers for verification scripts. Runs inside the VM, started by lib/guest.sh."""
 import json, os, pathlib, plistlib, shutil, subprocess, sys, time, traceback
 
 HOME = pathlib.Path.home()
 UI = str(HOME / "v/ui")
 CTL = "/Applications/Nitfix.app/Contents/MacOS/nitfixctl"
-REPO = pathlib.Path("/Volumes/My Shared Files/repo")
-RUNS = pathlib.Path("/Volumes/My Shared Files/runs")
+RUNS = pathlib.Path(os.environ["OUT"])
 FINDER = "com.apple.finder"
 ALERTS = "UserNotificationCenter"
 RETURN, TAB, ESCAPE = 36, 48, 53
@@ -206,7 +205,7 @@ def clear_alerts():
 
 def prepare():
     """Clears what would cover the targets: banners, password prompts, other windows."""
-    for args in (["launchctl", "bootout", f"gui/{os.getuid()}/com.apple.notificationcenterui.agent"], ["killall", "SecurityAgent", "sfltool"], ["killall", "System Settings", "Terminal"]):
+    for args in (["launchctl", "bootout", f"gui/{os.getuid()}/com.apple.notificationcenterui.agent"], ["killall", "SecurityAgent", "sfltool"], ["killall", "System Settings", "Terminal", "TextEdit"]):
         subprocess.run(args, capture_output=True)
 
 

@@ -9,5 +9,10 @@
 	<array>
 		<string>(allow network-outbound (home-literal "/Library/Application Support/Nitfix/nitfix.sock"))</string>
 	</array>
+	<!-- Actions return files from folders the user chose in the app, which are not known here. -->
+	<key>com.apple.security.temporary-exception.files.absolute-path.read-only</key>
+	<array>
+		<string>/</string>
+	</array>
 </dict>
 </plist>
