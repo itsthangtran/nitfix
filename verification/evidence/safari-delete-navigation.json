@@ -1,0 +1,12 @@
+{
+  "commit": "17b493a",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "turn it on, open two pages in Safari and press Delete"
+  ],
+  "observed": "before: Delete stays on the second page; Delete goes back to the first page; turned off again: Delete stays on the second page",
+  "artifacts": [
+    "verification/scripts/toggles/run.py"
+  ]
+}
