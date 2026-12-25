@@ -1296,7 +1296,7 @@ title = "TextEdit opens a blank document"
 detail = "TextEdit launches to a new document instead of the file picker; offers to restart it."
 kind = "behavior"
 needs = ["full-disk-access"]
-lane = "vm"
+lane = "hardware"
 
 [[feature]]
 id = "maps-language"
@@ -1329,7 +1329,7 @@ group = "system"
 title = "Open Hide My Email settings"
 detail = "Jumps straight to the Hide My Email pane in System Settings."
 kind = "action"
-lane = "vm"
+lane = "hardware"
 
 [[feature]]
 id = "open-private-relay"
@@ -1337,7 +1337,7 @@ group = "system"
 title = "Open Private Relay settings"
 detail = "Jumps straight to the iCloud Private Relay pane in System Settings."
 kind = "action"
-lane = "vm"
+lane = "hardware"
 
 [[feature]]
 id = "open-vpn-filters"

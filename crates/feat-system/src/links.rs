@@ -13,7 +13,7 @@ use std::{collections::HashMap, fmt::Write, time::Duration};
 const SCRIPT_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// Both scripts return `id, unit separator, title, record separator` for each item.
-/// Variables need names that are no words of Mail or Notes: `key` is one.
+/// Inside a block for Mail, a variable named `key` cannot be set, so names stay unusual.
 const MAIL_SELECTION: &str = r#"tell application id "com.apple.mail"
     set found to ""
     repeat with one in (get selection)
