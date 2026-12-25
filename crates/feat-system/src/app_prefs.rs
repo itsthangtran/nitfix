@@ -250,7 +250,7 @@ pub fn features() -> Vec<Box<dyn Feature>> {
             id: FeatureId::SafariDeleteNavigation,
             app: "com.apple.Safari",
             name: "Safari",
-            key: "com.apple.Safari.ContentPageGroupIdentifier.WebKit2BackspaceKeyNavigationEnabled",
+            key: "WebKitPreferences.backspaceKeyNavigationEnabled",
             value: |_| Some(json!(true)),
             specs: Vec::new,
             round: Arc::default(),

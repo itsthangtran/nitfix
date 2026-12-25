@@ -1,0 +1,14 @@
+{
+  "commit": "f91ffe4",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "set the hotkey of notes-copy-link to Control-Option-Shift-Command-K",
+    "press the hotkey",
+    "select another note, then open the link"
+  ],
+  "observed": "the clipboard has a link: applenotes:note/E78DE981-010F-4E66-A973-6C934699D500; opening the link selects the first note again",
+  "artifacts": [
+    "verification/scripts/toggles/run.py"
+  ]
+}

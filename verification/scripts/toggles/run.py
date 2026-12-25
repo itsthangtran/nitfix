@@ -122,9 +122,28 @@ if wanted("block-text-drag"):
             sh("osascript", "-e", 'tell application "System Events" to key code 124 using {option down, shift down}')
             time.sleep(0.5)
             drag(x, y, x + 260, y, hold=0.9)
+            dropped.append((round(x + 260), round(y)))
             time.sleep(1)
             return osa('tell application "TextEdit" to get text of document 1')
 
+        CG.CGEventCreate.restype = ctypes.c_void_p
+        CG.CGEventCreate.argtypes = CG.CGEventGetLocation.argtypes = [ctypes.c_void_p]
+        CG.CGEventGetLocation.restype = Point
+
+        def spot():
+            at = CG.CGEventGetLocation(CG.CGEventCreate(None))
+            return round(at.x), round(at.y)
+
+        def selects():
+            """Drags across the second and third word at once, the way a person selects."""
+            bounds = lambda at: [float(n) for n in re.findall(r"-?[\d.]+", osa('tell application "System Events" to tell process "TextEdit" to get value of attribute "AXPosition" of text area 1 of scroll area 1 of window 1'))]
+            osa('tell application "System Events" to tell process "TextEdit" to set value of attribute "AXSelectedTextRange" of text area 1 of scroll area 1 of window 1 to {0, 0}')
+            left, top = bounds(0)[:2]
+            drag(left + 60, top + 8, left + 105, top + 8)
+            time.sleep(0.5)
+            return osa('tell application "System Events" to tell process "TextEdit" to get value of attribute "AXSelectedText" of text area 1 of scroll area 1 of window 1')
+
+        dropped = []
         plain = "alphabet soup is served here"
         before = dragged()
         case.check("before: dragging a selected word moves it", before != plain and "soup" in before, before)
@@ -132,6 +151,9 @@ if wanted("block-text-drag"):
         ctl("enable", "block-text-drag")
         time.sleep(0.5)
         case.equal("the text after the same drag", dragged(), plain)
+        case.check("the pointer stays where the drag ended", spot() == dropped[-1], (spot(), dropped))
+        chosen = selects()
+        case.check("dragging over text still selects it", 2 < len(chosen) < 20 and chosen in plain, chosen)
         case.shot()
         ctl("disable", "block-text-drag")
         after = dragged()
@@ -245,7 +267,7 @@ if wanted("hidden-accent-colors"):
             case.step("click iMac orange")
             click(spot[0] + spot[2] / 2, spot[1] + spot[3] / 2)
             case.shot("picked")
-            button = next((line for line in tree("nitfix", 6).splitlines() if "|Use color|" in line), "")
+            button = next((line for line in parts.splitlines() if "|Use color|" in line), "")
             spot = [float(number) for number in re.findall(r"-?[\d.]+", "|".join(button.split("|")[-2:]))]
             if case.check("Use color is offered", len(spot) == 4, button):
                 case.step("click Use color")
@@ -295,10 +317,12 @@ if wanted("safari-delete-navigation"):
             sh("killall", "Safari")
             time.sleep(1.5)
             sh("open", "-F", "-a", "Safari", "/tmp/nitfix/one.html")
-            time.sleep(5)
-            osa('tell application "Safari"\nactivate\nset URL of front document to "file:///tmp/nitfix/two.html"\nend tell')
-            time.sleep(2.5)
             page = lambda: osa('tell application "Safari" to get name of front document')
+            until(lambda: page() == "one", 15)
+            time.sleep(1)
+            osa('tell application "Safari"\nactivate\nset URL of front document to "file:///tmp/nitfix/two.html"\nend tell')
+            until(lambda: page() == "two", 15)
+            time.sleep(1)
             before = page()
             frame = next((row for row in windows("Safari") if row[5] > 400), None)
             if frame: click(frame[3] + frame[5] / 2, frame[4] + frame[6] * 0.7)
