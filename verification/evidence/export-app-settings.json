@@ -1,5 +1,5 @@
 {
-  "commit": "58749644e6b3ce15065af053c3a5dc87336ad265",
+  "commit": "8941649126e113cbca8ef149a3347ed779fcd8f8",
   "macos": "27.3",
   "env": "vm",
   "steps": [
@@ -9,7 +9,7 @@
     "without chosen apps, press it and click Export All",
     "remove the hotkey and turn the action off"
   ],
-  "observed": "TextEdit's and the Dock's settings became ['Dock.app-settings', 'TextEdit.app-settings'], a second run made a numbered file, and Export All made 9 files in App settings 2026-12-25 at 08.44.43",
+  "observed": "TextEdit's and the Dock's settings became ['Dock.app-settings', 'TextEdit.app-settings'], a second run made a numbered file, and Export All made 7 files in App settings 2026-12-25 at 14.46.21",
   "artifacts": [
     "verification/scripts/apps/run.py",
     "verification/scripts/lib/desk.py",
