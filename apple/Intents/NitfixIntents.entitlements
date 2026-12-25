@@ -8,6 +8,8 @@
 	<key>com.apple.security.temporary-exception.sbpl</key>
 	<array>
 		<string>(allow network-outbound (home-literal "/Library/Application Support/Nitfix/nitfix.sock"))</string>
+		<!-- Without this Shortcuts gets no access to a returned file, and drops it without an error. -->
+		<string>(allow file-issue-extension (extension-class "com.apple.app-sandbox.read"))</string>
 	</array>
 	<!-- Actions return files from folders the user chose in the app, which are not known here. -->
 	<key>com.apple.security.temporary-exception.files.absolute-path.read-only</key>

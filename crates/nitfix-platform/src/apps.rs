@@ -46,8 +46,18 @@ pub fn running() -> Vec<App> {
     autoreleasepool(|_| NSWorkspace::sharedWorkspace().runningApplications().iter().map(|app| describe(&app)).collect())
 }
 
+/// Asks whether a shortcut may run, and stays in front of the person's app while the allowed action works.
+const SHORTCUTS_QUESTION: &str = "com.apple.WorkflowKit.ShortcutsViewService";
+
+/// The app a person works in.
 pub fn frontmost() -> Option<App> {
-    autoreleasepool(|_| NSWorkspace::sharedWorkspace().frontmostApplication().map(|app| describe(&app)))
+    autoreleasepool(|_| {
+        let workspace = NSWorkspace::sharedWorkspace();
+        let front = workspace.frontmostApplication()?;
+        // The menu bar still belongs to the app behind the question.
+        let front = if is_question(&front) { workspace.menuBarOwningApplication()? } else { front };
+        Some(describe(&front))
+    })
 }
 
 pub fn find(bundle: &str) -> Vec<App> {
@@ -75,8 +85,18 @@ pub fn activate(pid: i32) -> Result<()> {
 
 /// AppKit answers `false` even when the app hides a moment later, so its answer says nothing.
 pub fn hide(pid: i32) -> Result<()> {
-    by_pid(pid)?.hide();
+    let app = by_pid(pid)?;
+    let question = NSWorkspace::sharedWorkspace().frontmostApplication().filter(is_question);
+    app.hide();
+    // When the question closes while it is active, macOS brings the app behind it back.
+    if let Some(question) = question {
+        question.hide();
+    }
     Ok(())
+}
+
+fn is_question(app: &Retained<NSRunningApplication>) -> bool {
+    app.bundleIdentifier().is_some_and(|id| id.to_string() == SHORTCUTS_QUESTION)
 }
 
 pub fn unhide(pid: i32) -> Result<()> {

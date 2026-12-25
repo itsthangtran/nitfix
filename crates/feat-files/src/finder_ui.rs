@@ -138,7 +138,10 @@ pub fn go_to(folder: &Path) -> Result<()> {
 /// Presses Shift+Command+Period, Finder's own switch. It lasts until Finder restarts.
 pub fn toggle_hidden() -> Result<()> {
     bring_forward()?;
-    synth::post(&[Synth::KeyTap { key: PERIOD, mods: Mods { command: true, shift: true, ..Mods::default() } }]);
+    let app = apps::find(FINDER).into_iter().next().context("Finder is not running")?;
+    // The question of Shortcuts keeps the keyboard while an action runs.
+    let mods = Mods { command: true, shift: true, ..Mods::default() };
+    synth::post_to(app.pid, &[Synth::KeyTap { key: PERIOD, mods }]);
     Ok(())
 }
 
