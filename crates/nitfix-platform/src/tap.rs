@@ -7,12 +7,10 @@ use nitfix_core::{Input, Key, KeyEvent, Mods, MouseButton, Verdict};
 use objc2::rc::autoreleasepool;
 use objc2_app_kit::NSEvent;
 use objc2_application_services::AXIsProcessTrusted;
-use objc2_core_foundation::{
-    CFMachPort, CFRetained, CFRunLoop, CFRunLoopRunResult, kCFRunLoopDefaultMode,
-};
+use objc2_core_foundation::{CFMachPort, CFRetained, CFRunLoop, CFRunLoopRunResult, kCFRunLoopDefaultMode};
 use objc2_core_graphics::{
-    CGEvent, CGEventField, CGEventFlags, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement,
-    CGEventTapProxy, CGEventType,
+    CGEvent, CGEventField, CGEventFlags, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement, CGEventTapProxy,
+    CGEventType,
 };
 use std::{ffi::c_void, ptr::NonNull, sync::mpsc, thread::JoinHandle};
 
@@ -110,7 +108,8 @@ fn serve<F: FnMut(&Input) -> Verdict>(
     on_input: F,
     ready: &mpsc::Sender<Result<AssertSend<CFRetained<CFRunLoop>>>>,
 ) -> bool {
-    let context = Box::into_raw(Box::new(Context { port: None, on_input, held: Vec::new(), mods: Mods::default(), lost: false }));
+    let context =
+        Box::into_raw(Box::new(Context { port: None, on_input, held: Vec::new(), mods: Mods::default(), lost: false }));
     let port = unsafe {
         CGEvent::tap_create(
             CGEventTapLocation::SessionEventTap,
@@ -212,7 +211,9 @@ impl<F: FnMut(&Input) -> Verdict> Context<F> {
         }
         let mods = std::mem::take(&mut self.mods);
         if mods != Mods::default() {
-            for (held, key) in [(mods.command, 55), (mods.shift, 56), (mods.option, 58), (mods.control, 59), (mods.function, FN_KEY.0)] {
+            for (held, key) in
+                [(mods.command, 55), (mods.shift, 56), (mods.option, 58), (mods.control, 59), (mods.function, FN_KEY.0)]
+            {
                 if held {
                     (self.on_input)(&Input::ModsChanged { key: Key(key), mods: Mods::default() });
                 }
@@ -336,7 +337,10 @@ mod tests {
     fn modifiers_decode_independently() {
         let flags = CGEventFlags::MaskCommand | CGEventFlags::MaskShift;
         assert_eq!(decode_mods(flags), Mods { command: true, shift: true, ..Mods::default() });
-        let flags = CGEventFlags::MaskAlternate | CGEventFlags::MaskControl | CGEventFlags::MaskSecondaryFn | CGEventFlags::MaskAlphaShift;
+        let flags = CGEventFlags::MaskAlternate
+            | CGEventFlags::MaskControl
+            | CGEventFlags::MaskSecondaryFn
+            | CGEventFlags::MaskAlphaShift;
         assert_eq!(decode_mods(flags), Mods { option: true, control: true, function: true, ..Mods::default() });
     }
 
@@ -352,11 +356,17 @@ mod tests {
     fn synthesized_keys_and_clicks_decode_back_and_carry_the_mark() {
         let mods = Mods { command: true, ..Mods::default() };
         let events = synth::build(&Synth::KeyTap { key: LEFT_ARROW, mods });
-        let decoded: Vec<_> = events.iter().filter_map(|event| decode(CGEvent::r#type(Some(event)), event, false)).collect();
+        let decoded: Vec<_> =
+            events.iter().filter_map(|event| decode(CGEvent::r#type(Some(event)), event, false)).collect();
         let key = KeyEvent { key: LEFT_ARROW, mods, repeat: false };
         assert_eq!(decoded, [Input::KeyDown(key), Input::KeyUp(key)]);
         let events = synth::build(&Synth::Click { button: MouseButton::Other(4), at: (10.0, 20.0), mods });
-        assert!(events.iter().all(|event| CGEvent::integer_value_field(Some(event), CGEventField::EventSourceUserData) == synth::MAGIC));
+        assert!(
+            events
+                .iter()
+                .all(|event| CGEvent::integer_value_field(Some(event), CGEventField::EventSourceUserData)
+                    == synth::MAGIC)
+        );
         assert_eq!(
             decode(CGEvent::r#type(Some(&events[0])), &events[0], false),
             Some(Input::MouseDown { button: MouseButton::Other(4), at: (10.0, 20.0), mods, clicks: 1 })

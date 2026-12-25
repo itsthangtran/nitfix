@@ -38,7 +38,9 @@ impl Tab {
 
 fn is_open() -> bool {
     let hosts: Vec<i32> = HOSTS.iter().flat_map(|host| apps::find(host)).map(|app| app.pid).collect();
-    windows::on_screen().iter().any(|window| window.layer == LAYER && window.bounds.width > 300.0 && hosts.contains(&window.pid))
+    windows::on_screen()
+        .iter()
+        .any(|window| window.layer == LAYER && window.bounds.width > 300.0 && hosts.contains(&window.pid))
 }
 
 /// The search field takes keys only once it exists.

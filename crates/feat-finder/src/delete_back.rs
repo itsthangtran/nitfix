@@ -9,7 +9,10 @@ use crate::{
 };
 use anyhow::Result;
 use nitfix_core::{FeatureId, FilterSlot, Host, Signal};
-use std::{sync::Arc, time::{Duration, Instant}};
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 const PLACES: &[Focus] = &[Focus::Files];
 
@@ -36,7 +39,9 @@ fn back(ctx: &Ctx) -> Result<()> {
         return Ok(());
     }
     // The files of a large folder appear after its title.
-    poll(Duration::from_secs(1), || view::select_named(&left, Instant::now() + Duration::from_millis(1500)).ok().filter(|done| *done));
+    poll(Duration::from_secs(1), || {
+        view::select_named(&left, Instant::now() + Duration::from_millis(1500)).ok().filter(|done| *done)
+    });
     Ok(())
 }
 

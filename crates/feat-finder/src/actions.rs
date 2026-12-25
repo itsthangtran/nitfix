@@ -16,7 +16,10 @@ use nitfix_core::{
 };
 use nitfix_platform::{apps, defaults::Domain, finder_events as events};
 use serde_json::Value;
-use std::{path::{Path, PathBuf}, sync::Arc};
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 const PLACES: &[Focus] = &[Focus::Files, Focus::Desktop];
 const CONTROL: Mods = Mods { control: true, ..PLAIN };
@@ -50,7 +53,9 @@ impl Kind {
                 "option-shift" => Some((on, OPTION_SHIFT)),
                 _ => Some((on, mods)),
             },
-            Some(saved) => Some(serde_json::from_value::<Hotkey>(saved.clone()).map_or((on, mods), |new| (On::Key(new.key), new.mods))),
+            Some(saved) => Some(
+                serde_json::from_value::<Hotkey>(saved.clone()).map_or((on, mods), |new| (On::Key(new.key), new.mods)),
+            ),
             None => Some((on, mods)),
         }
     }

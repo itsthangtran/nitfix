@@ -32,7 +32,8 @@ impl Tickets {
     }
 
     fn poll(&mut self, name: &str) -> Result<Output> {
-        let at = self.0.iter().position(|(other, _)| other == name).ok_or_else(|| anyhow!("There is no such request"))?;
+        let at =
+            self.0.iter().position(|(other, _)| other == name).ok_or_else(|| anyhow!("There is no such request"))?;
         if self.0[at].1.is_none() {
             return Ok(Output::default());
         }

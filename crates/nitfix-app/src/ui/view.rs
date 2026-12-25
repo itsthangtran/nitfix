@@ -52,11 +52,14 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
 
     let mut page = col().key("page").w_full().px(24.0).py(20.0).gap(16.0);
     if let Some(notice) = &s.notice {
-        page = page.child(Callout::warning().description(notice).on_close(|s: &mut State| s.notice = None).build(&k).key("notice"));
+        page = page.child(
+            Callout::warning().description(notice).on_close(|s: &mut State| s.notice = None).build(&k).key("notice"),
+        );
     }
     // A new key per page starts each one at its top.
     let scroll_key = if query.is_empty() { format!("scroll-{title}") } else { "scroll-search".to_owned() };
-    let scroll = col().key(scroll_key).w_full().h_full().scroll(ScrollSpec { stick_bottom: false }).child(page.child(body));
+    let scroll =
+        col().key(scroll_key).w_full().h_full().scroll(ScrollSpec { stick_bottom: false }).child(page.child(body));
     let shell = SplitView::new(k.scroll_bar(scroll))
         .sidebar(&s.sidebar, |s: &mut State| &mut s.sidebar, sidebar(s, &k))
         .hide_sidebar_toggle()
@@ -136,7 +139,9 @@ pub(super) fn paragraph(words: &str, k: &Kit) -> El {
 
 pub(super) fn card(rows: impl Iterator<Item = El>, k: &Kit) -> El {
     col().w_full().px(16.0).radius(k.radius.lg).fill(k.c.bg_base).border(1.0, k.c.border_base).children(
-        rows.enumerate().map(|(index, row)| if index == 0 { row } else { row.border_sides([1.0, 0.0, 0.0, 0.0], k.c.border_muted) }),
+        rows.enumerate().map(
+            |(index, row)| if index == 0 { row } else { row.border_sides([1.0, 0.0, 0.0, 0.0], k.c.border_muted) },
+        ),
     )
 }
 
@@ -146,7 +151,14 @@ pub(super) fn setting(title: El, detail: &str, control: El, k: &Kit) -> El {
         .w_full()
         .gap(16.0)
         .center_y()
-        .child(col().grow(1.0).min_w(0.0).gap(3.0).child(title).child(text(detail.to_owned()).font(k.ty.small.lh(16.0)).color(k.c.text_muted).wrap().w_full()))
+        .child(
+            col()
+                .grow(1.0)
+                .min_w(0.0)
+                .gap(3.0)
+                .child(title)
+                .child(text(detail.to_owned()).font(k.ty.small.lh(16.0)).color(k.c.text_muted).wrap().w_full()),
+        )
         .child(control)
 }
 
@@ -161,14 +173,12 @@ fn feature_row(s: &State, state: &FeatureState, k: &Kit, layer: &mut Vec<El>) ->
         name = name.child(Badge::new("Experimental").variant(BadgeVariant::Warning).non_live().build(k));
     }
     let expanded = s.expanded.contains(&state.id);
-    let mut out = col()
-        .key(entry.slug)
-        .role("group")
-        .label(entry.title)
-        .w_full()
-        .py(12.0)
-        .gap(10.0)
-        .child(setting(name, entry.detail, controls(state, entry, expanded, k), k));
+    let mut out = col().key(entry.slug).role("group").label(entry.title).w_full().py(12.0).gap(10.0).child(setting(
+        name,
+        entry.detail,
+        controls(state, entry, expanded, k),
+        k,
+    ));
     if let Some(problem) = state.problem.as_deref().filter(|_| state.enabled) {
         out = out.child(problem_line(s, state, problem, k));
     }
@@ -196,7 +206,9 @@ fn controls(state: &FeatureState, entry: &'static Descriptor, expanded: bool, k:
             Button::new("Options")
                 .variant(ButtonVariant::GhostMuted)
                 .expanded(expanded)
-                .trailing_with(move |color| icon(if expanded { &glyphs::CHEVRON_UP } else { &glyphs::CHEVRON_DOWN }, 12.0).color(color))
+                .trailing_with(move |color| {
+                    icon(if expanded { &glyphs::CHEVRON_UP } else { &glyphs::CHEVRON_DOWN }, 12.0).color(color)
+                })
                 .on_press(move |s: &mut State| s.expand(id, !expanded))
                 .build(k)
                 .label(format!("Options for {}", entry.title))
@@ -210,7 +222,8 @@ fn problem_line(s: &State, state: &FeatureState, problem: &str, k: &Kit) -> El {
     let (id, slug) = (state.id, state.id.slug());
     let missing = state.id.descriptor().needs.iter().copied().find(|need| s.is_missing(*need));
     let fix = match missing {
-        Some(permission) => Button::new("Open System Settings").on_press(move |s: &mut State| s.send(Command::AllowPermission(permission))),
+        Some(permission) => Button::new("Open System Settings")
+            .on_press(move |s: &mut State| s.send(Command::AllowPermission(permission))),
         None => Button::new("Try again").on_press(move |s: &mut State| s.enable(id, true)),
     };
     row()
@@ -219,6 +232,8 @@ fn problem_line(s: &State, state: &FeatureState, problem: &str, k: &Kit) -> El {
         .gap(8.0)
         .center_y()
         .child(icon(&glyphs::WARNING, 16.0).color(k.c.warning.icon).a11y_hidden())
-        .child(text(problem.to_owned()).role("status").font(k.ty.small).color(k.c.text_base).wrap().grow(1.0).min_w(0.0))
+        .child(
+            text(problem.to_owned()).role("status").font(k.ty.small).color(k.c.text_base).wrap().grow(1.0).min_w(0.0),
+        )
         .child(fix.build(k).key(format!("fix-{slug}")))
 }

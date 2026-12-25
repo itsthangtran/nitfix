@@ -3,12 +3,7 @@
 
 use crate::common::FINDER;
 use anyhow::{Context, Result, anyhow, bail};
-use nitfix_platform::{
-    Rect, apps,
-    apps::App,
-    ax::Element,
-    log, screens, spaces, windows,
-};
+use nitfix_platform::{Rect, apps, apps::App, ax::Element, log, screens, spaces, windows};
 use serde::Deserialize;
 use std::time::{Duration, Instant};
 
@@ -47,7 +42,8 @@ pub fn is_minimized(window: &Element) -> bool {
 
 /// Standard windows that show or are hidden with their app, front to back.
 pub fn open_windows(pid: i32) -> Vec<Element> {
-    let order: Vec<u32> = windows::on_screen().iter().filter(|window| window.pid == pid).map(|window| window.id).collect();
+    let order: Vec<u32> =
+        windows::on_screen().iter().filter(|window| window.pid == pid).map(|window| window.id).collect();
     let mut open: Vec<_> = standard_windows(pid).into_iter().filter(|window| !is_minimized(window)).collect();
     open.sort_by_key(|window| {
         let id = window.window_id().unwrap_or_default();
@@ -128,7 +124,9 @@ pub fn quit_and_wait(app: &App, limit: Duration) -> Result<()> {
 pub fn real_windows(pid: i32) -> Vec<u32> {
     windows::all()
         .iter()
-        .filter(|window| window.pid == pid && window.layer == 0 && window.bounds.width >= 50.0 && window.bounds.height >= 50.0)
+        .filter(|window| {
+            window.pid == pid && window.layer == 0 && window.bounds.width >= 50.0 && window.bounds.height >= 50.0
+        })
         .map(|window| window.id)
         .filter(|id| spaces::holds_window(*id).unwrap_or(false))
         .collect()

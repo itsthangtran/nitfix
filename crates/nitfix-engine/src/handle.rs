@@ -33,7 +33,9 @@ const SERVICE_TIMEOUT: Duration = Duration::from_secs(25);
 #[derive(Debug)]
 pub enum StartError {
     /// Another copy of the app owns the socket.
-    AlreadyRunning { pid: u32 },
+    AlreadyRunning {
+        pid: u32,
+    },
     Other(anyhow::Error),
 }
 
@@ -68,7 +70,9 @@ pub(crate) struct Parts {
 impl Engine {
     /// Loads settings and starts every enabled feature in the background. `on_change` gets each
     /// new snapshot on the engine thread, so hand it to the interface and return.
-    pub fn start(on_change: impl Fn(Arc<Vec<FeatureState>>) + Send + Sync + 'static) -> Result<EngineHandle, StartError> {
+    pub fn start(
+        on_change: impl Fn(Arc<Vec<FeatureState>>) + Send + Sync + 'static,
+    ) -> Result<EngineHandle, StartError> {
         let parts = Parts {
             features: features(),
             dir: paths::support_dir(),
@@ -181,7 +185,9 @@ impl EngineHandle {
     }
 
     pub(crate) fn request(&self, request: Request, reply: impl FnOnce(Response) + Send + 'static) {
-        if let Err(mpsc::SendError(Command::Request(_, reply))) = self.0.commands.send(Command::Request(request, Box::new(reply))) {
+        if let Err(mpsc::SendError(Command::Request(_, reply))) =
+            self.0.commands.send(Command::Request(request, Box::new(reply)))
+        {
             reply(Response::Error { message: "Nitfix is quitting".into() });
         }
     }

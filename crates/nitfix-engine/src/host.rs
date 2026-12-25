@@ -1,6 +1,11 @@
 //! The `Host` that features see. Lives on the engine thread.
 
-use crate::{router::Change, runtime::Command, store::Store, system::{Guard, System}};
+use crate::{
+    router::Change,
+    runtime::Command,
+    store::Store,
+    system::{Guard, System},
+};
 use nitfix_core::{FeatureId, FilterSlot, Host, InputFilter, Invocation, Signal, ipc::Request};
 use nitfix_platform::log;
 use serde_json::Value;

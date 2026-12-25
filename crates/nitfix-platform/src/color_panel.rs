@@ -2,11 +2,14 @@
 
 use crate::main_thread;
 use objc2::{
-    DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, rc::Retained, runtime::{AnyObject, NSObject}, sel,
+    DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send,
+    rc::Retained,
+    runtime::{AnyObject, NSObject},
+    sel,
 };
 use objc2_app_kit::{
-    NSApplication, NSBackingStoreType, NSBox, NSBoxType, NSButton, NSColor, NSFont, NSImage, NSImageSymbolConfiguration, NSPanel,
-    NSTextAlignment, NSTextField, NSTitlePosition, NSView, NSWindowStyleMask,
+    NSApplication, NSBackingStoreType, NSBox, NSBoxType, NSButton, NSColor, NSFont, NSImage,
+    NSImageSymbolConfiguration, NSPanel, NSTextAlignment, NSTextField, NSTitlePosition, NSView, NSWindowStyleMask,
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_foundation::{NSInteger, NSString};
@@ -92,7 +95,12 @@ thread_local! {
 
 /// Shows the window, replacing one that is already open. `pick` runs on the main thread with the
 /// chosen id, or `None` for the reset button.
-pub fn show(title: &str, sections: &'static [Section], current: Option<String>, pick: impl Fn(Option<&'static str>) + Send + 'static) {
+pub fn show(
+    title: &str,
+    sections: &'static [Section],
+    current: Option<String>,
+    pick: impl Fn(Option<&'static str>) + Send + 'static,
+) {
     let title = title.to_owned();
     main_thread::run(move || {
         let Some(main) = MainThreadMarker::new() else { return };
@@ -143,8 +151,7 @@ fn build(
 
     let swatches: Vec<Swatch> = sections.iter().flat_map(|(_, swatches)| swatches.iter().copied()).collect();
     let chosen = swatches.iter().position(|swatch| Some(swatch.id) == current);
-    let ivars =
-        Ivars { swatches, chosen: Cell::new(None), preview, name, apply: RefCell::new(None), panel, pick };
+    let ivars = Ivars { swatches, chosen: Cell::new(None), preview, name, apply: RefCell::new(None), panel, pick };
     let controller: Retained<Controller> = unsafe { msg_send![super(Controller::alloc(main).set_ivars(ivars)), init] };
     let target: &AnyObject = &controller;
 
@@ -180,8 +187,13 @@ fn build(
 
 fn swatch_button(swatch: &Swatch, target: &AnyObject, main: MainThreadMarker) -> Retained<NSButton> {
     let title = NSString::from_str(swatch.title);
-    let image = NSImage::imageWithSystemSymbolName_accessibilityDescription(&NSString::from_str("circle.fill"), Some(&title))
-        .and_then(|image| image.imageWithSymbolConfiguration(&NSImageSymbolConfiguration::configurationWithPointSize_weight(26.0, 0.0)));
+    let image =
+        NSImage::imageWithSystemSymbolName_accessibilityDescription(&NSString::from_str("circle.fill"), Some(&title))
+            .and_then(|image| {
+                image.imageWithSymbolConfiguration(&NSImageSymbolConfiguration::configurationWithPointSize_weight(
+                    26.0, 0.0,
+                ))
+            });
     let button = unsafe { NSButton::buttonWithTitle_target_action(&title, Some(target), Some(sel!(preview:)), main) };
     if let Some(image) = image {
         button.setImage(Some(&image));

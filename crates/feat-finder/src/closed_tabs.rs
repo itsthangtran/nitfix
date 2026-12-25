@@ -8,7 +8,11 @@ use crate::{
 use anyhow::Result;
 use nitfix_core::{FeatureId, FilterSlot, Host, Mods, Signal};
 use nitfix_platform::finder_events::{self as events, View};
-use std::{path::{Path, PathBuf}, sync::{Arc, Mutex}, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 const LIMIT: usize = 50;
 const CLOSE_PLACES: &[Focus] = &[Focus::Files, Focus::Sidebar];

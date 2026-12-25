@@ -39,7 +39,8 @@ fn helper() -> Result<PathBuf> {
 }
 
 fn ask(request: &Value) -> Result<Value> {
-    let mut child = Command::new(helper()?).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
+    let mut child =
+        Command::new(helper()?).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
     if let Some(mut input) = child.stdin.take() {
         input.write_all(request.to_string().as_bytes())?;
     }
@@ -58,7 +59,10 @@ fn ask(request: &Value) -> Result<Value> {
 
 /// Keeps a suggestion usable as a visible file name of sensible length.
 fn clean(name: &str) -> Option<String> {
-    let mut name: String = name.chars().map(|letter| if matches!(letter, '/' | ':') || letter.is_control() { ' ' } else { letter }).collect();
+    let mut name: String = name
+        .chars()
+        .map(|letter| if matches!(letter, '/' | ':') || letter.is_control() { ' ' } else { letter })
+        .collect();
     while name.len() > 100 {
         name.pop();
     }

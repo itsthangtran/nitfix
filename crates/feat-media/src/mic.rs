@@ -1,11 +1,23 @@
 //! Microphone mute: by hand with a menu bar icon, and by itself while typing.
 
-use crate::{levels, options::{self, Request, on_off}, state::StateFile};
+use crate::{
+    levels,
+    options::{self, Request, on_off},
+    state::StateFile,
+};
 use anyhow::{Context, Result};
-use nitfix_core::{Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Invocation, Output, Signal, Verdict, settings::OptionSpec};
-use nitfix_platform::{audio::{self, Device, Direction}, log, process, result_panel};
+use nitfix_core::{
+    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Invocation, Output, Signal, Verdict, settings::OptionSpec,
+};
+use nitfix_platform::{
+    audio::{self, Device, Direction},
+    log, process, result_panel,
+};
 use serde_json::{Value, json};
-use std::{sync::{Mutex, MutexGuard, PoisonError}, time::{Duration, Instant}};
+use std::{
+    sync::{Mutex, MutexGuard, PoisonError},
+    time::{Duration, Instant},
+};
 
 const TYPED: &str = "typed";
 const TIMER: u64 = 1;
@@ -22,7 +34,10 @@ enum Typing {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Event {
-    Key { in_use: bool, muted: bool },
+    Key {
+        in_use: bool,
+        muted: bool,
+    },
     /// No key for a while, or the feature stops.
     Pause,
     /// The user muted the microphone with the action.
@@ -166,7 +181,11 @@ impl Feature for MuteWhileTyping {
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
         shared().apply(Event::Pause)?;
         unmute_marked()?;
-        host.add_filter(self.id(), FilterSlot::Normal, Box::new(KeyFilter { post: host.poster(self.id()), last: None }));
+        host.add_filter(
+            self.id(),
+            FilterSlot::Normal,
+            Box::new(KeyFilter { post: host.poster(self.id()), last: None }),
+        );
         Ok(())
     }
 
@@ -177,9 +196,13 @@ impl Feature for MuteWhileTyping {
     fn on_signal(&mut self, signal: &Signal, host: &dyn Host) -> Result<()> {
         let mut shared = shared();
         let event = match signal {
-            Signal::Custom { name: TYPED, .. } if shared.typing == Typing::Muted => Event::Key { in_use: true, muted: true },
+            Signal::Custom { name: TYPED, .. } if shared.typing == Typing::Muted => {
+                Event::Key { in_use: true, muted: true }
+            }
             Signal::Custom { name: TYPED, .. } => {
-                let Some(device) = audio::microphone_in_use().then(|| audio::default_device(Direction::Input)).flatten() else {
+                let Some(device) =
+                    audio::microphone_in_use().then(|| audio::default_device(Direction::Input)).flatten()
+                else {
                     return Ok(());
                 };
                 Event::Key { in_use: true, muted: shared.muted(&device) }
@@ -324,7 +347,8 @@ fn refresh_icon() {
     };
     match muted.filter(|muted| icon_shows(&wish, *muted)) {
         Some(muted) => {
-            let (icon, label) = if muted { ("mic.slash.fill", "Microphone is muted") } else { ("mic.fill", "Microphone is on") };
+            let (icon, label) =
+                if muted { ("mic.slash.fill", "Microphone is muted") } else { ("mic.fill", "Microphone is on") };
             result_panel::show_icon(icon, label, || {
                 if let Err(error) = ask(Request::Toggle) {
                     result_panel::show_message("exclamationmark.triangle", &format!("{error:#}"));
@@ -364,7 +388,10 @@ mod tests {
 
     #[test]
     fn typing_mutes_once_and_the_pause_unmutes() {
-        assert_eq!(play(&[KEY, KEY, Event::Pause, Event::Pause]), [Effect::Mute, Effect::Wait, Effect::Unmute, Effect::None]);
+        assert_eq!(
+            play(&[KEY, KEY, Event::Pause, Event::Pause]),
+            [Effect::Mute, Effect::Wait, Effect::Unmute, Effect::None]
+        );
     }
 
     #[test]
@@ -387,7 +414,10 @@ mod tests {
     #[test]
     fn shortcuts_are_not_typing() {
         use nitfix_core::{Key, KeyEvent, Mods};
-        use std::sync::{Arc, atomic::{AtomicU32, Ordering}};
+        use std::sync::{
+            Arc,
+            atomic::{AtomicU32, Ordering},
+        };
         let count = Arc::new(AtomicU32::new(0));
         let seen = count.clone();
         let post = Box::new(move |_, _| {

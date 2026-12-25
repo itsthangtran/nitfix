@@ -4,7 +4,8 @@ use crate::file_meta::{rename_new, set_xattr, xattr};
 use anyhow::{Result, anyhow};
 use objc2::rc::autoreleasepool;
 use objc2_foundation::{
-    NSArray, NSData, NSFileManager, NSPropertyListFormat, NSPropertyListMutabilityOptions, NSPropertyListSerialization, NSString, NSURL,
+    NSArray, NSData, NSFileManager, NSPropertyListFormat, NSPropertyListMutabilityOptions, NSPropertyListSerialization,
+    NSString, NSURL,
 };
 use std::{io, path::Path, ptr};
 
@@ -47,7 +48,11 @@ pub fn add_keyword(path: &Path, word: &str) -> Result<()> {
         let words: Vec<_> = words.iter().map(|word| NSString::from_str(word)).collect();
         let words = NSArray::from_retained_slice(&words);
         let data = unsafe {
-            NSPropertyListSerialization::dataWithPropertyList_format_options_error(&words, NSPropertyListFormat::BinaryFormat_v1_0, 0)
+            NSPropertyListSerialization::dataWithPropertyList_format_options_error(
+                &words,
+                NSPropertyListFormat::BinaryFormat_v1_0,
+                0,
+            )
         }
         .map_err(|error| anyhow!("{}", error.localizedDescription()))?;
         set_xattr(path, KEYWORDS, &data.to_vec())
