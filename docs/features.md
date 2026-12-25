@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means someone watched the feature work in the running app and recorded evidence.
 
-226 of 296 verified.
+249 of 296 verified.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -260,44 +260,44 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Copy Folder Tree | Finder only; copies the folder structure as a visual tree. | services | service | [Verified](../verification/evidence/service.copy-folder-tree.json) |
 | Combine Contents of Folders | Finder only; moves folder contents into the alphabetically first folder and deletes emptied ones. | services | service | [Verified](../verification/evidence/service.combine-folders.json) |
 | Show Symlink Original | Finder only; reveals the target of a symlink. | services | service | [Verified](../verification/evidence/service.show-symlink-original.json) |
-| Pick Color | Lets the user sample a screen color and returns it. | shortcuts | intent | Not verified |
+| Pick Color | Lets the user sample a screen color and returns it. | shortcuts | intent | [Verified](../verification/evidence/intent.pick-color.json) |
 | Rename Files with AI | Renames input images and PDFs with on-device AI descriptions. | shortcuts | intent | Not verified |
-| Scan QR Code (Interactive) | User selects a screen region; returns the decoded codes. | shortcuts | intent | Not verified |
-| Capture Text (Interactive) | User selects a screen region; returns the recognized text. | shortcuts | intent | Not verified |
+| Scan QR Code (Interactive) | User selects a screen region; returns the decoded codes. | shortcuts | intent | [Verified](../verification/evidence/intent.scan-code-interactive.json) |
+| Capture Text (Interactive) | User selects a screen region; returns the recognized text. | shortcuts | intent | [Verified](../verification/evidence/intent.capture-text.json) |
 | Capture and Translate Text (Interactive) | User selects a screen region and its text is translated. | shortcuts | intent | Not verified |
-| Get Links to Selected Mail Messages | Returns links for the messages selected in Mail. | shortcuts | intent | Not verified |
-| Copy Links to Selected Mail Messages | Copies links for the messages selected in Mail. | shortcuts | intent | Not verified |
-| Get Links to Selected Notes | Returns links for the notes selected in Notes. | shortcuts | intent | Not verified |
-| Copy Links to Selected Notes | Copies links for the notes selected in Notes. | shortcuts | intent | Not verified |
-| Start Cleaning Mode | Starts cleaning mode, blacking the screen and blocking input. | shortcuts | intent | Not verified |
-| Start Cat Mode | Starts cat mode, blocking keyboard and mouse. | shortcuts | intent | Not verified |
+| Get Links to Selected Mail Messages | Returns links for the messages selected in Mail. | shortcuts | intent | [Verified](../verification/evidence/intent.get-mail-links.json) |
+| Copy Links to Selected Mail Messages | Copies links for the messages selected in Mail. | shortcuts | intent | [Verified](../verification/evidence/intent.copy-mail-links.json) |
+| Get Links to Selected Notes | Returns links for the notes selected in Notes. | shortcuts | intent | [Verified](../verification/evidence/intent.get-note-links.json) |
+| Copy Links to Selected Notes | Copies links for the notes selected in Notes. | shortcuts | intent | [Verified](../verification/evidence/intent.copy-note-links.json) |
+| Start Cleaning Mode | Starts cleaning mode, blacking the screen and blocking input. | shortcuts | intent | [Verified](../verification/evidence/intent.start-cleaning-mode.json) |
+| Start Cat Mode | Starts cat mode, blocking keyboard and mouse. | shortcuts | intent | [Verified](../verification/evidence/intent.start-cat-mode.json) |
 | Export App Settings | Exports chosen apps' settings as .app-settings files. | shortcuts | intent | Not verified |
-| Get Auto-Quit State | Returns whether automatic quit and hide is enabled. | shortcuts | intent | Not verified |
-| Set Auto-Quit State | Turns automatic quit and hide on or off. | shortcuts | intent | Not verified |
-| Get Dock Edge Activation | Returns whether the Dock may appear from the screen edge. | shortcuts | intent | Not verified |
-| Set Dock Edge Activation | Allows or blocks the Dock appearing from the screen edge. | shortcuts | intent | Not verified |
-| Get Keep Awake State | Returns whether keep awake is active. | shortcuts | intent | Not verified |
-| Set Keep Awake State | Starts or stops keeping the Mac awake. | shortcuts | intent | Not verified |
+| Get Auto-Quit State | Returns whether automatic quit and hide is enabled. | shortcuts | intent | [Verified](../verification/evidence/intent.get-auto-quit.json) |
+| Set Auto-Quit State | Turns automatic quit and hide on or off. | shortcuts | intent | [Verified](../verification/evidence/intent.set-auto-quit.json) |
+| Get Dock Edge Activation | Returns whether the Dock may appear from the screen edge. | shortcuts | intent | [Verified](../verification/evidence/intent.get-dock-edge-activation.json) |
+| Set Dock Edge Activation | Allows or blocks the Dock appearing from the screen edge. | shortcuts | intent | [Verified](../verification/evidence/intent.set-dock-edge-activation.json) |
+| Get Keep Awake State | Returns whether keep awake is active. | shortcuts | intent | [Verified](../verification/evidence/intent.get-keep-awake.json) |
+| Set Keep Awake State | Starts or stops keeping the Mac awake. | shortcuts | intent | [Verified](../verification/evidence/intent.set-keep-awake.json) |
 | Get Sound Mute State | Returns whether sound output is muted. | shortcuts | intent | [Verified](../verification/evidence/intent.get-sound-mute.json) |
 | Set Sound Mute State | Mutes, unmutes, or toggles sound output. | shortcuts | intent | [Verified](../verification/evidence/intent.set-sound-mute.json) |
 | Get Microphone Mute State | Returns whether the microphone is muted. | shortcuts | intent | Not verified |
 | Set Microphone Mute State | Mutes, unmutes, or toggles the microphone. | shortcuts | intent | Not verified |
 | Toggle Finder | Shows Finder, or hides it if frontmost. | shortcuts | intent | Not verified |
 | Toggle Terminal | Shows Terminal, or hides it if frontmost. | shortcuts | intent | Not verified |
-| Toggle Passwords Menu Bar Window | Opens or closes the Passwords menu bar window. | shortcuts | intent | Not verified |
-| Toggle Weather Menu Bar Window | Opens or closes the Weather menu bar window. | shortcuts | intent | Not verified |
+| Toggle Passwords Menu Bar Window | Opens or closes the Passwords menu bar window. | shortcuts | intent | [Verified](../verification/evidence/intent.toggle-passwords-window.json) |
+| Toggle Weather Menu Bar Window | Opens or closes the Weather menu bar window. | shortcuts | intent | [Verified](../verification/evidence/intent.toggle-weather-window.json) |
 | Toggle Now Playing Window | Opens or closes the Now Playing window. | shortcuts | intent | Not verified |
 | Toggle Hot Corners | Disables hot corners or restores them. | shortcuts | intent | [Verified](../verification/evidence/intent.toggle-hot-corners.json) |
 | Show Poof Animation | Plays the poof cloud animation on screen. | shortcuts | intent | Not verified |
-| Get Media Keys App Control Target | Returns which app media keys are sent to. | shortcuts | intent | Not verified |
-| Set Media Keys App Control Target | Sets media keys to Music, Podcasts, Spotify, or system default. | shortcuts | intent | Not verified |
+| Get Media Keys App Control Target | Returns which app media keys are sent to. | shortcuts | intent | [Verified](../verification/evidence/intent.get-media-keys-target.json) |
+| Set Media Keys App Control Target | Sets media keys to Music, Podcasts, Spotify, or system default. | shortcuts | intent | [Verified](../verification/evidence/intent.set-media-keys-target.json) |
 | Get Latest Screenshots | Returns the most recent screenshot files. | shortcuts | intent | Not verified |
-| Cycle Audio Output | Switches to the next output device. | shortcuts | intent | Not verified |
+| Cycle Audio Output | Switches to the next output device. | shortcuts | intent | [Verified](../verification/evidence/intent.cycle-audio-output.json) |
 | Cycle Audio Input | Switches to the next input device. | shortcuts | intent | Not verified |
-| Isolate Window | Hides other apps and minimizes the app's other windows. | shortcuts | intent | Not verified |
-| Set Default Browser | Changes the default browser without a prompt. | shortcuts | intent | Not verified |
+| Isolate Window | Hides other apps and minimizes the app's other windows. | shortcuts | intent | [Verified](../verification/evidence/intent.isolate-window.json) |
+| Set Default Browser | Changes the default browser without a prompt. | shortcuts | intent | [Verified](../verification/evidence/intent.set-default-browser.json) |
 | Set Folder Color | Applies a hex color to input folders, including iCloud folders. | shortcuts | intent | Not verified |
-| Set Function Keys Enabled | Sets whether F keys act as standard function keys. | shortcuts | intent | Not verified |
+| Set Function Keys Enabled | Sets whether F keys act as standard function keys. | shortcuts | intent | [Verified](../verification/evidence/intent.set-function-keys.json) |
 | Set iOS Notifications Enabled | Turns mirrored iPhone notifications on or off. | shortcuts | intent | Not verified |
 | Set Grayscale Mode | Turns grayscale on, off, or toggles it. | shortcuts | intent | [Verified](../verification/evidence/intent.set-grayscale.json) |
 | Switch Space | Jumps to the next or previous Space without animation. | shortcuts | intent | Not verified |
