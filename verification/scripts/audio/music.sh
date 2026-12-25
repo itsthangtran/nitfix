@@ -1,10 +1,6 @@
 # block-music-launch and media-keys-target with Music. Grants Nitfix and the guest agent Automation of Music first.
 . /tmp/nitfix/scripts/media/lib.sh
-db=$(sudo lsof -c tccd -Fn 2>/dev/null | sed -n 's/^n\(.*TCC\.db\)$/\1/p' | sort -u | grep -v '^/Library' | head -1)
-for client in "io.github.itsthangtran.nitfix 0" "$(readlink -f /opt/homebrew/bin/tart-guest-agent) 1"; do
-  read -r id type <<<"$client"
-  sudo sqlite3 "$db" ".timeout 20000" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier_type, indirect_object_identifier) VALUES ('kTCCServiceAppleEvents','$id',$type,2,4,1,0,'com.apple.Music');"
-done; sudo killall tccd
+grant AppleEvents com.apple.Music
 running() { pgrep -x Music >/dev/null; }; stopped() { ! running; }
 stop() { killall Music 2>/dev/null; until_true 8 stopped; sleep 1; }
 stop; B=block-music-launch
