@@ -21,7 +21,7 @@ shift 2
 commit=$(cat "$RUNS/bundled-commit")
 rm -rf "$RUNS/results"
 status=0
-tools/vm.sh lease "$lane" verification/scripts/lib/guest.sh "$script" "$@" || status=$?
+timeout 280 tools/vm.sh lease "$lane" verification/scripts/lib/guest.sh "$script" "$@" || status=$?
 for result in "$RUNS"/results/*.json; do
   [ -e "$result" ] && [ "$(jq -r .pass "$result")" = true ] || continue
   jq --arg commit "$commit" '{commit: $commit, macos, env: "vm", steps, observed, artifacts: ["verification/scripts/" + .artifact, "verification/scripts/lib/drive.py", "verification/scripts/lib/ui.swift"]}' \
