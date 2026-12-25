@@ -1,0 +1,18 @@
+{
+  "commit": "a34ee7a",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "off: Return renames",
+    "Return opens the folder",
+    "Shift+Return renames",
+    "Return ends the rename",
+    "and opens nothing",
+    "F2 renames",
+    "off again: Return renames"
+  ],
+  "observed": "off: Return renames [AXTextField]; Return opens the folder [~/nitfix-finder/sub/]; Shift+Return renames [AXTextField]; Return ends the rename [yes]; and opens nothing [com.apple.finder ~/nitfix-finder/]; F2 renames [AXTextField]; off again: Return renames [AXTextField]",
+  "artifacts": [
+    "verification/scripts/finder/keys.sh"
+  ]
+}

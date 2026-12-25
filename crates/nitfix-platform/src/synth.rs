@@ -74,6 +74,8 @@ pub(crate) fn build(event: &Synth) -> Vec<CFRetained<CGEvent>> {
         Synth::Click { button, at, mods } => {
             [true, false].iter().filter_map(|down| mouse_event(*button, *at, *mods, *down)).collect()
         }
+        Synth::Press { button, at } => mouse_event(*button, *at, Mods::default(), true).into_iter().collect(),
+        Synth::Release { button, at } => mouse_event(*button, *at, Mods::default(), false).into_iter().collect(),
     }
 }
 

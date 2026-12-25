@@ -1,0 +1,18 @@
+{
+  "commit": "a34ee7a",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "off: Escape stays",
+    "Escape goes up",
+    "ends a rename first",
+    "Quick Look is open",
+    "closes Quick Look first",
+    "search field has the keyboard",
+    "off again: Escape stays"
+  ],
+  "observed": "off: Escape stays [~/nitfix-finder/sub/deep/]; Escape goes up [~/nitfix-finder/sub/]; ends a rename first [AXOutline ~/nitfix-finder/]; Quick Look is open [1]; closes Quick Look first [0 ~/nitfix-finder/]; search field has the keyboard [AXTextField]; off again: Escape stays [~/nitfix-finder/sub/]",
+  "artifacts": [
+    "verification/scripts/finder/keys.sh"
+  ]
+}

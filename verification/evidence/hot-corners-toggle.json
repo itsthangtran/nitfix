@@ -1,0 +1,14 @@
+{
+  "commit": "a8a6e30",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "set the hotkey of hot-corners-toggle to Control-Option-Shift-Command-K",
+    "press the hotkey",
+    "press the hotkey"
+  ],
+  "observed": "Nitfix agrees with macOS before: on; macOS changed from True to False; Nitfix agrees: off; a second press restores True",
+  "artifacts": [
+    "verification/scripts/toggles/run.py"
+  ]
+}

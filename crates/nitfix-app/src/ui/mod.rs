@@ -1,5 +1,6 @@
 //! The Settings window. Everything here works from [`State`] alone, so it renders headless.
 
+mod inspector;
 pub mod names;
 pub mod options;
 mod pages;
@@ -7,7 +8,7 @@ pub mod search;
 mod state;
 mod view;
 
-pub use state::{Command, Page, Slot, State};
+pub use state::{Command, Finding, FoundApp, Page, Slot, State};
 pub use view::view;
 
 /// Default window size in points.

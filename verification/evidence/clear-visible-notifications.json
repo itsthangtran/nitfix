@@ -1,0 +1,14 @@
+{
+  "commit": "3d7d3f4d84c4ebc08dafc5153cb790ffd142199e",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "tools/vm.sh lease b verification/scripts/notifications/run.sh clear-visible-notifications"
+  ],
+  "observed": "Notifications were on screen. The shortcut closed them within three seconds. Notification Center stayed closed.",
+  "artifacts": [
+    "verification/scripts/notifications/run.sh",
+    "verification/scripts/input/lib.sh",
+    "verification/scripts/input/ui.m"
+  ]
+}

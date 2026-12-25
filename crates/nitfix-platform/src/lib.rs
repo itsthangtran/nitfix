@@ -37,6 +37,7 @@ pub mod overlay;
 pub mod panels;
 pub mod pasteboard;
 pub mod paths;
+pub mod peer;
 pub mod permissions;
 pub mod power;
 mod private;

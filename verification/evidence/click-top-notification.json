@@ -1,0 +1,14 @@
+{
+  "commit": "3d7d3f4d84c4ebc08dafc5153cb790ffd142199e",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "tools/vm.sh lease b verification/scripts/notifications/run.sh click-top-notification"
+  ],
+  "observed": "A notification was on screen. Its sender came in front of TextEdit. In front: com.apple.ScriptEditor2.",
+  "artifacts": [
+    "verification/scripts/notifications/run.sh",
+    "verification/scripts/input/lib.sh",
+    "verification/scripts/input/ui.m"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "commit": "3d7d3f4d84c4ebc08dafc5153cb790ffd142199e",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "tools/vm.sh lease b verification/scripts/keyboard/run.sh disable-command-tab"
+  ],
+  "observed": "Command+Tab switched from Finder to TextEdit. With the feature on, TextEdit stayed in front. No switcher window appeared. Typing still worked. Once off, Command+Tab switched to Finder again.",
+  "artifacts": [
+    "verification/scripts/keyboard/run.sh",
+    "verification/scripts/input/lib.sh",
+    "verification/scripts/input/ui.m"
+  ]
+}

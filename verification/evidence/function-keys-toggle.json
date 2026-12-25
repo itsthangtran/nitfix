@@ -1,0 +1,14 @@
+{
+  "commit": "c87341e",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "set the hotkey of function-keys-toggle to Control-Option-Shift-Command-K",
+    "press the hotkey",
+    "press the hotkey"
+  ],
+  "observed": "Nitfix agrees with macOS before: off; macOS changed from False to True; Nitfix agrees: on; a second press restores False",
+  "artifacts": [
+    "verification/scripts/toggles/run.py"
+  ]
+}
