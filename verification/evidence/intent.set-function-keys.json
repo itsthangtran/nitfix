@@ -1,0 +1,13 @@
+{
+  "commit": "aa51b1f",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-set-function-keys-on",
+    "shortcuts run nf-set-function-keys-off"
+  ],
+  "observed": "set-function-keys-on finishes; the setting after on: 1; set-function-keys-off finishes; the setting after off: 0",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}

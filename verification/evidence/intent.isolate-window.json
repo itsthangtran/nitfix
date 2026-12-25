@@ -1,0 +1,12 @@
+{
+  "commit": "3ec3218",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-isolate-window"
+  ],
+  "observed": "before: Finder shows and no window is minimized; before: TextEdit is in front; isolate-window finishes; one of two TextEdit windows is minimized; Finder is visible: false",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}

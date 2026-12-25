@@ -1,0 +1,12 @@
+{
+  "commit": "566f12c",
+  "macos": "27.3 (26C62)",
+  "env": "vm",
+  "steps": [
+    "shortcuts run nf-start-cleaning-mode"
+  ],
+  "observed": "before: a key types; start-cleaning-mode finishes; the mode is on; a key does nothing now; after the end keys type again",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.sh"
+  ]
+}
