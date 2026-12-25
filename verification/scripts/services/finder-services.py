@@ -2,6 +2,7 @@
 import binascii, hashlib, json, os, subprocess, time
 
 import drive as d
+import shortcut
 
 ME = "services/finder-services.py"
 
@@ -298,6 +299,44 @@ def original(slug):
     return "Finder showed deep/target.txt selected"
 
 
+def send(verb, keeps):
+    def case(slug):
+        f = d.fresh(slug)
+        a, to = d.write(f / "from/a.txt", "x"), f / "to"
+        to.mkdir()
+        before = ["from", "from/a.txt", "to"]
+        on(slug)
+        click(f"{verb} To…", [a])
+        d.cancel_panel(verb)
+        d.same("files after Cancel", listing(f), before)
+        click(f"{verb} To…", [a])
+        d.in_panel(to, verb)
+        d.until(f"the file in {to.name}", lambda: listing(f) == sorted(["from", "to", "to/a.txt"] + (["from/a.txt"] if keeps else [])))
+        refuses(slug, f"{verb} To…", [to / "a.txt"], lambda: listing(f))
+        return f"the panel asked for a folder; Cancel changed nothing; choosing one {'copied' if keeps else 'moved'} the file there"
+
+    return case
+
+
+def run_shortcut(slug):
+    shortcut.install()
+    f = d.fresh(slug)
+    paths = files("a.txt", "b.txt")(f)
+    on(slug)
+    d.set_clipboard("before")
+    click("Run Shortcut", paths)
+    text = d.alert()
+    d.expect(f"alert {text}", any("Choose the shortcut" in t for t in text))
+    d.shot("service-shortcut")
+    d.answer("Run")
+    d.until("the shortcut to run", lambda: d.clipboard() != "before", 40)
+    d.expect(f"both names in {d.clipboard()!r}", "a" in d.clipboard() and "b" in d.clipboard())
+    d.step(f"choose {shortcut.NAME}, a shortcut that copies the names of the files it gets, and read the clipboard")
+    d.set_clipboard("untouched")
+    refuses(slug, "Run Shortcut", paths, d.clipboard)
+    return "after choosing the shortcut in the question it got both files and copied their names"
+
+
 def uri(name):
     return lambda f: (f / name).as_uri()
 
@@ -327,4 +366,7 @@ d.run_cases({
     "service.are-identical": identical,
     "service.are-identical-interactive": compare,
     "service.show-symlink-original": original,
+    "service.move-to": send("Move", False),
+    "service.copy-to": send("Copy", True),
+    "service.run-shortcut": run_shortcut,
 }, ME)

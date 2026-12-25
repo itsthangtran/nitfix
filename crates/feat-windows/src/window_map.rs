@@ -338,7 +338,7 @@ fn read(window: &Element) -> Option<Details> {
         size: (frame.width, frame.height),
         buttons: buttons.into_iter().filter_map(|(button, frame)| Some((button, frame?))).collect(),
         fullscreen: window.flag("AXFullScreen").unwrap_or(false),
-        standard: window.string("AXSubrole").is_ok_and(|kind| kind == "AXStandardWindow"),
+        standard: desktop::is_standard(window),
     })
 }
 

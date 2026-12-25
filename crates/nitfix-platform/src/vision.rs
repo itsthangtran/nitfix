@@ -17,7 +17,7 @@ use std::{
     path::Path,
     ptr,
     ptr::NonNull,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, PoisonError},
 };
 
 /// Contents of every QR code and barcode in an image, top to bottom as the system finds them.
@@ -131,10 +131,22 @@ pub fn write_stripped(from: &Path, to: &Path, everything: bool) -> Result<()> {
         }
         drop(output);
         let written = self::source(to).ok_or_else(|| anyhow!("The image could not be written"))?;
-        if unsafe { written.count() } != count || located(&written) {
+        if unsafe { written.count() } != count || located(&written) || left_over(&written, everything) {
             bail!("The metadata could not be removed from this image");
         }
         Ok(())
+    })
+}
+
+const RATING: &str = "xmp:Rating";
+
+/// Whether metadata stayed that had to go, apart from facts about the pixels.
+fn left_over(written: &CGImageSource, everything: bool) -> bool {
+    (0..unsafe { written.count() }).filter_map(|index| unsafe { written.metadata_at_index(index, None) }).any(|all| {
+        tags(&all).iter().any(|tag| {
+            let technical = tag == RATING || ["tiff:", "exif:", "iio:"].iter().any(|kind| tag.starts_with(kind));
+            is_location(tag) || everything && !technical
+        })
     })
 }
 
@@ -180,6 +192,15 @@ fn copy_with_metadata(source: &CGImageSource, output: &CGImageDestination, every
         };
         kept
     };
+    // HEIC keeps its old XMP section when nothing takes its place, so it gets "not rated".
+    let had_xmp = unsafe { source.metadata_at_index(0, None) }
+        .is_some_and(|all| tags(&all).iter().any(|tag| tag == "iio:hasXMP"));
+    if had_xmp
+        && !tags(&metadata).iter().any(|tag| tag == RATING)
+        && !unsafe { metadata.set_value_with_path(None, &CFString::from_str(RATING), &CFString::from_str("0")) }
+    {
+        return false;
+    }
     let metadata: &CFType = &metadata;
     let merge: &CFType = CFBoolean::new(false);
     let keys = unsafe { [kCGImageDestinationMetadata, kCGImageDestinationMergeMetadata] };
@@ -189,22 +210,29 @@ fn copy_with_metadata(source: &CGImageSource, output: &CGImageDestination, every
 
 fn without_location(all: &CGImageMetadata) -> Option<CFRetained<CGMutableImageMetadata>> {
     let kept = unsafe { CGMutableImageMetadata::new_copy(all) }?;
+    for path in tags(all).iter().filter(|path| is_location(path)) {
+        unsafe { kept.remove_tag_with_path(None, &CFString::from_str(path)) };
+    }
+    Some(kept)
+}
+
+fn is_location(path: &str) -> bool {
+    path.to_ascii_uppercase().contains("GPS")
+}
+
+/// The path of every metadata tag, as in `tiff:Orientation`.
+fn tags(all: &CGImageMetadata) -> Vec<String> {
     let found: Arc<Mutex<Vec<String>>> = Arc::default();
     let sink = found.clone();
     let visit = RcBlock::new(move |path: NonNull<CFString>, _: NonNull<CGImageMetadataTag>| -> Bool {
         let path = unsafe { path.as_ref() }.to_string();
-        if path.to_ascii_uppercase().contains("GPS")
-            && let Ok(mut found) = sink.lock()
-        {
+        if let Ok(mut found) = sink.lock() {
             found.push(path);
         }
         Bool::YES
     });
     unsafe { all.enumerate_tags_using_block(None, None, RcBlock::as_ptr(&visit).cast()) };
-    for path in found.lock().ok()?.iter() {
-        unsafe { kept.remove_tag_with_path(None, &CFString::from_str(path)) };
-    }
-    Some(kept)
+    std::mem::take(&mut *found.lock().unwrap_or_else(PoisonError::into_inner))
 }
 
 #[cfg(test)]
@@ -260,21 +288,51 @@ mod tests {
         })
     }
 
+    /// The same picture with metadata that only XMP can hold.
+    fn with_xmp(from: &Path, to: &Path) -> Result<()> {
+        let source = source(from).context("source")?;
+        let kind = unsafe { source.r#type() }.context("type")?;
+        let url = CFURL::from_file_path(to).context("url")?;
+        let output = unsafe { CGImageDestination::with_url(&url, &kind, 1, None) }.context("destination")?;
+        let image = unsafe { source.image_at_index(0, None) }.context("image")?;
+        let all = unsafe { source.metadata_at_index(0, None) }.context("metadata")?;
+        let all = unsafe { CGMutableImageMetadata::new_copy(&all) }.context("copy")?;
+        for (path, value) in [("xmp:CreatorTool", "SecretTool"), ("exif:GPSAreaInformation", "SecretPlace")] {
+            let (path, value) = (CFString::from_str(path), CFString::from_str(value));
+            assert!(unsafe { all.set_value_with_path(None, &path, &value) });
+        }
+        let dpi = CFNumber::new_i64(144);
+        let keys = unsafe { [objc2_image_io::kCGImagePropertyDPIWidth, objc2_image_io::kCGImagePropertyDPIHeight] };
+        let options = CFDictionary::<CFString, CFType>::from_slices(&keys, &[&dpi, &dpi]);
+        unsafe { output.add_image_and_metadata(&image, Some(&all), Some(options.as_opaque())) };
+        assert!(unsafe { output.finalize() });
+        Ok(())
+    }
+
+    fn holds(path: &Path, text: &str) -> bool {
+        fs::read(path).is_ok_and(|bytes| bytes.windows(text.len()).any(|part| part == text.as_bytes()))
+    }
+
     #[test]
     fn location_and_metadata_go_while_orientation_stays() -> Result<()> {
         let dir = std::env::temp_dir().join(format!("nitfix-vision-{}", std::process::id()));
         fs::create_dir_all(&dir)?;
         for kind in ["jpeg", "heic", "png", "tiff"] {
-            let from = picture(&dir, kind)?;
-            assert!(has_location(&from), "{kind}");
-            assert_eq!(image_size(&from), Some((2, 3)), "{kind}");
-            let to = dir.join("stripped");
-            write_stripped(&from, &to, false)?;
-            assert!(!has_location(&to) && has_camera(&to), "{kind}");
-            assert_eq!(image_size(&to), Some((2, 3)), "{kind}");
-            write_stripped(&from, &to, true)?;
-            assert!(!has_location(&to) && !has_camera(&to), "{kind}");
-            assert_eq!(image_size(&to), Some((2, 3)), "{kind}");
+            let (plain, rich) = (picture(&dir, kind)?, dir.join("with xmp"));
+            with_xmp(&plain, &rich)?;
+            assert_eq!(image_size(&plain), Some((2, 3)), "{kind}");
+            for from in [&plain, &rich] {
+                let size = image_size(from);
+                assert!(has_location(from), "{kind}");
+                let to = dir.join("stripped");
+                write_stripped(from, &to, false)?;
+                assert!(!has_location(&to) && has_camera(&to) && holds(&to, "SecretTool") == (*from == rich), "{kind}");
+                assert_eq!(image_size(&to), size, "{kind}");
+                write_stripped(from, &to, true)?;
+                assert!(!has_location(&to) && !has_camera(&to), "{kind}");
+                assert!(!holds(&to, "SecretTool") && !holds(&to, "SecretPlace"), "{kind}");
+                assert_eq!(image_size(&to), size, "{kind}");
+            }
         }
         assert!(write_stripped(&dir.join("plain.bmp"), &dir.join("stripped"), true).is_err());
         assert_eq!(image_size(&dir.join("missing")), None);

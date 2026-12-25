@@ -1,0 +1,19 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.copy-to-inline with {'folders': ['/Users/admin/Documents/verify/finder-menu.copy-to-inline/One', '/Users/admin/Documents/verify/finder-menu.copy-to-inline/Two'], 'only-from:/Users/admin/Documents/verify/finder-menu.copy-to-inline/Two': ['/Users/admin/Documents/verify/finder-menu.copy-to-inline/from']}",
+    "right click o.txt: no Copy to Two row",
+    "right click a.txt in Finder and click Copy to Two",
+    "right click o.txt in Finder and click Copy to One",
+    "right click a.txt: no Copy to One row",
+    "turned finder-menu.copy-to-inline off first, so Finder's menu is back to normal"
+  ],
+  "observed": "rows Copy to One and Copy to Two sat directly in the menu; Two only for its allowed source folder; clicks copied the files; icons can be turned off",
+  "artifacts": [
+    "verification/scripts/finder-menu/move-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}
