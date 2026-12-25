@@ -10,7 +10,7 @@ Nitfix changes Finder, the Dock, input and system settings. Never drive it on a 
 ## Launch
 
 ```sh
-cargo xtask bundle
+tools/build.sh cargo xtask bundle --sign -
 tools/vm.sh golden   # once per machine, about five minutes
 tools/vm.sh up a     # fresh clone of lane a, installs build/Nitfix.app, waits for a reply
 tools/vm.sh install a  # replace the app after a rebuild
