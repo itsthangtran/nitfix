@@ -1,6 +1,6 @@
 Shortcuts actions now follow your choices, and many features are fixed.
 
-We have now watched 000 features work in the running app. The other 00 are marked **Experimental** in Settings: they are written, but nobody has proven them yet. The [feature list](https://github.com/itsthangtran/nitfix/blob/main/docs/features.md) shows which is which.
+We have now watched 262 features work in the running app. The other 34 are marked **Experimental** in Settings: they are written, but nobody has proven them yet. The [feature list](https://github.com/itsthangtran/nitfix/blob/main/docs/features.md) shows which is which.
 
 ## Fixed
 
