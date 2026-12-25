@@ -299,6 +299,7 @@ def new_window(slug):
     windows = [w for w in d.json.loads(d.ui("windows", d.FINDER)) if w["title"]]
     d.same("separate windows on screen", sorted(w["title"] for w in windows), sorted([f.name, "one", "two"]))
     d.show(f)
+    d.select(file)
     x, y = next((x + 40, y + h // 2) for line in d.tree().splitlines() if 'value="Documents"' in line for x, y, w, h in [d.rect(line)] if x < 200)
     d.ui("context", d.FINDER, x, y, "none", "Open in New Window")
     d.step("right click Documents in the sidebar and click Open in New Window")

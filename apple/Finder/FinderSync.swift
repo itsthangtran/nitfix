@@ -36,15 +36,15 @@ final class FinderSync: FIFinderSync {
     private func invocation(for menuKind: FIMenuKind) -> Invocation? {
         let controller = FIFinderSyncController.default()
         switch menuKind {
-        case .contextualMenuForItems:
+        case .contextualMenuForItems, .contextualMenuForSidebar:
+            // In the sidebar the selection is the item under the pointer. The target is not: on macOS 27
+            // it is the folder open in the window.
             guard let items = controller.selectedItemURLs(), !items.isEmpty else { return nil }
             return Invocation(paths: items.map { $0.path(percentEncoded: false).withoutTrailingSlash })
         case .contextualMenuForContainer:
             guard let folder = controller.targetedURL() else { return nil }
             return Invocation(container: folder.path(percentEncoded: false).withoutTrailingSlash)
         default:
-            // In the sidebar, macOS 27 names the folder open in the window instead of the item under
-            // the pointer, so an item there would act on the wrong files.
             return nil
         }
     }

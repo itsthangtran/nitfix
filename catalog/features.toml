@@ -1378,6 +1378,7 @@ group = "system"
 title = "Stop text clipping files"
 detail = "Disables dragging of selected text everywhere, so no .textClipping files get created; apps must reopen."
 kind = "behavior"
+needs = ["accessibility"]
 lane = "vm"
 
 [[feature]]

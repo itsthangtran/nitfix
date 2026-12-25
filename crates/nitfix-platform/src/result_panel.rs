@@ -9,10 +9,9 @@ use objc2::{
     sel,
 };
 use objc2_app_kit::{
-    NSApplication, NSAutoresizingMaskOptions, NSBackingStoreType, NSButton, NSColor, NSEvent, NSFont, NSImage,
-    NSImageScaling, NSImageView, NSPanel, NSScreen, NSStatusBar, NSStatusItem, NSTextAlignment, NSTextField,
-    NSTextView, NSView, NSVisualEffectBlendingMode, NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView,
-    NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
+    NSApplication, NSAutoresizingMaskOptions, NSBackingStoreType, NSButton, NSColor, NSEvent, NSFont,
+    NSGlassEffectView, NSImage, NSImageScaling, NSImageView, NSPanel, NSScreen, NSStatusBar, NSStatusItem,
+    NSTextAlignment, NSTextField, NSTextView, NSView, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 use std::{
@@ -294,27 +293,18 @@ fn hud(main: MainThreadMarker) -> Hud {
             | NSWindowCollectionBehavior::FullScreenAuxiliary
             | NSWindowCollectionBehavior::Stationary,
     );
-    let glass = NSVisualEffectView::initWithFrame(NSVisualEffectView::alloc(main), frame);
-    glass.setMaterial(NSVisualEffectMaterial::HUDWindow);
-    glass.setBlendingMode(NSVisualEffectBlendingMode::BehindWindow);
-    glass.setState(NSVisualEffectState::Active);
-    glass.setWantsLayer(true);
-    // Rounded corners without linking QuartzCore.
-    if let Some(layer) = unsafe { msg_send![&glass, layer] } {
-        let layer: Retained<NSObject> = layer;
-        unsafe {
-            let _: () = msg_send![&layer, setCornerRadius: HUD_HEIGHT / 2.0];
-            let _: () = msg_send![&layer, setMasksToBounds: true];
-        }
-    }
+    let glass = NSGlassEffectView::initWithFrame(NSGlassEffectView::alloc(main), frame);
+    glass.setCornerRadius(HUD_HEIGHT / 2.0);
+    let content = NSView::initWithFrame(NSView::alloc(main), frame);
     let icon = NSImageView::initWithFrame(NSImageView::alloc(main), rect(18.0, (HUD_HEIGHT - 24.0) / 2.0, 24.0, 24.0));
     icon.setImageScaling(NSImageScaling::ScaleProportionallyUpOrDown);
     icon.setContentTintColor(Some(&NSColor::labelColor()));
     let label = NSTextField::labelWithString(&NSString::new(), main);
     label.setFont(Some(&NSFont::systemFontOfSize(15.0)));
     label.setAlignment(NSTextAlignment::Left);
-    glass.addSubview(&icon);
-    glass.addSubview(&label);
+    content.addSubview(&icon);
+    content.addSubview(&label);
+    glass.setContentView(Some(&content));
     window.setContentView(Some(&glass));
     Hud { window, icon, label }
 }

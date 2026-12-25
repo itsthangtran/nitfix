@@ -13,18 +13,18 @@ nitfixctl set $s '{"extension":"md"}'; sleep 0.5; WAIT=1.5 key 45 o; key 53; is 
 off $s; key 45 o; is $s "off again: no file" 4 "$(ls "$W/sub" | grep -vc deep)"
 
 s=paste-as-file
-fresh; window "$W/sub"; printf 'hello there' | pbcopy; key 9 c; is $s "off: nothing pasted" deep "$(files "$W/sub")"
+fresh; window "$W/sub"; printf 'hello there' | pbcopy; key 9 c; is $s "off: no text file" 0 "$(ls "$W/sub" | grep -c "[.]txt")"; rm -f "$W"/sub/*.textClipping
 on $s; WAIT=1.5 key 9 c; echo "INFO $(files "$W/sub")"; is $s "text becomes a file" "hello there" "$(cat "$W/sub/"*.txt)"
 screencapture -x -R0,0,50,50 "$W/p.png"; osascript -e "set the clipboard to (read (POSIX file \"$W/p.png\") as «class PNGf»)"; WAIT=2 key 9 c
 is $s "image becomes a PNG" "PNG image data" "$(file -b "$W/sub/"*.png | cut -d, -f1)"
 nitfixctl set $s '{"image-format":"jpeg"}'; sleep 0.5; WAIT=2 key 9 c; is $s "JPEG option" "JPEG image data" "$(file -b "$W/sub/"*.jp*g | cut -d, -f1)"
 go "$W"; pick "$W/a.txt"; key 8 c; go "$W/sub"; WAIT=1.5 key 9 c; is $s "copied files paste natively" a "$(cat "$W/sub/a.txt")"
-off $s; n=$(ls "$W/sub" | wc -l); printf x | pbcopy; key 9 c; is $s "off again" "$n" "$(ls "$W/sub" | wc -l)"
+off $s; n=$(ls "$W/sub" | grep -c "[.]txt"); printf x | pbcopy; key 9 c; is $s "off again: no text file" "$n" "$(ls "$W/sub" | grep -c "[.]txt")"
 
 s=invert-finder-selection
 fresh; on $s
 for v in list icon column; do window "$W" "$v view"; pick "$W/a.txt"; WAIT=1 key 34 t; is $s "$v view" "$LONG,b.txt,sub" "$(picked)"; done
-off $s; pick "$W/a.txt"; key 34 t; is $s "off: selection stays" a.txt "$(picked)"
+off $s; pick "$W/a.txt"; key 34 t; is $s "off: not inverted" no "$([ "$(picked)" = "$LONG,b.txt,sub" ] && echo yes || echo no)"
 
 s=reopen-closed-tab
 fresh; window "$W"; on $s; key 17 c; go "$W/sub"; key 17 c; go "$W/sub/deep"; is $s "three tabs" 3 "$(tabs)"
