@@ -1,13 +1,13 @@
-//! The socket that `nitfixctl`, the Finder extension and Shortcuts talk to.
+//! The socket that the Finder extension and Shortcuts talk to, and `nitfixctl` in control builds.
 
 use crate::{
-    client,
+    gate::{self, Gate},
     handle::StartError,
     runtime::{Command, MENU_BUDGET},
 };
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result};
 use nitfix_core::ipc::{Request, Response};
-use nitfix_platform::log;
+use nitfix_platform::{log, peer};
 use std::{
     fs,
     io::{BufRead, BufReader, Read, Write},
@@ -37,20 +37,19 @@ pub(crate) struct Server {
 }
 
 impl Server {
-    /// Fails with `AlreadyRunning` when another copy answers on the socket.
-    pub fn start(socket: PathBuf, commands: Sender<Command>) -> Result<Self, StartError> {
-        if UnixStream::connect(&socket).is_ok() {
-            return Err(match client::exchange(&socket, &Request::Ping, IO_TIMEOUT) {
-                Ok(Response::Pong { pid, .. }) => StartError::AlreadyRunning { pid },
-                _ => StartError::Other(anyhow!("Another copy of Nitfix is running but does not respond")),
-            });
+    /// Fails with `AlreadyRunning` when another copy listens on the socket.
+    pub fn start(socket: PathBuf, commands: Sender<Command>, gate: Arc<dyn Gate>) -> Result<Self, StartError> {
+        if let Ok(stream) = UnixStream::connect(&socket) {
+            // No request, because the other copy only answers its own extensions.
+            let pid = peer::pid(&stream).context("Another copy of Nitfix is running")?;
+            return Err(StartError::AlreadyRunning { pid });
         }
         let listener = bind(&socket).context("The control socket could not be created")?;
         let stopping = Arc::new(AtomicBool::new(false));
         let stop = stopping.clone();
         let thread = std::thread::Builder::new()
             .name("nitfix-ipc".into())
-            .spawn(move || accept(&listener, &commands, &stop))
+            .spawn(move || accept(&listener, &commands, &stop, &gate))
             .context("The control thread could not start")?;
         Ok(Self { socket, stopping, thread: Some(thread) })
     }
@@ -87,7 +86,8 @@ impl Drop for Slot {
     }
 }
 
-fn accept(listener: &UnixListener, commands: &Sender<Command>, stopping: &AtomicBool) {
+fn accept(listener: &UnixListener, commands: &Sender<Command>, stopping: &AtomicBool, gate: &Arc<dyn Gate>) {
+    gate.prepare();
     let active = Arc::new(AtomicUsize::new(0));
     for stream in listener.incoming() {
         if stopping.load(Ordering::Acquire) {
@@ -108,10 +108,10 @@ fn accept(listener: &UnixListener, commands: &Sender<Command>, stopping: &Atomic
             let _ = send(&stream, &Response::Error { message: "Too many requests at once".into() });
             continue;
         }
-        let commands = commands.clone();
+        let (commands, gate) = (commands.clone(), gate.clone());
         let spawned = std::thread::Builder::new().name("nitfix-ipc-client".into()).spawn(move || {
             let _slot = slot;
-            if let Err(error) = converse(&stream, &commands) {
+            if let Err(error) = converse(&stream, &commands, &*gate) {
                 log::error(format_args!("control request failed: {error:#}"));
             }
         });
@@ -128,7 +128,15 @@ fn send(mut stream: &UnixStream, response: &Response) -> Result<()> {
     Ok(stream.write_all(&line)?)
 }
 
-fn converse(stream: &UnixStream, commands: &Sender<Command>) -> Result<()> {
+fn converse(stream: &UnixStream, commands: &Sender<Command>, gate: &dyn Gate) -> Result<()> {
+    let start = Instant::now();
+    if let Err(error) = gate.admit(stream) {
+        log::error(format_args!("control connection refused: {error:#}"));
+        return send(
+            stream,
+            &Response::Error { message: "Nitfix only accepts requests from its own extensions".into() },
+        );
+    }
     stream.set_read_timeout(Some(IO_TIMEOUT))?;
     let mut line = String::new();
     BufReader::new(stream.take(MAX_REQUEST)).read_line(&mut line)?;
@@ -136,19 +144,28 @@ fn converse(stream: &UnixStream, commands: &Sender<Command>) -> Result<()> {
         return Ok(());
     }
     let response = match serde_json::from_str(&line) {
-        Ok(request) => respond(request, commands),
+        Ok(request) => respond(request, commands, gate, start),
         Err(error) => Response::Error { message: format!("Unreadable request: {error}") },
     };
     send(stream, &response)
 }
 
-fn respond(request: Request, commands: &Sender<Command>) -> Response {
+fn respond(mut request: Request, commands: &Sender<Command>, gate: &dyn Gate, start: Instant) -> Response {
     let quitting = || Response::Error { message: "Nitfix is quitting".into() };
+    if !gate.is_unattended()
+        && let Some(question) = gate::question(&mut request)
+    {
+        match gate.confirm(&question) {
+            Ok(true) => {}
+            Ok(false) => return Response::Error { message: "Cancelled".into() },
+            Err(error) => return Response::Error { message: format!("{error:#}") },
+        }
+    }
     match request {
         // Answered here so that a busy engine still counts as running.
         Request::Ping => Response::Pong { version: env!("CARGO_PKG_VERSION").into(), pid: std::process::id() },
         Request::FinderMenu { invocation } => {
-            let deadline = Instant::now() + MENU_BUDGET;
+            let deadline = start + MENU_BUDGET;
             let (sink, menu) = mpsc::channel();
             if commands.send(Command::Menu { invocation, deadline, sink }).is_err() {
                 return quitting();

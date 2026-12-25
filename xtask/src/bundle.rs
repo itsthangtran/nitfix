@@ -42,12 +42,19 @@ impl Options {
     }
 }
 
+/// `nitfixctl` can drive the whole app, so a release neither has it nor accepts it.
+fn executables(release: bool) -> &'static [&'static str] {
+    if release { &["nitfix"] } else { &["nitfix", "nitfixctl"] }
+}
+
 pub fn bundle(workspace: &Workspace, options: &Options) -> Result<PathBuf> {
     let version = workspace.version()?;
     let mut build = cargo(workspace);
     build.args(["build", "-p", "nitfix-app", "--bins"]);
     if options.release {
         build.arg("--release");
+    } else {
+        build.args(["--features", "control"]);
     }
     run(&mut build)?;
     let extensions = build_extensions(workspace, version)?;
@@ -61,7 +68,7 @@ pub fn bundle(workspace: &Workspace, options: &Options) -> Result<PathBuf> {
         fs::create_dir_all(contents.join(folder))?;
     }
     let binaries = workspace.target.join(if options.release { "release" } else { "debug" });
-    for name in ["nitfix", "nitfixctl"] {
+    for name in executables(options.release) {
         copy(&binaries.join(name), &contents.join("MacOS").join(name))?;
     }
     copy(&extensions.join("nitfix-ai"), &contents.join("Helpers/nitfix-ai"))?;
@@ -81,7 +88,7 @@ pub fn bundle(workspace: &Workspace, options: &Options) -> Result<PathBuf> {
         Some(identity) => identity.clone(),
         None => sign::identity("Apple Development")?.unwrap_or_else(|| AD_HOC.to_owned()),
     };
-    sign_all(&workspace.root.join("apple"), &app, &identity)?;
+    sign_all(&workspace.root.join("apple"), &app, &identity, options.release)?;
     // `codesign --deep` skips Contents/Extensions.
     sign::verify(&contents.join("Extensions/NitfixIntents.appex"))?;
     sign::verify(&app)?;
@@ -118,11 +125,10 @@ fn copy(from: &Path, to: &Path) -> Result<()> {
 }
 
 /// Nested code first: signing the app seals the signatures inside it.
-fn sign_all(apple: &Path, app: &Path, identity: &str) -> Result<()> {
+fn sign_all(apple: &Path, app: &Path, identity: &str, release: bool) -> Result<()> {
     let contents = app.join("Contents");
     let parts = [
         ("Helpers/nitfix-ai", "ai", None),
-        ("MacOS/nitfixctl", "ctl", None),
         ("PlugIns/NitfixFinder.appex", "finder", Some("Finder/NitfixFinder.entitlements")),
         ("Extensions/NitfixIntents.appex", "intents", Some("Intents/NitfixIntents.entitlements")),
     ];
@@ -130,12 +136,20 @@ fn sign_all(apple: &Path, app: &Path, identity: &str) -> Result<()> {
         let entitlements = entitlements.map(|path| apple.join(path));
         sign::sign(&contents.join(path), identity, &format!("{BUNDLE_ID}.{id}"), entitlements.as_deref())?;
     }
+    if !release {
+        sign::sign(&contents.join("MacOS/nitfixctl"), identity, &format!("{BUNDLE_ID}.ctl"), None)?;
+    }
     sign::sign(app, identity, BUNDLE_ID, Some(&apple.join("App/Nitfix.entitlements")))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_release_has_no_control_tool() {
+        assert_eq!(executables(true), ["nitfix"]);
+    }
 
     #[test]
     fn parses_bundle_options() {

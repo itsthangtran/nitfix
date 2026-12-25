@@ -1,6 +1,7 @@
 //! Owns every feature on one thread and routes signals, input and IPC to them.
 
 pub mod client;
+mod gate;
 mod handle;
 mod host;
 mod router;

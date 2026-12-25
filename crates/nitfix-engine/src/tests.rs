@@ -2,6 +2,7 @@
 
 use crate::{
     client,
+    gate::{Gate, OwnParts, Question},
     handle::{Engine, EngineHandle, Parts, StartError},
     system::{Guard, OnInput, System},
 };
@@ -15,6 +16,7 @@ use nitfix_core::{
 use serde_json::{Value, json};
 use std::{
     fs,
+    os::unix::net::UnixStream,
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex, MutexGuard,
@@ -55,6 +57,10 @@ struct World {
     on_lost: Option<Box<dyn FnOnce() + Send>>,
     hotkeys: Vec<(Hotkey, Box<dyn Fn() + Send + Sync>)>,
     refused: Option<Hotkey>,
+    /// Checks callers like the real app.
+    strict: bool,
+    unattended: bool,
+    agrees: bool,
     log: Vec<String>,
 }
 
@@ -142,6 +148,21 @@ impl System for Fake {
     }
 }
 
+impl Gate for Fake {
+    fn admit(&self, stream: &UnixStream) -> Result<()> {
+        if self.world().strict { OwnParts::default().admit(stream) } else { Ok(()) }
+    }
+
+    fn is_unattended(&self) -> bool {
+        self.world().unattended
+    }
+
+    fn confirm(&self, question: &Question) -> Result<bool> {
+        self.note(&question.title);
+        Ok(self.world().agrees)
+    }
+}
+
 /// Behaves as its options say and writes what happens to the fake's log.
 struct Probe {
     id: FeatureId,
@@ -192,6 +213,7 @@ impl Feature for Probe {
     fn run(&mut self, invocation: &Invocation, host: &dyn Host) -> Result<Output> {
         match invocation.text.as_deref() {
             Some("panic") => panic!("run broke"),
+            Some("args") => self.fake.note(invocation.args.to_string()),
             Some("fail") => bail!("run failed"),
             Some("turn off") => {
                 host.set_enabled(self.id, false);
@@ -272,6 +294,7 @@ fn start(dir: &TempDir, fake: &Fake, ids: &[FeatureId]) -> Result<EngineHandle, 
         dir: dir.path().to_owned(),
         socket: dir.path().join("s"),
         system: Box::new(fake.clone()),
+        gate: Arc::new(fake.clone()),
         poll: Duration::from_millis(5),
     };
     Engine::start_with(parts, Box::new(|_| {}))
@@ -308,7 +331,7 @@ fn requests_over_the_socket_reach_the_feature() -> Result<()> {
         &setup.ask(&Request::Run { id: other, invocation: Invocation::default() })?,
         "not part of this version"
     ));
-    let mut stream = std::os::unix::net::UnixStream::connect(setup.dir.path().join("s"))?;
+    let mut stream = UnixStream::connect(setup.dir.path().join("s"))?;
     std::io::Write::write_all(&mut stream, b"{\"op\":\"nonsense\"}\n")?;
     let mut reply = String::new();
     std::io::Read::read_to_string(&mut stream, &mut reply)?;
@@ -530,5 +553,85 @@ fn only_failures_nobody_else_shows_become_alerts() -> Result<()> {
     setup.state(action)?;
     let alert = |id: FeatureId, reason| format!("alert: {} did not work: {reason}", id.descriptor().title);
     assert_eq!(setup.fake.log()[1..], [alert(item, "run failed"), alert(action, "Needs permission: Accessibility")]);
+    Ok(())
+}
+
+#[test]
+fn a_process_outside_the_bundle_is_refused() -> Result<()> {
+    let action = pick(Kind::Action, &[], 0);
+    let setup = Setup::new(&[action], json!({}))?;
+    setup.fake.world().strict = true;
+    for request in [Request::Ping, Request::List, Request::Run { id: action, invocation: Invocation::default() }] {
+        assert!(is_error(&setup.ask(&request)?, "only accepts requests from its own extensions"));
+    }
+    // The answer comes without a request.
+    let mut reply = String::new();
+    std::io::Read::read_to_string(&mut UnixStream::connect(setup.dir.path().join("s"))?, &mut reply)?;
+    assert!(is_error(&serde_json::from_str(&reply)?, "own extensions"));
+    assert!(setup.fake.log().is_empty());
+    Ok(())
+}
+
+#[test]
+fn services_and_finder_items_run_only_while_turned_on() -> Result<()> {
+    let ids = [pick(Kind::Service, &[], 0), pick(Kind::FinderItem, &[], 0)];
+    let setup = Setup::new(&ids, json!({}))?;
+    for id in ids {
+        let run = Request::Run { id, invocation: Invocation::default() };
+        assert!(is_error(&setup.ask(&run)?, "Turn on"));
+        setup.ask(&Request::Enable { id, on: true })?;
+        assert!(matches!(setup.ask(&run)?, Response::Output { .. }));
+    }
+    assert_eq!(setup.fake.log(), ["enable", "run", "enable", "run"]);
+    Ok(())
+}
+
+#[test]
+fn dangerous_requests_from_the_socket_need_the_user() -> Result<()> {
+    let (import, reset, browser) =
+        (FeatureId::ImportAppSettings, FeatureId::ResetAppPermissions, FeatureId::DefaultBrowser);
+    let setup = Setup::new(&[import, reset, browser], json!({}))?;
+    setup.fake.world().granted.push(Permission::FullDiskAccess);
+    let ask = |id, args: Value| {
+        setup.fake.world().log.clear();
+        let invocation = Invocation { text: Some("args".into()), args, ..Invocation::default() };
+        setup.ask(&Request::Run { id, invocation }).map(|response| (response, setup.fake.log()))
+    };
+    let app = json!({"app": "test.none"});
+    let change = json!({"bundle": "test.none"});
+    let reset_question = "Reset the privacy permissions of test.none?";
+    let browser_question = "Make test.none your default browser?";
+    for (id, args, question) in [(reset, &app, reset_question), (browser, &change, browser_question)] {
+        let (response, log) = ask(id, args.clone())?;
+        assert!(is_error(&response, "Cancelled"));
+        assert_eq!(log, [question]);
+    }
+    setup.fake.world().agrees = true;
+    assert_eq!(ask(reset, app.clone())?.1, [reset_question.to_owned(), app.to_string()]);
+    assert_eq!(ask(browser, json!({"list": true}))?.1, [r#"{"list":true}"#]);
+    assert_eq!(ask(import, json!({"confirm": false}))?.1, ["{}"]);
+    setup.fake.world().unattended = true;
+    assert_eq!(ask(import, json!({"confirm": false}))?.1, [r#"{"confirm":false}"#]);
+    assert_eq!(ask(reset, app.clone())?.1, [app.to_string()]);
+    Ok(())
+}
+
+#[test]
+fn turning_a_feature_off_restores_it_even_when_it_is_not_running() -> Result<()> {
+    let waiting = pick(Kind::Behavior, &[Permission::Accessibility], 0);
+    let failed = pick(Kind::Behavior, &[], 0);
+    let settings = json!({ "features": {
+        waiting.slug(): { "enabled": true },
+        failed.slug(): { "enabled": true, "options": { "enable": "fail" } },
+    } });
+    let setup = Setup::new(&[waiting, failed], settings)?;
+    assert!(setup.state(waiting)?.problem.is_some());
+    for id in [waiting, failed] {
+        setup.fake.world().log.clear();
+        setup.ask(&Request::Enable { id, on: false })?;
+        setup.ask(&Request::Enable { id, on: false })?;
+        assert_eq!(setup.fake.log(), ["disable"], "{}", id.slug());
+        assert_eq!(setup.state(id)?.problem, None);
+    }
     Ok(())
 }
