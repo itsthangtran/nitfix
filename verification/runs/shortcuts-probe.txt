@@ -1,0 +1,155 @@
+/opt/homebrew/bin/python3
+Python 3.15.3
+CREATE TABLE ZACCESSRESOURCEPERMISSION ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZSHORTCUT INTEGER, ZIDENTIFIER VARCHAR, ZDATA BLOB );
+CREATE TABLE ZAUTOSHORTCUTSPREFERENCES ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZLASTSYNCEDHASH INTEGER, ZSIRIENABLED INTEGER, ZSPOTLIGHTENABLED INTEGER, ZAPPNAME VARCHAR, ZIDENTIFIER VARCHAR, ZAPPDESCRIPTOR BLOB, ZCLOUDKITMETADATA BLOB, ZDISABLEDAUTOSHORTCUTS BLOB );
+CREATE TABLE ZCLOUDKITSYNCTOKEN ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZCOHERENCESYNCENABLED INTEGER, ZDATE TIMESTAMP, ZACCOUNT VARCHAR, ZIDENTIFIER VARCHAR, ZCOMPLETEDONETIMEACTIVITIESDATA BLOB, ZLASTORDERINGCLOUDKITRECORDMETADATA BLOB, ZLASTORDERINGDATA BLOB, ZSERVERCHANGETOKENDATA BLOB, ZSYNCENGINEMETADATA BLOB, ZSYNCFLAGSCLOUDKITRECORDMETADATA BLOB );
+CREATE TABLE ZCOLLECTION ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZLASTSYNCEDENCRYPTEDSCHEMAVERSION INTEGER, ZTEMPORARYSYNCFOLDERICON INTEGER, ZTOMBSTONED INTEGER, ZIDENTIFIER VARCHAR, ZTEMPORARYSYNCFOLDERNAME VARCHAR, ZCLOUDKITFOLDERRECORDMETADATA BLOB, ZCLOUDKITORDERINGRECORDMETADATA BLOB, ZLASTREMOTECOLLECTIONORDERINGDATA BLOB, ZLASTREMOTECOLLECTIONORDERINGSUBSETDATA BLOB, ZLASTREMOTESHORTCUTORDERINGDATA BLOB );
+CREATE TABLE ZFILESTATE ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZLASTMODIFIEDDATE TIMESTAMP, ZIDENTIFIER VARCHAR, ZPATH VARCHAR );
+CREATE TABLE ZLIBRARY ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZLASTSYNCEDHASH INTEGER, ZRESETVERSION INTEGER, ZSYNCHASH INTEGER, ZIDENTIFIER VARCHAR, ZCLOUDKITRECORDMETADATA BLOB, ZDATA BLOB );
+CREATE TABLE ZPERSISTEDSERIALIZEDPARAMETERS ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZBADGETYPE INTEGER, ZIDENTIFIER VARCHAR, ZQUERYNAME VARCHAR, ZDATA BLOB );
+CREATE TABLE ZSHORTCUTACTIONS ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZSHORTCUT INTEGER, ZDATA BLOB );
+CREATE TABLE ZSHORTCUTBOOKMARK ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZIDENTIFIER VARCHAR, ZPATH VARCHAR, ZBOOKMARKDATA BLOB );
+CREATE TABLE ZSHORTCUTICON ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZBACKGROUNDCOLORVALUE INTEGER, ZGLYPHNUMBER INTEGER, ZWORKFLOW INTEGER );
+CREATE TABLE ZSHORTCUTQUARANTINE ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZWORKFLOW INTEGER, ZIMPORTDATE TIMESTAMP, ZSOURCEAPPIDENTIFIER VARCHAR );
+CREATE TABLE ZSMARTPROMPTPERMISSION ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZSHORTCUT INTEGER, ZACTIONUUID VARCHAR, ZIDENTIFIER VARCHAR, ZDATA BLOB );
+CREATE TABLE ZSTOREDVALUE ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZLASTSYNCEDHASH INTEGER, ZSYNCHASH INTEGER, ZTOMBSTONED INTEGER, ZCREATIONDATE TIMESTAMP, ZMODIFICATIONDATE TIMESTAMP, ZDISPLAYNAME VARCHAR, ZIDENTIFIER VARCHAR, ZPENDINGMINIMUMCLIENTVERSION VARCHAR, ZWORKFLOWID VARCHAR, ZCLOUDKITRECORDMETADATA BLOB, ZVALUE BLOB );
+CREATE TABLE ZSYSTEMSHORTCUTENTRY ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZBUNDLEIDENTIFIER VARCHAR, ZTOKEN BLOB, ZCONFIGUREDSYSTEMACTIONDATA BLOB );
+CREATE TABLE ZTRUSTEDDOMAIN ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZSHORTCUT INTEGER, ZDOMAIN VARCHAR );
+CREATE TABLE ZVCVOICESHORTCUTMANAGEDOBJECT ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZISMARKEDASDELETED INTEGER, ZDATECREATED TIMESTAMP, ZDATELASTMODIFIED TIMESTAMP, ZASSOCIATEDAPPBUNDLEIDENTIFIER VARCHAR, ZPHRASE VARCHAR, ZSHORTCUTDESCRIPTION VARCHAR, ZSHORTCUTNAME VARCHAR, ZIDENTIFIER BLOB, ZKEYIMAGEDATA BLOB, ZSERIALIZEDWORKFLOWDATA BLOB );
+CREATE TABLE ZVCVOICESHORTCUTSUGGESTIONLISTMANAGEDOBJECT ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZSHORTCUTAVAILABILITYOPTIONS INTEGER, ZASSOCIATEDAPPBUNDLEIDENTIFIER VARCHAR, ZSERIALIZEDSUGGESTIONS BLOB );
+CREATE TABLE ZVCVOICESHORTCUTSYNCSTATEMANAGEDOBJECT ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZHASSYNCED INTEGER, ZVOICESHORTCUT INTEGER, ZSYNCSERVICEIDENTIFIER VARCHAR, ZMETADATA BLOB );
+CREATE INDEX ZACCESSRESOURCEPERMISSION_ZSHORTCUT_INDEX ON ZACCESSRESOURCEPERMISSION (ZSHORTCUT);
+CREATE UNIQUE INDEX Z_AccessResourcePermission_UNIQUE_identifier_shortcut ON ZACCESSRESOURCEPERMISSION (ZIDENTIFIER COLLATE BINARY ASC, ZSHORTCUT COLLATE BINARY ASC);
+CREATE UNIQUE INDEX Z_CloudKitSyncToken_UNIQUE_identifier ON ZCLOUDKITSYNCTOKEN (ZIDENTIFIER COLLATE BINARY ASC);
+CREATE UNIQUE INDEX Z_Collection_UNIQUE_identifier ON ZCOLLECTION (ZIDENTIFIER COLLATE BINARY ASC);
+CREATE UNIQUE INDEX Z_PersistedSerializedParameters_UNIQUE_data_identifier_queryName ON ZPERSISTEDSERIALIZEDPARAMETERS (ZDATA COLLATE BINARY ASC, ZIDENTIFIER COLLATE BINARY ASC, ZQUERYNAME COLLATE BINARY ASC);
+CREATE INDEX ZSHORTCUT_ZACTIONS_INDEX ON ZSHORTCUT (ZACTIONS);
+CREATE INDEX ZSHORTCUT_ZCONFLICTOF_INDEX ON ZSHORTCUT (ZCONFLICTOF);
+CREATE INDEX ZSHORTCUT_ZICON_INDEX ON ZSHORTCUT (ZICON);
+CREATE INDEX ZSHORTCUT_ZQUARANTINE_INDEX ON ZSHORTCUT (ZQUARANTINE);
+CREATE UNIQUE INDEX Z_Shortcut_UNIQUE_workflowID ON ZSHORTCUT (ZWORKFLOWID COLLATE BINARY ASC);
+CREATE INDEX ZSHORTCUTACTIONS_ZSHORTCUT_INDEX ON ZSHORTCUTACTIONS (ZSHORTCUT);
+CREATE UNIQUE INDEX Z_ShortcutBookmark_UNIQUE_path_identifier ON ZSHORTCUTBOOKMARK (ZPATH COLLATE BINARY ASC, ZIDENTIFIER COLLATE BINARY ASC);
+CREATE INDEX ZSHORTCUTICON_ZWORKFLOW_INDEX ON ZSHORTCUTICON (ZWORKFLOW);
+CREATE INDEX ZSHORTCUTQUARANTINE_ZWORKFLOW_INDEX ON ZSHORTCUTQUARANTINE (ZWORKFLOW);
+CREATE INDEX ZSHORTCUTRUNEVENT_ZSHORTCUT_INDEX ON ZSHORTCUTRUNEVENT (ZSHORTCUT);
+CREATE UNIQUE INDEX Z_ShortcutRunEvent_UNIQUE_identifier ON ZSHORTCUTRUNEVENT (ZIDENTIFIER COLLATE BINARY ASC);
+CREATE INDEX ZSMARTPROMPTPERMISSION_ZSHORTCUT_INDEX ON ZSMARTPROMPTPERMISSION (ZSHORTCUT);
+CREATE UNIQUE INDEX Z_SystemShortcutEntry_UNIQUE_token ON ZSYSTEMSHORTCUTENTRY (ZTOKEN COLLATE BINARY ASC);
+CREATE UNIQUE INDEX Z_TrackedFilesystemNode_UNIQUE_identifier ON ZTRACKEDFILESYSTEMNODE (ZIDENTIFIER COLLATE BINARY ASC);
+CREATE INDEX ZTRUSTEDDOMAIN_ZSHORTCUT_INDEX ON ZTRUSTEDDOMAIN (ZSHORTCUT);
+CREATE INDEX Z_VCVoiceShortcutSuggestionListManagedObject_byAppBundleID ON ZVCVOICESHORTCUTSUGGESTIONLISTMANAGEDOBJECT (ZASSOCIATEDAPPBUNDLEIDENTIFIER COLLATE BINARY ASC);
+CREATE UNIQUE INDEX Z_VCVoiceShortcutSuggestionListManagedObject_UNIQUE_associatedAppBundleIdentifier ON ZVCVOICESHORTCUTSUGGESTIONLISTMANAGEDOBJECT (ZASSOCIATEDAPPBUNDLEIDENTIFIER COLLATE BINARY ASC);
+CREATE INDEX ZVCVOICESHORTCUTSYNCSTATEMANAGEDOBJECT_ZVOICESHORTCUT_INDEX ON ZVCVOICESHORTCUTSYNCSTATEMANAGEDOBJECT (ZVOICESHORTCUT);
+CREATE TABLE Z_PRIMARYKEY (Z_ENT INTEGER PRIMARY KEY, Z_NAME VARCHAR, Z_SUPER INTEGER, Z_MAX INTEGER);
+CREATE TABLE Z_METADATA (Z_VERSION INTEGER PRIMARY KEY, Z_UUID VARCHAR(255), Z_PLIST BLOB);
+CREATE TABLE Z_MODELCACHE (Z_CONTENT BLOB);
+1|6|2|0|1|-7167164264472030076|Library-2||crdt^G^@^@^@^Z	*^G^R^E^Aroot*	
+^A^@^R^D^R^B^@^A2G
+0^A¢züˇ^ArEáé)£^]v^CR^A¢zü˛˛w^^òV—J hâ˚^A¢zü˛˛w^^òUË»^^GVË^R^SshortcutsAndFolders"-^Z	
+^A^@^R^D^R^B^@^A"^W"^U
+^A^@^R^PJ^N
+^H^H^A^R^@^Z^B^H^B^R^@ ^A*^G^R^E^Aroot
+0:20: execution error: Shortcuts got an error: User canceled. (-128)
+Traceback (most recent call last):
+  File "/tmp/nitfix/scripts/shortcuts/make.py", line 83, in <module>
+    main()
+    ~~~~^^
+  File "/tmp/nitfix/scripts/shortcuts/make.py", line 58, in main
+    insert("ZSHORTCUTICON", {"Z_PK": icon, "Z_ENT": entity["ShortcutIcon"], "Z_OPT": 1, "ZSHORTCUT": shortcut,
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                             "ZBACKGROUNDCOLORVALUE": 463140863, "ZGLYPHNUMBER": 61440})
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/nitfix/scripts/shortcuts/make.py", line 51, in insert
+    db.execute(f"INSERT INTO {table} ({names}) VALUES ({', '.join('?' * len(values))})", list(values.values()))
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: table ZSHORTCUTICON has no column named ZSHORTCUT
+No matching processes belonging to you were found
+== nf-awake
+Error: The operation couldn‚Äôt be completed. Couldn‚Äôt find shortcut
+rc=1
+cat: /tmp/nitfix/nf-awake.txt: No such file or directory
+
+== nf-gray
+Error: The operation couldn‚Äôt be completed. Couldn‚Äôt find shortcut
+rc=1
+cat: /tmp/nitfix/nf-gray.txt: No such file or directory
+
+on
+Usage: nitfixctl <command>
+
+  ping                                      Check that Nitfix is running
+  list [--json]                             Show every feature and its state
+  enable <slug>                             Turn a feature on
+  disable <slug>                            Turn a feature off
+  set <slug> <json>                         Replace a feature's options
+  hotkey <slug> <key|none>                  Set or clear a hotkey, such as cmd+shift+k
+  run <slug> [paths...] [--container dir] [--text t] [--args json]
+                                            Run a feature once
+  finder-menu [paths...] [--container dir]  Show the Finder menu for a selection
+  pick <slug> <arg-json> [paths...] [--container dir]
+                                            Run one entry of that menu
+  permissions                               Show granted and missing permissions
+--- sign
+Error: In order to do this, you must be signed into iCloud.
+ls: /tmp/nitfix/b.shortcut: No such file or directory
+2026-12-25 06:50:49.836 E  BackgroundShortcutRunner[4644:a0fa] [com.apple.shortcuts:AppIntentsMetadata] Failed to load <private> for <private> in <private> from metadata provider due to: Error Domain=LNMetadataProviderErrorDomain Code=9004 "Empty result" UserInfo={NSLocalizedDescription=Empty result}
+2026-12-25 06:50:49.854 E  BackgroundShortcutRunner[4644:a0fa] [com.apple.appintents:Metadata] -[LNMetadataProvider actionForBundleIdentifier:andActionIdentifier:error:]_block_invoke: XPC retry failed ‚Äî error: (null)
+2026-12-25 06:50:49.854 E  BackgroundShortcutRunner[4644:a0fa] [com.apple.shortcuts:AppIntentsMetadata] Failed to load <private> for <private> in <private> from metadata provider due to: Error Domain=LNMetadataProviderErrorDomain Code=9004 "Empty result" UserInfo={NSLocalizedDescription=Empty result}
+2026-12-25 06:50:49.855 E  BackgroundShortcutRunner[4644:a0fa] [com.apple.appintents:Metadata] -[LNMetadataProvider actionForBundleIdentifier:andActionIdentifier:error:]_block_invoke: XPC retry failed ‚Äî error: (null)
+2026-12-25 06:50:49.855 E  BackgroundShortcutRunner[4644:a0fa] [com.apple.shortcuts:AppIntentsMetadata] Failed to load <private> for <private> in <private> from metadata provider due to: Error Domain=LNMetadataProviderErrorDomain Code=9004 "Empty result" UserInfo={NSLocalizedDescription=Empty result}
+2026-12-25 06:50:49.860 Df linkd[367:9ed4] [com.apple.appintents:Indexing] [io.github.itsthangtran.nitfix] Found existing canonical bundle with matching hash, skipping
+2026-12-25 06:50:49.860 Df linkd[367:a173] [com.apple.appintents:IndexCoordinator] Starting task: Audit: Bundles: io.github.itsthangtran.nitfix, io.github.itsthangtran.nitfix, io.github.itsthangtran.nitfix
+2026-12-25 06:50:49.874 E  BackgroundShortcutRunner[4644:a0fa] [com.apple.appintents:Metadata] -[LNMetadataProvider actionForBundleIdentifier:andActionIdentifier:error:]_block_invoke: XPC retry failed ‚Äî error: (null)
+2026-12-25 06:50:49.874 E  BackgroundShortcutRunner[4644:a0fa] [com.apple.shortcuts:AppIntentsMetadata] Failed to load <private> for <private> in <private> from metadata provider due to: Error Domain=LNMetadataProviderErrorDomain Code=9004 "Empty result" UserInfo={NSLocalizedDescription=Empty result}
+2026-12-25 06:50:49.875 E  BackgroundShortcutRunner[4644:a0fa] [com.apple.appintents:Metadata] -[LNMetadataProvider actionForBundleIdentifier:andActionIdentifier:error:]_block_invoke: XPC retry failed ‚Äî error: (null)
+2026-12-25 06:50:49.875 E  BackgroundShortcutRunner[4644:a0fa] [com.apple.shortcuts:AppIntentsMetadata] Failed to load <private> for <private> in <private> from metadata provider due to: Error Domain=LNMetadataProviderErrorDomain Code=9004 "Empty result" UserInfo={NSLocalizedDescription=Empty result}
+2026-12-25 06:50:49.918 Df BackgroundShortcutRunner[4644:a0fa] [com.apple.shortcuts:XPCRunner] -[WFBackgroundShortcutRunner stopWithError:] Requested stopping workflow run: <private>
+2026-12-25 06:50:49.918 Df BackgroundShortcutRunner[4644:a175] [com.apple.xpc:connection] [0x74f6ec5a40] Re-initialization successful; calling out to event handler with XPC_ERROR_CONNECTION_INTERRUPTED
+2026-12-25 06:50:49.920 Df BackgroundShortcutRunner[4644:a0fc] [com.apple.xpc:connection] [0x74f6ec4280] Re-initialization successful; calling out to event handler with XPC_ERROR_CONNECTION_INTERRUPTED
+2026-12-25 06:50:50.057 E  linkd[367:a173] [com.apple.appintents:Indexing] Logging [<private>] audit error <private> for <private>
+2026-12-25 06:50:50.057 E  linkd[367:a173] [com.apple.appintents:Indexing] Logging [<private>] audit error <private> for <private>
+2026-12-25 06:50:50.058 E  linkd[367:a173] [com.apple.appintents:Indexing] Logging [<private>] audit error <private> for <private>
+2026-12-25 06:50:50.075 E  linkd[367:a173] [com.apple.appintents:Indexing] Logging [<private>] audit error <private> for <private>
+2026-12-25 06:50:50.077 E  linkd[367:a173] [com.apple.appintents:Indexing] Logging [<private>] audit error <private> for <private>
+2026-12-25 06:50:50.077 Df linkd[367:a173] [com.apple.appintents:Indexing] Looking for bundle: io.github.itsthangtran.nitfix
+2026-12-25 06:50:50.079 Df linkd[367:a173] [com.apple.appintents:Indexing] Looking for bundle: io.github.itsthangtran.nitfix
+2026-12-25 06:50:50.080 Df linkd[367:a173] [com.apple.appintents:Indexing] Looking for bundle: io.github.itsthangtran.nitfix
+2026-12-25 06:50:50.085 Df linkd[367:a173] [com.apple.appintents:Indexing] Collating specified bundles: io.github.itsthangtran.nitfix, io.github.itsthangtran.nitfix, io.github.itsthangtran.nitfix
+2026-12-25 06:50:50.086 Df linkd[367:a173] [com.apple.appintents:Indexing] [io.github.itsthangtran.nitfix] Found existing canonical bundle with matching hash, skipping
+2026-12-25 06:50:50.086 Df linkd[367:a173] [com.apple.appintents:Indexing] [io.github.itsthangtran.nitfix] Found existing canonical bundle with matching hash, skipping
+2026-12-25 06:50:50.087 Df linkd[367:a173] [com.apple.appintents:Indexing] [io.github.itsthangtran.nitfix] Found existing canonical bundle with matching hash, skipping
+2026-12-25 06:50:50.087 Df linkd[367:a173] [com.apple.appintents:IndexCoordinator] Finished task: Audit: Bundles: io.github.itsthangtran.nitfix, io.github.itsthangtran.nitfix, io.github.itsthangtran.nitfix
+2026-12-25 06:50:51.276 E  BackgroundShortcutRunner[4683:a275] [com.apple.shortcuts:Sandbox] -[WFSandboxParameters init] Failed to resolve Shortcuts iCloud directory (null) (Error Domain=NSCocoaErrorDomain Code=4 "The iCloud Container could not be found." UserInfo={NSLocalizedDescription=The iCloud Container could not be found.}): [3: No such process]
+2026-12-25 06:50:51.398 E  siriactionsd[4684:a279] [com.apple.shortcuts:Sandbox] -[WFSandboxParameters init] Failed to resolve Shortcuts iCloud directory (null) (Error Domain=NSCocoaErrorDomain Code=4 "The iCloud Container could not be found." UserInfo={NSLocalizedDescription=The iCloud Container could not be found.}): [3: No such process]
+2026-12-25 06:50:51.441 Df siriactionsd[4684:a279] (UserManagement) (501) Could not get launch persona Info for current pid:4684 with error:No such process
+2026-12-25 06:50:51.527 E  siriactionsd[4684:a285] [com.apple.shortcuts:TriggerNotifications] -[WFTriggerBootManager configuredTriggersDidChange] Failed to remove file with error: Error Domain=NSCocoaErrorDomain Code=4 "‚Äú.AutomationsEnabled‚Äù couldn‚Äôt be removed." UserInfo={NSUserStringVariant=(
+    Remove
+), NSFilePath=/Users/admin/Library/Group Containers/group.com.apple.shortcuts/.AutomationsEnabled, NSURL=file:///Users/admin/Library/Group%20Containers/group.com.apple.shortcuts/.AutomationsEnabled, NSUnderlyingError=0x7acd140a20 {Error Domain=NSPOSIXErrorDomain Code=2 "No such file or directory"}}
+2026-12-25 06:50:51.528 Df siriactionsd[4684:a282] [com.apple.shortcuts:UserNotificationManager] -[WFUserNotificationManager removeStaleNotificationsWithCompletion:]_block_invoke Not removing any notifications because no delivered notifications were found for categories: {(
+    <UNNotificationCategory: 0x7accc44d20; identifier: dialogNotification, actions: (
+), minimalAction: (
+), intentIdentifiers: (
+), custom dismiss: NO, CarPlay: NO, private body: >,
+    <UNNotificationCategory: 0x7accc44600; identifier: WFWorkflowRunCoordinatorErrorCategory, actions: (
+), minimalAction: (
+), intentIdentifiers: (
+), custom dismiss: NO, CarPlay: NO, private body: >,
+    <UNMutableNotificationCategory: 0x7accc44060; identifier: triggerNotifyBackgroundCategory, actions: (
+    "<UNNotificationAction: 0x7acd056d00; identifier: editAction, title: Edit in Shortcuts, icon: <UNNotificationActionIcon: 0x7accca20c0; imageName: arrow.up.forward.square, isSystemIcon: YES>, isAuthenticationRequired: NO, isDestructive: NO, isForeground: YES>",
+    "<UNNotificationAction: 0x7acd056d40; identifier: disableAction, title: Disable Automations, icon: (null), isAuthenticationRequired: NO, isDestructive: YES, isForeg
+2026-12-25 06:50:51.589 E  BackgroundShortcutRunner[4690:a294] [com.apple.shortcuts:Sandbox] -[WFSandboxParameters init] Failed to resolve Shortcuts iCloud directory (null) (Error Domain=NSCocoaErrorDomain Code=4 "The iCloud Container could not be found." UserInfo={NSLocalizedDescription=The iCloud Container could not be found.}): [3: No such process]
+2026-12-25 06:50:51.612 E  BackgroundShortcutRunner[4690:a296] [com.apple.shortcuts:XPCRunner] -[WFWorkflowDatabaseRunDescriptor(Conversion) workflowReferenceWithDatabase:error:] Couldn't find shortcut with descriptor: <private>
+2026-12-25 06:50:51.701 Df BackgroundShortcutRunner[4683:a276] [com.apple.xpc:connection] [0x7842e81e00] Re-initialization successful; calling out to event handler with XPC_ERROR_CONNECTION_INTERRUPTED
+2026-12-25 06:50:51.701 Df BackgroundShortcutRunner[4683:a277] [com.apple.shortcuts:XPCRunner] -[WFBackgroundShortcutRunner stopWithError:] Requested stopping workflow run: <private>
+2026-12-25 06:50:51.885 Df siriactionsd[4684:a283] [com.apple.shortcuts:CloudKitSync] +[WFCloudKitSyncSession fetchCloudKitSyncFlagsIfNecessaryWithCompletionHandler:]_block_invoke Finished fetching sync flags record from CloudKit, item.defaultShortcutsVersion = 0, item.migratedVoiceShortcuts = 0, error = <CKError 0x7acd0ebae0: "Not Authenticated" (9/1002); "This request requires an authenticated a
+2026-12-25 06:50:51.885 Df siriactionsd[4684:a282] [com.apple.shortcuts:Daemon] <Failed DaemonTask: VCDaemon.migrateFromCloudKit-2, duration: 357ms, error: <CKError 0x7acd0ebae0: "Not Authenticated" (9/1002); "This request requires an authenticated account"; Retry after 3.0 seconds>>
+2026-12-25 06:50:51.885 Df siriactionsd[4684:a283] [com.apple.cloudkit:OP] Finished operation <CKFetchRecordsOperation: 0x7accd48300; qos=Default (default), operationID=C0CEA364334F7C70, queuePriority=Normal (default), operationGroup={ operationGroupID=F80F089C1F2ACE92, shortened-name=InitialSetup }, stateFlags=executing, resolvedConfig={ timeoutForRequest=60, container=com.apple.shortcuts }, data
+2026-12-25 06:50:52.184 E  BackgroundShortcutRunner[4696:a2a6] [com.apple.shortcuts:Sandbox] -[WFSandboxParameters init] Failed to resolve Shortcuts iCloud directory (null) (Error Domain=NSCocoaErrorDomain Code=4 "The iCloud Container could not be found." UserInfo={NSLocalizedDescription=The iCloud Container could not be found.}): [3: No such process]
+2026-12-25 06:50:52.214 E  BackgroundShortcutRunner[4696:a2a7] [com.apple.shortcuts:XPCRunner] -[WFWorkflowDatabaseRunDescriptor(Conversion) workflowReferenceWithDatabase:error:] Couldn't find shortcut with descriptor: <private>
+2026-12-25 06:50:53.128 A  siriactionsd[4684:a282] (BiomeFoundation) _BMXPCFileManager._fileHandleForFileAtPath:flags:protection:error:
+2026-12-25 06:50:53.150 A  siriactionsd[4684:a282] (BiomeFoundation) _BMXPCFileManager._fileHandleForFileAtPath:flags:protection:error:
+2026-12-25 06:50:53.167 A  siriactionsd[4684:a282] (BiomeFoundation) _BMXPCFileManager.temporaryFileHandleWithProtection:error:
+2026-12-25 06:50:53.187 A  siriactionsd[4684:a282] (BiomeFoundation) _BMXPCFileManager.replaceFileAtPath:withFileHandle:error:
+2026-12-25 06:50:53.714 E  linkd[367:9ed4] [com.apple.appintents:General] Failed to generate bundleIdentity:
+ -Unable to get teamId from io.github.itsthangtran.nitfix PID [4664]

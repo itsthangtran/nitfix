@@ -62,7 +62,8 @@ def spec():
 
 
 def install():
-    for name in ("Shortcuts", "siriactionsd", "BackgroundShortcutRunner"): sh("killall", "-9", name)
+    # The extension of an earlier lease keeps running after the app is replaced.
+    for name in ("NitfixIntents", "Shortcuts", "siriactionsd", "BackgroundShortcutRunner"): sh("killall", "-9", name)
     time.sleep(1)
     with open("/tmp/nitfix/spec.json", "w") as file: json.dump(spec(), file)
     made = sh("python3", f"{HERE}/make.py", "/tmp/nitfix/spec.json")
@@ -75,7 +76,7 @@ def install():
 
 
 def allow():
-    """Answers "Allow this shortcut to run actions from Nitfix?", which Shortcuts asks once per shortcut."""
+    """Answers "Allow this shortcut to run actions from Nitfix?", which Shortcuts asks at every run here."""
     box = next((row for row in windows("Shortcuts") if row[1] == "Privacy"), None)
     if box is None: return False
     # The buttons have no accessibility names. Allow is the right one.
@@ -98,8 +99,8 @@ class Run:
 
         # An action that waits for a selection must not be disturbed later, so answer the question first.
         end = time.time() + 6
-        while self.name not in ALLOWED and self.process.poll() is None and time.time() < end:
-            if allow(): ALLOWED.add(self.name)
+        while self.process.poll() is None and time.time() < end:
+            if allow(): break
 
     def end(self, seconds=25):
         try:
@@ -149,7 +150,6 @@ def same_file(one, other):
     with open(one, "rb") as a, open(other, "rb") as b: return a.read() == b.read()
 
 
-ALLOWED = set()
 os.makedirs(WORK, exist_ok=True)
 IDS = install()
 print(len(IDS), "shortcuts")
