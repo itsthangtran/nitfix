@@ -2,7 +2,7 @@
 
 use crate::apps;
 use objc2_app_kit::NSWorkspace;
-use objc2_foundation::{NSArray, NSBundle, NSObjectProtocol, NSString, NSURL};
+use objc2_foundation::{NSArray, NSBundle, NSString, NSURL};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Browser {
