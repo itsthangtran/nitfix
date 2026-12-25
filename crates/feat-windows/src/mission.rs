@@ -178,7 +178,7 @@ impl Bindings {
                 })
             }
             Input::MouseUp { button: button @ (MouseButton::Right | MouseButton::Middle), .. } => {
-                if let Some(space) = spaces.iter().find(|space| space.frame.contains(pointer)) {
+                if let Some(space) = thumbnail_at(spaces, pointer) {
                     let remove = self.spaces && *button == MouseButton::Right && space.removable;
                     return if remove {
                         Decision::Act(Act::RemoveSpace { display: space.display, index: space.index })
@@ -192,6 +192,13 @@ impl Bindings {
             _ => Decision::Pass,
         }
     }
+}
+
+/// While the bar shows only names, macOS still reports thumbnails at full size, so they overlap.
+fn thumbnail_at(spaces: &[Space], (x, y): (f64, f64)) -> Option<&Space> {
+    let distance = |space: &&Space| (space.frame.center().0 - x).abs();
+    let under = spaces.iter().filter(|space| space.frame.contains((x, y)));
+    under.min_by(|a, b| distance(a).total_cmp(&distance(b)))
 }
 
 /// The closest window in a direction. Being off to the side counts more than being far away.
@@ -476,6 +483,17 @@ mod tests {
         };
         assert_eq!(click(20.0), Decision::Act(Act::RemoveSpace { display: 1, index: 0 }));
         assert_eq!(click(170.0), Decision::Pass);
+    }
+
+    #[test]
+    fn overlapping_thumbnails_give_the_space_whose_name_is_clicked() {
+        let mut spaces = spaces();
+        // As reported while the bar is small.
+        spaces[0].frame = Rect { x: 348.0, y: -97.0, width: 150.0, height: 129.0 };
+        spaces[1].frame = Rect { x: 436.0, y: -97.0, width: 150.0, height: 129.0 };
+        assert_eq!(thumbnail_at(&spaces, (450.0, 20.0)).map(|space| space.index), Some(0));
+        assert_eq!(thumbnail_at(&spaces, (490.0, 20.0)).map(|space| space.index), Some(1));
+        assert!(thumbnail_at(&spaces, (490.0, 60.0)).is_none());
     }
 
     #[test]

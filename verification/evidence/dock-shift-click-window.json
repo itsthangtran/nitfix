@@ -1,0 +1,17 @@
+{
+  "commit": "80757f156aa21c40489dadec20e6044a3c97e657",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Shift+click TextEdit behind Calculator",
+    "Shift+click an app that is not running",
+    "turn dock-shift-click-window off"
+  ],
+  "observed": "Shift+click brought TextEdit forward and opened a new window; once off it opened none",
+  "artifacts": [
+    "verification/scripts/dock/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}
