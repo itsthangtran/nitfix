@@ -33,13 +33,43 @@ pub struct KeyEvent {
 pub enum Input {
     KeyDown(KeyEvent),
     KeyUp(KeyEvent),
-    ModsChanged { key: Key, mods: Mods },
-    MediaKey { code: u8, down: bool, repeat: bool, mods: Mods },
-    MouseDown { button: MouseButton, at: (f64, f64), mods: Mods, clicks: u8 },
-    MouseUp { button: MouseButton, at: (f64, f64), mods: Mods },
-    MouseMoved { at: (f64, f64) },
-    MouseDragged { button: MouseButton, at: (f64, f64) },
-    Scroll { dx: f64, dy: f64, at: (f64, f64), mods: Mods, momentum: bool },
+    ModsChanged {
+        key: Key,
+        mods: Mods,
+    },
+    MediaKey {
+        code: u8,
+        down: bool,
+        repeat: bool,
+        mods: Mods,
+    },
+    MouseDown {
+        button: MouseButton,
+        at: (f64, f64),
+        mods: Mods,
+        clicks: u8,
+    },
+    MouseUp {
+        button: MouseButton,
+        at: (f64, f64),
+        mods: Mods,
+    },
+    MouseMoved {
+        at: (f64, f64),
+    },
+    MouseDragged {
+        button: MouseButton,
+        at: (f64, f64),
+    },
+    Scroll {
+        dx: f64,
+        dy: f64,
+        at: (f64, f64),
+        mods: Mods,
+        momentum: bool,
+    },
+    /// Any trackpad gesture, such as a swipe or a pinch. Only locks need it.
+    Gesture,
 }
 
 /// Event posted in place of a consumed one. The tap ignores its own events.

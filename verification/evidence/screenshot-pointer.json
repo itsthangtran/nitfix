@@ -1,0 +1,16 @@
+{
+  "commit": "a26d0a5bc79e2eb706de0da62c469b5844a2a524",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run screenshots/files.sh in the VM through tools/vm.sh lease",
+    "off: not in the picture",
+    "on: in the picture",
+    "off again: not in the picture",
+    "setting removed"
+  ],
+  "observed": "PASS. The 60 by 60 pixels under the pointer differ only while the feature is on. Turned off, showsCursor is gone from the screenshot settings.",
+  "artifacts": [
+    "verification/scripts/screenshots/files.sh"
+  ]
+}

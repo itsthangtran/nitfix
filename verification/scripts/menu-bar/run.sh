@@ -9,7 +9,7 @@ toggle() {
   check "The window was closed" not window "$4"
   "$UI" key "$2" cmd+ctrl+alt
   check "The shortcut opened it" within 6 window "$4"
-  sleep 1; screencapture -x "$OUT/$1.png"; "$UI" windows >"$OUT/$1-windows.txt"
+  sleep 1; "$UI" windows >"$OUT/$1-windows.txt"
   check "The state reads on" same "$(state "$1")" on
   "$UI" key "$2" cmd+ctrl+alt
   check "The shortcut closed it" within 6 not window "$4"

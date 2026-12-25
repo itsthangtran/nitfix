@@ -58,7 +58,8 @@ S
 }
 folder() { finder 'POSIX path of (target of front Finder window as alias)'; }
 windows() { finder 'count Finder windows'; }
-front() { lsappinfo info -only bundleid "$(lsappinfo front)" | cut -d'"' -f4; }
+front() { osascript -e 'tell application "System Events" to get bundle identifier of first process whose frontmost is true'; }
 focus() { osascript -e 'tell application "System Events" to tell process "Finder" to get value of attribute "AXRole" of (value of attribute "AXFocusedUIElement")' 2>&1; }
-files() { ls -A "$1" | tr '\n' ',' | sed 's/,$//'; }
+files() { ls "$1" | tr '\n' ',' | sed 's/,$//'; }
 finish() { finder 'close every Finder window' >/dev/null; rm -rf "$W"; exit "$FAILED"; }
+nitfixctl permissions | head -3

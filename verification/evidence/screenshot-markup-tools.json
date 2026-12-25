@@ -1,0 +1,15 @@
+{
+  "commit": "a26d0a5bc79e2eb706de0da62c469b5844a2a524",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run screenshots/preview.sh in the VM through tools/vm.sh lease",
+    "stays open",
+    "tools show",
+    "off again: no tools"
+  ],
+  "observed": "PASS. A real click on the thumbnail opened the preview with 15 controls instead of 7; the picture shows Sketch, Shapes, Text and Sign. Turned off, 7 again.",
+  "artifacts": [
+    "verification/scripts/screenshots/preview.sh"
+  ]
+}
