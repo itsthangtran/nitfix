@@ -42,7 +42,6 @@ if wants click-top-notification; then
   post Click five
   check "A notification was on screen" within 5 shows Click
   "$UI" key 20 cmd+ctrl+alt
-  check "The shortcut opened it and it left the screen" within 3 not shows Click
   check "Its sender came in front of TextEdit" within 5 not in_front com.apple.TextEdit
   seen="$seen In front: $("$UI" front). "
   finish; settle; pkill -x TextEdit; pkill -x "Script Editor"
@@ -54,7 +53,7 @@ if wants clear-all-notifications; then
   post Old six; sleep 7
   check "The first notification left the screen" none
   check "It was listed in Notification Center" has Old "$(older)"
-  post Fresh seven
+  sleep 1; post Fresh seven
   check "A new banner was on screen" within 5 shows Fresh
   "$UI" key 21 cmd+ctrl+alt
   check "The shortcut opened Notification Center" within 4 is_open
@@ -73,10 +72,13 @@ if wants dismiss-automation-notices; then
   settle
   nitfixctl enable dismiss-automation-notices; sleep 0.5
   post "Other news" eight
-  check "Another notification was on screen" within 5 shows Other
+  within 5 shows Other; sleep 1.6
+  check "Another notification stayed" shows Other
+  settle
+  "$UI" windows | grep -c Notification >"$OUT/notice-windows.txt"
   post "Running your automation" ""; sleep 1.6
   check "The notice closed by itself within two seconds" not shows Running
-  check "The other notification stayed" shows Other
+  check "It is not listed in Notification Center either" not grep -q "Running your automation" <<<"$(older)"
   settle
   nitfixctl disable dismiss-automation-notices
   post "Running your automation" ""

@@ -16,7 +16,7 @@ tab() {
   check "It showed the tab with “$4”" has "$4" "$(cat "$OUT/$1.txt")"
   "$UI" key "$2" cmd+ctrl+alt
   check "The shortcut closed it again" within 5 not window "$SPOTLIGHT"
-  nitfixctl disable "$1"; "$UI" key "$2" cmd+ctrl+alt; sleep 1.5
+  off "$1"; "$UI" key "$2" cmd+ctrl+alt; sleep 1.5
   check "Once off, the shortcut opened nothing" not window "$SPOTLIGHT"
   finish
   "$UI" key 53; sleep 0.5

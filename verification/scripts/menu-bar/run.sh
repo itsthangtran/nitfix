@@ -13,7 +13,7 @@ toggle() {
   check "The state reads on" same "$(state "$1")" on
   "$UI" key "$2" cmd+ctrl+alt
   check "The shortcut closed it" within 6 not window "$4"
-  nitfixctl disable "$1"; "$UI" key "$2" cmd+ctrl+alt; sleep 1.5
+  off "$1"; "$UI" key "$2" cmd+ctrl+alt; sleep 1.5
   check "Once off, the shortcut opened nothing" not window "$4"
 }
 

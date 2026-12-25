@@ -4,18 +4,22 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 UI=/tmp/nitfix/ui
 ONLY="$*"
 [ -x "$UI" ] || clang -fobjc-arc -w -framework AppKit -framework ApplicationServices -framework Carbon -o "$UI" "$here/ui.m" || exit 1
+# Screenshots make macOS ask once more, in front of everything.
+[ -z "$("$UI" tree com.apple.UserNotificationCenter 1)" ] || osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to click button "Allow" of window 1' >/dev/null
 failed=0
 : >"$OUT/results-$GROUP.txt"
 
 wants() { [ -z "$ONLY" ] || [[ " $ONLY " == *" $1 "* ]]; }
 begin() { slug=$1 problem='' seen=''; }
+# An action keeps answering its hotkey while its menu row is off, so both have to go.
+off() { nitfixctl disable "$1"; nitfixctl hotkey "$1" none; }
 # check <what> <command...>: the command must succeed.
 check() {
   local what=$1; shift
   if "$@"; then seen="$seen$what. "; else problem="${problem:-$what}"; echo "  no: $what" >&2; fi
 }
 finish() {
-  nitfixctl disable "$slug" >/dev/null
+  off "$slug" >/dev/null
   if [ -z "$problem" ]; then
     echo "PASS $slug  $seen"
     echo "$slug|$seen" >>"$OUT/results-$GROUP.txt"

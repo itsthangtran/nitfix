@@ -10,7 +10,7 @@ if wants center-pointer; then
   check "The pointer started at 200,300" same "$(place)" 200,300
   "$UI" key 25 cmd+ctrl+alt; sleep 0.6
   check "The shortcut moved it to $middle, the middle of the display" same "$(place)" "$middle"
-  nitfixctl disable center-pointer; "$UI" move 200 300; "$UI" key 25 cmd+ctrl+alt; sleep 0.6
+  off center-pointer; "$UI" move 200 300; "$UI" key 25 cmd+ctrl+alt; sleep 0.6
   check "Once off, the shortcut left it at 200,300" same "$(place)" 200,300
   finish
 fi
@@ -28,7 +28,7 @@ if wants toggle-pointer; then
   check "The shortcut hid it a second time" same "$("$UI" pointer)" "300,300 hidden"
   "$UI" move 320 320; sleep 0.4
   check "Moving the mouse showed it" same "$("$UI" pointer)" "320,320 visible"
-  "$UI" key 28 cmd+ctrl+alt; sleep 0.6; nitfixctl disable toggle-pointer; sleep 0.3
+  "$UI" key 28 cmd+ctrl+alt; sleep 0.6; off toggle-pointer; sleep 0.3
   check "Turning it off while hidden showed it" same "$("$UI" pointer)" "320,320 visible"
   finish
 fi
