@@ -141,8 +141,10 @@ func openMenu(_ root: AXUIElement) -> AXUIElement? {
     }
     return look(root, 12)
 }
-/// Rows a person sees. The variants that replace a row while Option is held name that row.
-func visible(_ menu: AXUIElement) -> [AXUIElement] { children(menu).filter { attribute($0, "AXMenuItemPrimaryUIElement") == nil } }
+/// Rows a person sees. A variant that replaces a row while Option is held names that row.
+func visible(_ menu: AXUIElement) -> [AXUIElement] {
+    children(menu).filter { item in attribute(item, "AXMenuItemPrimaryUIElement").map { CFEqual($0, item) } ?? true }
+}
 func rows(_ menu: AXUIElement) -> [[String: Any]] {
     visible(menu).compactMap { item in
         let title = label(item)

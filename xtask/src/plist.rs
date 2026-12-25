@@ -6,12 +6,21 @@ use std::{fs, path::Path, process::Command};
 
 pub const BUNDLE_ID: &str = "io.github.itsthangtran.nitfix";
 
+/// Files that Export app settings makes and Import app settings opens.
+const APP_SETTINGS: &str = "io.github.itsthangtran.nitfix.app-settings";
+
 /// The engine's Services provider implements `runNitfixService:userData:error:`.
 const SERVICE_MESSAGE: &str = "runNitfixService";
 
 pub fn app_info(version: &str, catalog: &[Descriptor]) -> Value {
     json!({
         "CFBundleDevelopmentRegion": "en",
+        "CFBundleDocumentTypes": [{
+            "CFBundleTypeName": "App settings",
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Owner",
+            "LSItemContentTypes": [APP_SETTINGS],
+        }],
         "CFBundleDisplayName": "Nitfix",
         "CFBundleExecutable": "nitfix",
         "CFBundleIconFile": "AppIcon",
@@ -38,6 +47,12 @@ pub fn app_info(version: &str, catalog: &[Descriptor]) -> Value {
         "NSRemovableVolumesUsageDescription": "Nitfix changes files on removable volumes when you run a file action on them.",
         "NSScreenCaptureUsageDescription": "Nitfix reads the screen for the capture actions you run.",
         "NSServices": services(catalog),
+        "UTExportedTypeDeclarations": [{
+            "UTTypeIdentifier": APP_SETTINGS,
+            "UTTypeDescription": "App settings",
+            "UTTypeConformsTo": ["com.apple.property-list"],
+            "UTTypeTagSpecification": { "public.filename-extension": ["app-settings"] },
+        }],
     })
 }
 

@@ -63,7 +63,15 @@ case "${1:-}" in
     ;;
   lease) # lease <lane> <script> [args]: hold the lane, install this worktree's app with clean settings, run a script in the guest.
     lane=${2:?lane}; script=${3:?script}
-    exec lockf -k "${TMPDIR:-/tmp}/nitfix-lane-$lane.lock" "$0" _session "$lane" "$script" "${@:4}"
+    exec lockf -k "${TMPDIR:-/tmp}/nitfix-lane-$lane.lock" "$0" _guard "$lane" "$script" "${@:4}"
+    ;;
+  _guard) # The limit runs inside the lock, so a slow script can never share the lane with the next one.
+    shift
+    code=0
+    timeout -k 5 "${LEASE_SECONDS:-280}" "$0" _session "$@" || code=$?
+    tart exec "nitfix-$1" sudo pkill -KILL -f /tmp/nitfix/scripts || true
+    [ "$code" != 124 ] || echo "vm.sh: lease hit its time limit" >&2
+    exit "$code"
     ;;
   _session)
     lane=nitfix-$2; script=$3; shift 3
@@ -83,6 +91,10 @@ case "${1:-}" in
       mkdir -p /tmp/nitfix/out
       ditto "$swap/Nitfix.app" /Applications/Nitfix.app
       ditto "$swap/scripts" /tmp/nitfix/scripts
+      # tccd pins a grant to the first ad-hoc build it sees; each lease brings another build.
+      sudo sqlite3 -cmd ".timeout 20000" "/Library/Application Support/com.apple.TCC/TCC.db" \
+        "UPDATE access SET csreq = NULL WHERE client LIKE \"%nitfix%\""
+      sudo killall tccd || true
       for _ in $(seq 5); do open /Applications/Nitfix.app 2>/dev/null && break; sleep 1; done
       for _ in $(seq 40); do /Applications/Nitfix.app/Contents/MacOS/nitfixctl ping >/dev/null 2>&1 && exit 0; sleep 0.25; done
       echo "nitfix did not answer" >&2; exit 1' _ "$lease"

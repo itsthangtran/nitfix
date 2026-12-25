@@ -73,8 +73,10 @@ pub fn activate(pid: i32) -> Result<()> {
     accepted(by_pid(pid)?.activateWithOptions(NSApplicationActivationOptions::ActivateAllWindows), "come to the front")
 }
 
+/// AppKit answers `false` even when the app hides a moment later, so its answer says nothing.
 pub fn hide(pid: i32) -> Result<()> {
-    accepted(by_pid(pid)?.hide(), "hide")
+    by_pid(pid)?.hide();
+    Ok(())
 }
 
 pub fn unhide(pid: i32) -> Result<()> {

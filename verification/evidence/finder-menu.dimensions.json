@@ -1,0 +1,22 @@
+{
+  "commit": "3a0eac78329e3f1899c522f4f70a84185a7d7b8c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.dimensions",
+    "right click image.png in Finder and click Dimensions: 480 × 640",
+    "read the clipboard",
+    "right click video.mov in Finder and click Dimensions: 1024 × 768",
+    "read the clipboard",
+    "right click z.txt: no Dimensions row",
+    "right click image.png, video.mov: no Dimensions row",
+    "right click image.png: no Dimensions row",
+    "turned finder-menu.dimensions off first, so Finder's menu is back to normal"
+  ],
+  "observed": "480 × 640 for a photo stored rotated and 1024 × 768 for a screen recording, each copied by a click; absent for text and for two files",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

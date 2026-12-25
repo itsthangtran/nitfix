@@ -100,6 +100,11 @@ fn serve(aim: Aim, alive: &AtomicBool) {
             let buttons = buttons(&window);
             let names: Vec<_> = buttons.iter().map(|(_, names)| names.as_slice()).collect();
             let Some(chosen) = choose(aim, &names, &labels) else { continue };
+            // The preview shows Done alone for a moment while it opens. The thumbnail is all button.
+            let frames = (window.frame().ok(), buttons[chosen].0.frame().ok());
+            if aim == Aim::OpenPreview && (frames.0.is_none() || frames.0 != frames.1) {
+                continue;
+            }
             if aim == Aim::OpenPreview && !Prefs::read().to_folder {
                 continue;
             }

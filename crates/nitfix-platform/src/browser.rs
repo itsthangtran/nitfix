@@ -2,7 +2,7 @@
 
 use crate::apps;
 use objc2_app_kit::NSWorkspace;
-use objc2_foundation::{NSBundle, NSString, NSURL};
+use objc2_foundation::{NSArray, NSBundle, NSString, NSURL};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Browser {
@@ -32,8 +32,18 @@ pub fn all() -> Vec<Browser> {
 fn opens_pages(app: &NSURL) -> bool {
     let types = NSBundle::bundleWithURL(app)
         .and_then(|bundle| bundle.objectForInfoDictionaryKey(&NSString::from_str("CFBundleDocumentTypes")));
-    types.is_some_and(|types| {
-        let text = format!("{types:?}").to_lowercase();
+    types.and_then(|types| types.downcast::<NSArray>().ok()).is_some_and(|types| {
+        let text = types.description().to_string().to_lowercase();
         text.contains("public.html") || text.contains("public.xhtml") || text.contains("htm")
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn safari_is_a_browser() {
+        assert!(all().iter().any(|browser| browser.bundle == "com.apple.Safari"));
+    }
 }

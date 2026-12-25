@@ -1,0 +1,17 @@
+{
+  "commit": "3a0eac78329e3f1899c522f4f70a84185a7d7b8c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.show-symlink-original",
+    "right click link.txt in Finder and click Show Original",
+    "right click plain.txt: no Show Original row",
+    "turned finder-menu.show-symlink-original off: only Finder's own rows stay"
+  ],
+  "observed": "Finder showed deep/target.txt selected; the row is absent for an ordinary file",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}
