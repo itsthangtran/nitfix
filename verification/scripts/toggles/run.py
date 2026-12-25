@@ -271,8 +271,10 @@ if wanted("notes-copy-link"):
         case.shot()
         sh("pbcopy", stdin="before")
         hotkey.press(4)
+        # Other text on the clipboard is never printed.
         link = sh("pbpaste")
-        if case.check(f"the clipboard has a link: {link[:90]}", link.startswith(("applenotes:", "notes:")), (link, said)):
+        found = re.fullmatch(r"applenotes:note/[0-9A-F-]{36}", link)
+        if case.check(f"the clipboard has a link: {link if found else 'no'}", bool(found), said):
             picked = lambda: osa('tell application "Notes" to get id of item 1 of (get selection)')
             first = picked()
             osa('tell application "Notes" to show (make new note with properties {body:"Another note"})')

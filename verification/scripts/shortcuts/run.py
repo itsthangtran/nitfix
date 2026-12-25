@@ -416,7 +416,9 @@ if any(map(wanted, ("get-note-links", "copy-note-links"))):
     with Case("intent.copy-note-links") as case:
         sh("pbcopy", stdin="before")
         finishes(case, "copy-note-links")
-        case.check(f"the clipboard has the link: {sh('pbpaste')[:90]}", sh("pbpaste").startswith(("applenotes:", "notes:")))
+        # Other text on the clipboard is never printed.
+        found = re.fullmatch(r"applenotes:note/[0-9A-F-]{36}", sh("pbpaste"))
+        case.check(f"the clipboard has the link: {found[0] if found else 'no'}", bool(found))
 
 if any(map(wanted, ("get-mail-links", "copy-mail-links"))):
     osa('tell application "Mail" to activate')
