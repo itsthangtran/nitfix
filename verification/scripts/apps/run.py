@@ -79,14 +79,20 @@ def launch(slug):
 
 def auto(slug):
     docs(1); calculator(); activate(TEXT)
-    enable(slug, {"app-1": CALC, "minutes-1": 1, "app-2": TEXT, "action-2": "hide", "minutes-2": 1})
-    time.sleep(2); activate(FINDER); left = time.time(); step("rules for one minute: quit Calculator, hide TextEdit; then leave both")
-    time.sleep(45 - (time.time() - left)); expect("both still there after 45 s", runs(CALC) and not hidden(TEXT))
-    until("Calculator quits", lambda: not runs(CALC), 40); until("TextEdit hides", lambda: hidden(TEXT), 25); took = time.time() - left
-    expect("TextEdit still runs", runs(TEXT))
+    enable(slug, {"app-1": CALC, "minutes-1": 1, "app-2": TEXT, "action-2": "hide", "minutes-2": 1, "ignore-media-2": True})
+    film = HOME / "v/film.mov"; film.unlink(missing_ok=True)
+    recorder = subprocess.Popen(["screencapture", "-v", "-V", "90", "-x", str(film)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(2); activate(FINDER); left = time.time(); since = lambda: time.time() - left
+    step("rules for one minute: quit Calculator, and hide TextEdit even while recording; record the screen for 90 s and leave both apps")
+    time.sleep(45); expect("both still there after 45 s", runs(CALC) and not hidden(TEXT))
+    until("TextEdit hides", lambda: hidden(TEXT), 30); hid = since()
+    expect("the recording still runs", recorder.poll() is None)
+    time.sleep(max(0, 82 - since())); expect("Calculator waits for the recording", runs(CALC) and recorder.poll() is None)
+    recorder.wait(30); ended = since(); until("Calculator quits", lambda: not runs(CALC), 35); quit_after = since()
+    expect("TextEdit still runs", runs(TEXT)); film.unlink(missing_ok=True)
     calculator(); activate(FINDER); off(slug); step("open Calculator again, leave it and turn the feature off")
-    stays("once off, it keeps running", lambda: runs(CALC), 75)
-    return f"Calculator quit and TextEdit hid within {took:.0f} s of leaving them, not before 45 s; once off, Calculator kept running for 75 s"
+    stays("once off, it keeps running", lambda: runs(CALC), 70)
+    return f"TextEdit hid {hid:.0f} s after leaving it. Calculator waited for the screen recording, which ended after {ended:.0f} s, and quit after {quit_after:.0f} s. Once off it kept running for 70 s"
 
 
 def export(slug):
