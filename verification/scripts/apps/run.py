@@ -20,6 +20,7 @@ def dialog(part, seconds=10):
 
 
 def press(button):
+    time.sleep(0.8)  # The dialog grows while it opens.
     ui("press", NITFIX, button, "AXButton")
 
 
@@ -83,14 +84,9 @@ def auto(slug):
     time.sleep(45 - (time.time() - left)); expect("both still there after 45 s", runs(CALC) and not hidden(TEXT))
     until("Calculator quits", lambda: not runs(CALC), 40); until("TextEdit hides", lambda: hidden(TEXT), 25); took = time.time() - left
     expect("TextEdit still runs", runs(TEXT))
-    off(slug); ctl("set", slug, "{}")
-    return f"Calculator quit and TextEdit hid within {took:.0f} s of leaving them, not before 45 s"
-
-
-def auto_off(slug):
-    calculator(); activate(FINDER); enable("auto-quit-apps", {"app-1": CALC, "minutes-1": 1}); off("auto-quit-apps")
+    calculator(); activate(FINDER); off(slug); step("open Calculator again, leave it and turn the feature off")
     stays("once off, it keeps running", lambda: runs(CALC), 75)
-    return "once off, Calculator kept running for 75 s"
+    return f"Calculator quit and TextEdit hid within {took:.0f} s of leaving them, not before 45 s; once off, Calculator kept running for 75 s"
 
 
 def export(slug):

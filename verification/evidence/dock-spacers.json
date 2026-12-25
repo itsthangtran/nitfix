@@ -1,0 +1,18 @@
+{
+  "commit": "58749644e6b3ce15065af053c3a5dc87336ad265",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "set the hotkey cmd+ctrl+alt+k for dock-spacers",
+    "press it",
+    "choose small and the Trash section, press it",
+    "remove the hotkey and turn the action off"
+  ],
+  "observed": "The hotkey added a regular spacer to the apps and a small one next to the Trash, and the Dock showed them",
+  "artifacts": [
+    "verification/scripts/dock/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

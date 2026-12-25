@@ -1,0 +1,18 @@
+{
+  "commit": "58749644e6b3ce15065af053c3a5dc87336ad265",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "set the hotkey cmd+ctrl+alt+k for hide-all-windows",
+    "press it",
+    "activate TextEdit again",
+    "remove the hotkey and turn the action off"
+  ],
+  "observed": "TextEdit, Calculator and Finder windows all left the screen while Nitfix stood in with a Dock icon; activating TextEdit brought back only TextEdit, and Nitfix then stayed only among the recent apps of the Dock; once off the keys did nothing",
+  "artifacts": [
+    "verification/scripts/windows/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}
