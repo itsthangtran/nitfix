@@ -16,7 +16,7 @@ key 6 c; sleep 1.2; is $s "undo moves it back" "$LONG,a.txt,b.txt,sub" "$(files 
 go "$W"; pick "$W/a.txt"; key 7 c; pick "$W/b.txt"; key 8 c; go "$W/sub"; key 9 c; sleep 1.2
 is $s "a copy after the cut pastes a copy" "b.txt,deep|$LONG,a.txt,b.txt,sub" "$(files "$W/sub")|$(files "$W")"
 go "$W"; pick "$W/a.txt"; key 36; is $s "renaming started" AXTextField "$(focus)"
-key 0 c; key 7 c; is $s "Command+X cuts text while renaming" a "$(pbpaste)"
+key 0 c; key 7 c; is $s "Command+X cuts text while renaming" a.txt "$(pbpaste)"
 key 53
 off $s; is $s "off again: Command+X ignored" 0 "$(pick "$W/b.txt"; before=$(osascript -e 'clipboard info' | wc -c); key 7 c; [ "$before" = "$(osascript -e 'clipboard info' | wc -c)" ]; echo $?)"
 
@@ -42,7 +42,7 @@ WAIT=1.2 key 53; is $s "closes Quick Look first" "0 $W/" "$(ql) $(folder)"
 WAIT=1.2 key 3 c; is $s "search field has the keyboard" AXTextField "$(focus)"
 osascript -e 'tell application "System Events" to keystroke "zzz"'; sleep 1; shot escape-search
 WAIT=1.2 key 53; WAIT=1.2 key 53; echo "INFO search ended at: $(folder)"
-off $s; go "$W/sub"; key 53; is $s "off again: Escape stays" "$W/sub/" "$(folder)"
+off $s; window "$W/sub"; key 53; is $s "off again: Escape stays" "$W/sub/" "$(folder)"
 
 s=delete-key-trash
 fresh; window "$W"; pick "$W/a.txt"; key 51; is $s "off: Delete does nothing" yes "$([ -e "$W/a.txt" ] && echo yes)"
@@ -51,8 +51,8 @@ is $s "Delete trashes" "gone" "$([ -e "$W/a.txt" ] || echo gone)"; is $s "it is 
 pick "$W/b.txt"; key 36; key 51; key 53; is $s "Delete edits a name while renaming" yes "$([ -e "$W/b.txt" ] && echo yes)"
 echo d >"$HOME/Desktop/nitfix-desk.txt"; finder 'close every Finder window' >/dev/null; sleep 1; pick "$HOME/Desktop/nitfix-desk.txt"; sleep 0.5; key 51; sleep 0.8
 is $s "works on the desktop" gone "$([ -e "$HOME/Desktop/nitfix-desk.txt" ] || echo gone)"
-nitfixctl enable delete-key-back 2>&1; sleep 0.5
-nitfixctl list | grep -E 'delete-key' ; nitfixctl disable delete-key-back
+nitfixctl enable delete-key-back; sleep 0.5
+is $s "Delete goes back refuses to share the key" 1 "$(nitfixctl list | grep delete-key-back | grep -c "Turn off")"; nitfixctl disable delete-key-back
 off $s; window "$W"; pick "$W/b.txt"; key 51; is $s "off again: Delete ignored" yes "$([ -e "$W/b.txt" ] && echo yes)"
 rm -f "$HOME/.Trash/a.txt" "$HOME/.Trash/nitfix-desk.txt" "$HOME/Desktop/nitfix-desk.txt"
 
