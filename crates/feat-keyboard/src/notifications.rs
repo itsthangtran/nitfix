@@ -1,15 +1,9 @@
 //! Dismisses and opens notifications through the interface of Notification Center.
 
-use crate::{
-    elements::{self, MENU_BAR_AGENT},
-    util,
-};
+use crate::{elements::{self, MENU_BAR_AGENT}, util};
 use anyhow::{Result, bail};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, Signal};
-use nitfix_platform::{
-    ax::{Element, Observer},
-    log, system_strings,
-};
+use nitfix_platform::{ax::{Element, Observer}, log, system_strings};
 use serde_json::Value;
 use std::{
     path::Path,
@@ -26,8 +20,7 @@ const CLOCK: &str = "com.apple.menuextra.clock";
 const OPEN_MARK: &str = "widget-editor-button";
 const CLEAR_MENU: &str = "xmark";
 const WORDS: &str = "/System/Library/CoreServices/NotificationCenter.app/Contents/Resources/Localizable.loctable";
-const AUTOMATION_WORDS: &str =
-    "/System/Library/PrivateFrameworks/VoiceShortcuts.framework/Resources/Localizable.loctable";
+const AUTOMATION_WORDS: &str = "/System/Library/PrivateFrameworks/VoiceShortcuts.framework/Resources/Localizable.loctable";
 const TIME_LIMIT: Duration = Duration::from_secs(12);
 /// Notification Center can restart, which ends the watch.
 const RECHECK: Duration = Duration::from_secs(20);
@@ -39,8 +32,7 @@ static CLOSE_WORDS: LazyLock<Vec<String>> = LazyLock::new(|| words("Close"));
 static CLEAR_WORDS: LazyLock<Vec<String>> = LazyLock::new(|| words("Clear All"));
 
 fn words(key: &str) -> Vec<String> {
-    let mut words: Vec<String> =
-        system_strings::read(Path::new(WORDS), &[key]).into_iter().filter_map(|mut row| row.remove(key)).collect();
+    let mut words: Vec<String> = system_strings::read(Path::new(WORDS), &[key]).into_iter().filter_map(|mut row| row.remove(key)).collect();
     words.push(key.into());
     words
 }
@@ -110,9 +102,7 @@ fn visible() -> Vec<Item> {
 }
 
 fn find(id: &str) -> Option<Element> {
-    panels()
-        .iter()
-        .find_map(|window| elements::search(window, 12, &|element| elements::has(element, "AXIdentifier", id)))
+    panels().iter().find_map(|window| elements::search(window, 12, &|element| elements::has(element, "AXIdentifier", id)))
 }
 
 fn dismiss(item: &Item) -> Result<()> {
@@ -123,22 +113,28 @@ fn dismiss(item: &Item) -> Result<()> {
     }
 }
 
+/// Dismisses until the notification is really gone: one that still slides in ignores the first try.
+fn close(item: &Item, read: fn() -> Vec<Item>) -> Result<()> {
+    let is_gone = || read().iter().all(|other| other.id != item.id).then_some(());
+    for _ in 0..3 {
+        let result = dismiss(item);
+        if elements::wait(Duration::from_millis(700), is_gone).is_some() {
+            return Ok(());
+        }
+        result?;
+    }
+    bail!("The notification did not close")
+}
+
 /// Dismisses one after the other and reads the list again each time, since the rest moves up.
 fn dismiss_every(read: fn() -> Vec<Item>, wanted: impl Fn(&Item) -> bool) -> Result<()> {
     let start = Instant::now();
     let mut stuck: Vec<String> = Vec::new();
     while start.elapsed() < TIME_LIMIT {
-        let next =
-            read().into_iter().find(|item| item.kind != Kind::Heading && !stuck.contains(&item.id) && wanted(item));
+        let next = read().into_iter().find(|item| item.kind != Kind::Heading && !stuck.contains(&item.id) && wanted(item));
         let Some(item) = next else { break };
-        let gone =
-            dismiss(&item).inspect_err(|error| log::error(format_args!("notification: {error:#}"))).is_ok_and(|()| {
-                elements::wait(Duration::from_millis(1500), || {
-                    read().iter().all(|other| other.id != item.id).then_some(())
-                })
-                .is_some()
-            });
-        if !gone {
+        if let Err(error) = close(&item, read) {
+            log::error(format_args!("notification: {error:#}"));
             stuck.push(item.id);
         }
     }
@@ -181,9 +177,7 @@ fn clear_open_center() -> Result<()> {
         });
         if let Some(entry) = last {
             elements::press(&entry)?;
-            elements::wait(Duration::from_secs(2), || {
-                listed().iter().all(|item| item.kind == Kind::Heading).then_some(())
-            });
+            elements::wait(Duration::from_secs(2), || listed().iter().all(|item| item.kind == Kind::Heading).then_some(()));
         }
     }
     dismiss_every(listed, |_| true)
@@ -224,10 +218,8 @@ impl Action {
             Self::ClearAll => clear_all(),
             Self::ClearVisible => dismiss_every(visible, |_| true),
             Self::ClearTop => {
-                let can_close = |item: &Item| {
-                    item.element.actions().is_ok_and(|actions| action_named(&actions, &CLOSE_WORDS).is_some())
-                };
-                top(can_close)?.map_or(Ok(()), |item| dismiss(&item))
+                let can_close = |item: &Item| item.element.actions().is_ok_and(|actions| action_named(&actions, &CLOSE_WORDS).is_some());
+                top(can_close)?.map_or(Ok(()), |item| close(&item, visible))
             }
             Self::ClickTop => top(|_| false)?.map_or(Ok(()), |item| elements::press(&item.element)),
         }
@@ -272,11 +264,7 @@ fn is_notice(notices: &[String], texts: &[String]) -> bool {
 fn texts(item: &Item) -> Vec<String> {
     ["title", "body"]
         .iter()
-        .filter_map(|id| {
-            elements::search(&item.element, 4, &|element| elements::has(element, "AXIdentifier", id))?
-                .string("AXValue")
-                .ok()
-        })
+        .filter_map(|id| elements::search(&item.element, 4, &|element| elements::has(element, "AXIdentifier", id))?.string("AXValue").ok())
         .collect()
 }
 
@@ -378,8 +366,7 @@ mod tests {
     #[test]
     fn the_systems_own_close_action_wins_and_others_are_never_used() {
         let words = actions(&["Close", "Schließen"]);
-        let found =
-            actions(&["AXPress", "Name:Close\nTarget:app", "Name:Reply\nTarget:app", "Name:Close\nTarget:system"]);
+        let found = actions(&["AXPress", "Name:Close\nTarget:app", "Name:Reply\nTarget:app", "Name:Close\nTarget:system"]);
         assert_eq!(action_named(&found, &words), Some("Name:Close\nTarget:system"));
         assert_eq!(action_named(&actions(&["Name:Schließen\nTarget:0x0"]), &words), Some("Name:Schließen\nTarget:0x0"));
         assert_eq!(action_named(&actions(&["AXPress", "Name:Delete\nTarget:app"]), &words), None);

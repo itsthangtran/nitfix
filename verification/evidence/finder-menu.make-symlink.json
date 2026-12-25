@@ -1,0 +1,18 @@
+{
+  "commit": "4d5ba7a5f8e0a9223e2d32d483fe2bf05d3d8bde",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.make-symlink",
+    "right click a.txt, folder in Finder and click Make Symlink",
+    "right click ro-2923.txt in Finder and click Make Symlink",
+    "right click a.txt: no Make Symlink row",
+    "turned finder-menu.make-symlink off first, so Finder's menu is back to normal"
+  ],
+  "observed": "two links beside the items with absolute targets, both selected; from a folder without write access the link went to Downloads",
+  "artifacts": [
+    "verification/scripts/finder-menu/move-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

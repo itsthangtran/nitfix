@@ -1,0 +1,19 @@
+{
+  "commit": "4d5ba7a5f8e0a9223e2d32d483fe2bf05d3d8bde",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.git-github",
+    "right click a b.md in Finder and click Git: Show on GitHub",
+    "right click outside.txt: no Git: Show on GitHub row",
+    "right click a b.md: no Git: Show on GitHub row",
+    "right click a b.md: no Git: Show on GitHub row",
+    "turned finder-menu.git-github off first, so Finder's menu is back to normal"
+  ],
+  "observed": "Safari opened https://github.com/itsthangtran/nitfix/blob/a6bcf1ab90508b93ab9091e436c429fa81204dfa/docs/a%20b.md; absent outside a repository and for a GitLab remote",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

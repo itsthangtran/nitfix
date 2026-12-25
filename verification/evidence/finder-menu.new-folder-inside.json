@@ -1,0 +1,20 @@
+{
+  "commit": "4d5ba7a5f8e0a9223e2d32d483fe2bf05d3d8bde",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.new-folder-inside",
+    "right click box in Finder and click New Folder Inside",
+    "type inner and Return, because the name is already being edited",
+    "list box: inner",
+    "right click z.txt: no New Folder Inside row",
+    "right click box: no New Folder Inside row",
+    "turned finder-menu.new-folder-inside off first, so Finder's menu is back to normal"
+  ],
+  "observed": "a folder was created inside the selected one and took the typed name; no row on a file",
+  "artifacts": [
+    "verification/scripts/finder-menu/move-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

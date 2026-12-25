@@ -1,14 +1,14 @@
 //! AirDrop: move received files, keep Finder in the background, and pick the target device.
 
 use crate::{
-    downloads::{is_known, known_files, state_reply},
+    downloads::{is_known, known_files},
     files, jobs,
     settling::{self, Settling, local_downloads, top_item},
-    tool::{name, option, said, text},
+    tool::{name, option, text},
 };
 use anyhow::{Context, Result, bail};
 use nitfix_core::{
-    Feature, FeatureId, Host, Invocation, Mods, MouseButton, Output, Signal, Synth,
+    Feature, FeatureId, Host, MouseButton, Mods, Signal, Synth,
     settings::{Control, OptionSpec},
 };
 use nitfix_platform::{apps, ax, file_meta, log, synth};
@@ -16,10 +16,7 @@ use serde_json::Value;
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
-    sync::{
-        Arc, Mutex, PoisonError,
-        atomic::{AtomicBool, AtomicU64, Ordering},
-    },
+    sync::{Arc, Mutex, PoisonError, atomic::{AtomicBool, AtomicU64, Ordering}},
     time::{Duration, Instant},
 };
 
@@ -87,10 +84,6 @@ impl Feature for MoveReceived {
             _ => {}
         }
         Ok(())
-    }
-
-    fn run(&mut self, invocation: &Invocation, _host: &dyn Host) -> Result<Output> {
-        state_reply(invocation).unwrap_or_else(|| Ok(said("on")))
     }
 
     fn option_specs(&self) -> Vec<OptionSpec> {
@@ -209,10 +202,7 @@ impl NoFinderWindow {
         for effect in self.guard.step(Instant::now(), event) {
             match effect {
                 Effect::CloseWindow => {
-                    let closed = self
-                        .window
-                        .take()
-                        .map(|window| window.element("AXCloseButton").and_then(|button| button.perform("AXPress")));
+                    let closed = self.window.take().map(|window| window.element("AXCloseButton").and_then(|button| button.perform("AXPress")));
                     if let Some(Err(error)) = closed {
                         log::error(format_args!("the AirDrop window did not close: {error}"));
                     }
@@ -234,10 +224,7 @@ impl Feature for NoFinderWindow {
 
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
         host.unwatch(NO_WINDOW);
-        self.guard = Guard {
-            other: apps::frontmost().filter(|app| app.bundle != FINDER).map(|app| app.pid),
-            ..Guard::default()
-        };
+        self.guard = Guard { other: apps::frontmost().filter(|app| app.bundle != FINDER).map(|app| app.pid), ..Guard::default() };
         self.known = known_files(&[local_downloads()]);
         host.watch(NO_WINDOW, local_downloads());
         self.observe(host)
@@ -271,10 +258,6 @@ impl Feature for NoFinderWindow {
         }
         Ok(())
     }
-
-    fn run(&mut self, invocation: &Invocation, _host: &dyn Host) -> Result<Output> {
-        state_reply(invocation).unwrap_or_else(|| Ok(said("on")))
-    }
 }
 
 /// A copy of the interface to search. Children follow their parent.
@@ -293,9 +276,7 @@ fn mentions_airdrop(nodes: &[Node]) -> bool {
 /// around it. Without a button the element itself is returned, to be clicked.
 fn find_target(nodes: &[Node], device: &str) -> Option<(usize, bool)> {
     let device = device.to_lowercase();
-    let matching = |test: &dyn Fn(&str) -> bool| {
-        nodes.iter().rposition(|node| node.texts.iter().any(|text| test(&text.trim().to_lowercase())))
-    };
+    let matching = |test: &dyn Fn(&str) -> bool| nodes.iter().rposition(|node| node.texts.iter().any(|text| test(&text.trim().to_lowercase())));
     let found = matching(&|text| text == device).or_else(|| matching(&|text| text.contains(&device)))?;
     let mut at = Some(found);
     while let Some(index) = at {
@@ -316,12 +297,10 @@ fn scan(root: ax::Element) -> (Vec<ax::Element>, Vec<Node>) {
     let mut index = 0;
     while index < elements.len() {
         let element = elements[index].clone();
-        let texts =
-            ["AXTitle", "AXDescription", "AXValue", "AXIdentifier"].iter().filter_map(|key| element.string(key).ok());
+        let texts = ["AXTitle", "AXDescription", "AXValue", "AXIdentifier"].iter().filter_map(|key| element.string(key).ok());
         nodes[index].texts = texts.filter(|text| !text.is_empty()).collect();
         // Every window can be raised, but only a real control can be pressed.
-        nodes[index].pressable =
-            element.actions().is_ok_and(|actions| actions.iter().any(|action| action == "AXPress"));
+        nodes[index].pressable = element.actions().is_ok_and(|actions| actions.iter().any(|action| action == "AXPress"));
         for child in element.elements("AXChildren").unwrap_or_default() {
             let skipped = child.string("AXRole").is_ok_and(|role| SKIPPED.contains(&role.as_str()));
             if !skipped && elements.len() < NODE_LIMIT {
@@ -351,13 +330,11 @@ const SEARCH_PAUSE: Duration = Duration::from_millis(400);
 /// Windows and sheets that can hold the dialog.
 fn dialogs(pid: i32) -> Vec<ax::Element> {
     let helpers = apps::find(AIRDROP_APP).into_iter().map(|app| app.pid);
-    let windows =
-        std::iter::once(pid).chain(helpers).flat_map(|pid| ax::Element::app(pid).windows().unwrap_or_default());
+    let windows = std::iter::once(pid).chain(helpers).flat_map(|pid| ax::Element::app(pid).windows().unwrap_or_default());
     windows
         .flat_map(|window| {
             let sheets = window.elements("AXChildren").unwrap_or_default();
-            let sheets: Vec<_> =
-                sheets.into_iter().filter(|child| child.string("AXRole").as_deref() == Ok("AXSheet")).collect();
+            let sheets: Vec<_> = sheets.into_iter().filter(|child| child.string("AXRole").as_deref() == Ok("AXSheet")).collect();
             if sheets.is_empty() { vec![window] } else { sheets }
         })
         .collect()
@@ -469,10 +446,6 @@ impl Feature for AutoTarget {
         Ok(())
     }
 
-    fn run(&mut self, invocation: &Invocation, _host: &dyn Host) -> Result<Output> {
-        state_reply(invocation).unwrap_or_else(|| Ok(said("on")))
-    }
-
     fn option_specs(&self) -> Vec<OptionSpec> {
         vec![option("device", "Device name", Control::Text { default: String::new() })]
     }
@@ -488,16 +461,13 @@ mod tests {
         let mut guard = Guard::default();
         events
             .iter()
-            .flat_map(|(at, event)| {
-                guard.step(start + Duration::from_secs(*at), *event).into_iter().map(|effect| (*at, effect))
-            })
+            .flat_map(|(at, event)| guard.step(start + Duration::from_secs(*at), *event).into_iter().map(|effect| (*at, effect)))
             .collect()
     }
 
     #[test]
     fn a_window_from_airdrop_closes_and_the_app_in_use_returns() {
-        let events =
-            [(0, Event::OtherActive(7)), (10, Event::Received), (11, Event::FinderActive), (11, Event::Window)];
+        let events = [(0, Event::OtherActive(7)), (10, Event::Received), (11, Event::FinderActive), (11, Event::Window)];
         assert_eq!(run(&events), [(11, Effect::Return(7)), (11, Effect::CloseWindow)]);
         let early = [(0, Event::OtherActive(7)), (10, Event::Window), (11, Event::Received)];
         assert_eq!(run(&early), [(11, Effect::CloseWindow)]);

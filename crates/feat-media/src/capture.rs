@@ -3,7 +3,7 @@
 use crate::{jobs, options};
 use anyhow::{Context, Result, anyhow, bail};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, settings::OptionSpec};
-use nitfix_platform::{ai, log, ocr, pasteboard, process, result_panel};
+use nitfix_platform::{ai, log, ocr, pasteboard, process, result_panel, vision};
 use serde::Deserialize;
 use serde_json::json;
 use std::{
@@ -140,7 +140,7 @@ fn perform(job: Job, turn: Option<Turn>, language: &str) -> Result<String> {
         }
         Job::Translate => translate(&recognize(&picture)?, language),
         Job::ScreenCodes | Job::ClipboardCodes => {
-            let codes = ocr::codes(&picture)?;
+            let codes = vision::barcodes_in(&picture)?;
             if codes.is_empty() {
                 bail!("No code found");
             }

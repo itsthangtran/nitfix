@@ -1,0 +1,19 @@
+{
+  "commit": "4d5ba7a5f8e0a9223e2d32d483fe2bf05d3d8bde",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.date-added",
+    "right click a.txt in Finder and click Added: Dec 25, 2026 at 6:26:02 AM",
+    "read the clipboard",
+    "right click a.txt, b.txt: no Added:  row",
+    "right click a.txt: no Added:  row",
+    "turned finder-menu.date-added off first, so Finder's menu is back to normal"
+  ],
+  "observed": "the row read 'Added: Dec 25, 2026 at 6:26:02\\u202fAM' for a file added today and a click copied the date",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

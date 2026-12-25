@@ -5,6 +5,7 @@ import Foundation
 enum Request: Decodable {
     case translate(text: String, target: String)
     case describeImage(path: String, style: NameStyle, date: String?)
+    case nameText(text: String, style: NameStyle)
     case availability
 
     private enum Key: CodingKey { case op, text, target, path, style, date }
@@ -22,6 +23,10 @@ enum Request: Decodable {
                 path: try container.decode(String.self, forKey: .path),
                 style: try container.decodeIfPresent(NameStyle.self, forKey: .style) ?? .sentence,
                 date: try container.decodeIfPresent(String.self, forKey: .date))
+        case "name-text":
+            self = .nameText(
+                text: try container.decode(String.self, forKey: .text),
+                style: try container.decodeIfPresent(NameStyle.self, forKey: .style) ?? .sentence)
         case "availability":
             self = .availability
         default:
@@ -48,6 +53,7 @@ do {
     case .translate(let text, let target): try respond(try await translate(text, to: target))
     case .describeImage(let path, let style, let date):
         try respond(try await describeImage(at: path, style: style, date: date))
+    case .nameText(let text, let style): try respond(try await nameText(text, style: style))
     case .availability: try respond(await availability())
     }
 } catch {
