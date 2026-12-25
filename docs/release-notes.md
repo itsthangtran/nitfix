@@ -1,6 +1,6 @@
 A fix for the menu bar menu, and more proven features.
 
-We have now watched 0 features work in the running app. The other 0 are marked **Experimental** in Settings: they are written, but nobody has proven them yet. The [feature list](https://github.com/itsthangtran/nitfix/blob/main/docs/features.md) shows which is which.
+We have now watched 202 features work in the running app. The other 94 are marked **Experimental** in Settings: they are written, but nobody has proven them yet. The [feature list](https://github.com/itsthangtran/nitfix/blob/main/docs/features.md) shows which is which.
 
 ## Fixed
 

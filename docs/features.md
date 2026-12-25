@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means someone watched the feature work in the running app and recorded evidence.
 
-200 of 296 verified.
+202 of 296 verified.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -197,7 +197,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Open in Terminal | On folders or empty area only; opens a running or installed Terminal, iTerm, Ghostty, kitty, WezTerm, Alacritty, Warp, Prompt, Kaku, Rex, or cmux there, named in the label. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.open-in-terminal.json) |
 | AirDrop | Shares the selection via AirDrop; says so if AirDrop is excluded from the Share menu. | finder menu | finder item | Not verified |
 | Email | New message in the default mail app with the selection attached; Mail, Outlook, Spark, Mimestream, Airmail, Canary, eM Client, not Thunderbird. | finder menu | finder item | Not verified |
-| Run Shortcut | Submenu that passes the selected files to a chosen shortcut. | finder menu | finder item | Not verified |
+| Run Shortcut | Submenu that passes the selected files to a chosen shortcut. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.run-shortcut.json) |
 | Update Modified Date | Sets the modification date of selected items to now. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.update-modified-date.json) |
 | Folder Color | Color submenu, including None, shown when all selected items are folders. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.folder-color.json) |
 | Toggle Hidden Files | Shows or hides hidden files until Finder restarts. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.toggle-hidden-files.json) |
@@ -234,7 +234,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Copy File Contents | Copies the contents of selected text files. | services | service | [Verified](../verification/evidence/service.copy-file-contents.json) |
 | Copy Checksum | Copies a file's SHA-1, SHA-256, SHA-384, SHA-512, MD5, or CRC32. | services | service | [Verified](../verification/evidence/service.copy-checksum.json) |
 | AirDrop | Shares the selected files via AirDrop. | services | service | Not verified |
-| Run Shortcut | Passes the selected files to a chosen shortcut. | services | service | Not verified |
+| Run Shortcut | Passes the selected files to a chosen shortcut. | services | service | [Verified](../verification/evidence/service.run-shortcut.json) |
 | Scan QR Code | Decodes QR codes in selected images and copies the contents. | services | service | [Verified](../verification/evidence/service.scan-qr-code.json) |
 | Rename with AI | Renames images and PDFs from an on-device AI description; works in iCloud folders. | services | service | Not verified |
 | Restore Original Name | Restores the earlier name of AI-renamed files. | services | service | [Verified](../verification/evidence/service.restore-original-name.json) |
