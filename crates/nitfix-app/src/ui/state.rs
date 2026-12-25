@@ -6,6 +6,7 @@ use nitfix_core::{
 };
 use rune::{LoginItemStatus, TextEdit, Tx};
 use rune_kit::{NumberFieldState, ShortcutRecorderState, shell::PaneState};
+use serde::Deserialize;
 use serde_json::{Map, Value};
 use std::{
     collections::{BTreeSet, HashMap},
@@ -28,6 +29,35 @@ pub enum Command {
     ReadApp { slot: Slot, path: PathBuf },
     /// Looks up display names and answers with [`State::name_apps`].
     NameApps(Vec<String>),
+    /// Starts or stops the shortcut inspector. Findings arrive through [`State::set_inspection`].
+    Inspect(bool),
+    /// Shows what the inspector is doing already.
+    FollowInspector,
+    RevealApp(String),
+    Copy(String),
+}
+
+/// What the shortcut inspector found for one key press.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Finding {
+    pub combo: String,
+    pub system: Vec<String>,
+    pub apps: Vec<FoundApp>,
+    pub front: Option<FoundApp>,
+    /// Nitfix itself uses the combination.
+    #[serde(default)]
+    pub own: bool,
+    #[serde(default)]
+    pub notes: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct FoundApp {
+    pub name: String,
+    pub bundle: String,
+    pub path: String,
+    /// `tap` for a process that sees every key, `likely` for one that reacted, `front` for the active one.
+    pub evidence: String,
 }
 
 /// A feature's option, or with an empty key the feature's own hotkey.
@@ -37,6 +67,7 @@ pub type Slot = (FeatureId, String);
 pub enum Page {
     General,
     Permissions,
+    ShortcutInspector,
     Group(Group),
 }
 
@@ -54,6 +85,8 @@ pub struct State {
     pub(super) open_choice: Option<Slot>,
     pub(super) app_names: HashMap<String, String>,
     pub(super) sidebar: PaneState,
+    pub(super) detecting: bool,
+    pub(super) finding: Option<Finding>,
     send: Box<dyn Fn(Command)>,
 }
 
@@ -73,6 +106,8 @@ impl State {
             open_choice: None,
             app_names: HashMap::new(),
             sidebar: PaneState::new(216.0).range(190.0, 300.0),
+            detecting: false,
+            finding: None,
             send: Box::new(send),
         }
     }
@@ -115,13 +150,39 @@ impl State {
         self.permissions.contains(&(permission, false))
     }
 
-    pub fn show(&mut self, page: Page) {
+    /// Saves edits and stops listening for keys, because the page is going away.
+    pub fn leave(&mut self) {
         self.commit_fields();
+        if self.detecting {
+            self.inspect(false);
+        }
+    }
+
+    pub(super) fn inspect(&mut self, on: bool) {
+        self.detecting = on;
+        if on {
+            self.finding = None;
+        }
+        self.send(Command::Inspect(on));
+    }
+
+    /// `finding` is the inspector's JSON, `null` before the first key press.
+    pub fn set_inspection(&mut self, detecting: bool, finding: &str) {
+        self.detecting = detecting;
+        if let Ok(Some(finding)) = serde_json::from_str(finding) {
+            self.finding = Some(finding);
+        }
+    }
+
+    pub fn show(&mut self, page: Page) {
+        self.leave();
         self.search = TextEdit::new("");
         self.open_choice = None;
         self.page = page;
-        if page == Page::Permissions {
-            self.send(Command::RefreshPermissions);
+        match page {
+            Page::Permissions => self.send(Command::RefreshPermissions),
+            Page::ShortcutInspector if self.is_enabled(FeatureId::ShortcutInspector) => self.send(Command::FollowInspector),
+            _ => {}
         }
     }
 
@@ -140,14 +201,20 @@ impl State {
         let target = url.split_once("://").map_or("", |(_, rest)| rest.trim_end_matches('/'));
         let feature = target.strip_prefix("feature/").and_then(FeatureId::from_slug);
         match feature {
-            Some(id) => {
-                self.reveal(id);
-                tx.scroll_into_view(id.slug());
-            }
+            Some(id) => self.go_to(id, tx),
             None if target == "permissions" => self.show(Page::Permissions),
             None => self.show(Page::General),
         }
         self.send(Command::ShowWindow);
+    }
+
+    pub fn go_to(&mut self, id: FeatureId, tx: &mut Tx) {
+        self.reveal(id);
+        tx.scroll_into_view(id.slug());
+    }
+
+    pub(super) fn is_enabled(&self, id: FeatureId) -> bool {
+        self.feature(id).is_some_and(|state| state.enabled)
     }
 
     /// Shows a feature on its own page with its options open.

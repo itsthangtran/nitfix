@@ -88,6 +88,6 @@ pub(super) fn permissions(s: &State, k: &Kit) -> El {
         .child(card(rows, k))
 }
 
-fn line(name: &str, content: El) -> El {
+pub(super) fn line(name: &str, content: El) -> El {
     col().key(name.to_owned()).role("group").label(name.to_owned()).w_full().py(12.0).gap(6.0).child(content)
 }
