@@ -4,7 +4,7 @@ use anyhow::{Context, Result, anyhow, bail};
 use block2::RcBlock;
 use objc2::{AllocAnyThread, rc::autoreleasepool, runtime::Bool};
 use objc2_core_foundation::{CFBoolean, CFDictionary, CFNumber, CFRetained, CFString, CFType, CFURL, kCFNull};
-use objc2_foundation::{NSArray, NSDictionary, NSURL};
+use objc2_foundation::{NSArray, NSData, NSDictionary, NSURL};
 use objc2_image_io::{
     CGImageDestination, CGImageMetadata, CGImageMetadataTag, CGImageSource, CGMutableImageMetadata, kCGImageDestinationMergeMetadata,
     kCGImageDestinationMetadata, kCGImagePropertyExifAuxDictionary, kCGImagePropertyExifDictionary, kCGImagePropertyGPSDictionary,
@@ -18,25 +18,37 @@ use std::{path::Path, ptr, ptr::NonNull, sync::{Arc, Mutex}};
 pub fn barcodes(image: &Path) -> Result<Vec<String>> {
     autoreleasepool(|_| {
         let url = NSURL::from_file_path(image).with_context(|| format!("{} is not a valid path", image.display()))?;
-        let request = unsafe { VNDetectBarcodesRequest::new() };
         let handler = unsafe {
             VNImageRequestHandler::initWithURL_options(VNImageRequestHandler::alloc(), &url, &NSDictionary::new())
         };
-        let base: &VNRequest = &request;
-        handler
-            .performRequests_error(&NSArray::from_slice(&[base]))
-            .map_err(|error| anyhow!("{}", error.localizedDescription()))?;
-        let found = unsafe { request.results() };
-        let mut texts: Vec<String> = Vec::new();
-        for code in found.iter().flatten() {
-            if let Some(text) = unsafe { code.payloadStringValue() }.map(|text| text.to_string())
-                && !texts.contains(&text)
-            {
-                texts.push(text);
-            }
-        }
-        Ok(texts)
+        read_barcodes(&handler)
     })
+}
+
+/// The same for a picture that is not a file.
+pub fn barcodes_in(image: &[u8]) -> Result<Vec<String>> {
+    autoreleasepool(|_| {
+        let image = NSData::with_bytes(image);
+        read_barcodes(&VNImageRequestHandler::initWithData_options(VNImageRequestHandler::alloc(), &image, &NSDictionary::new()))
+    })
+}
+
+fn read_barcodes(handler: &VNImageRequestHandler) -> Result<Vec<String>> {
+    let request = unsafe { VNDetectBarcodesRequest::new() };
+    let base: &VNRequest = &request;
+    handler
+        .performRequests_error(&NSArray::from_slice(&[base]))
+        .map_err(|error| anyhow!("{}", error.localizedDescription()))?;
+    let found = unsafe { request.results() };
+    let mut texts: Vec<String> = Vec::new();
+    for code in found.iter().flatten() {
+        if let Some(text) = unsafe { code.payloadStringValue() }.map(|text| text.to_string())
+            && !texts.contains(&text)
+        {
+            texts.push(text);
+        }
+    }
+    Ok(texts)
 }
 
 type Properties = CFDictionary<CFString, CFType>;
