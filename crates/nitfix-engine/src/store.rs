@@ -1,0 +1,166 @@
+//! `settings.json`, saved atomically. Anything unreadable is copied aside before it is replaced.
+
+use anyhow::{Context, Result};
+use nitfix_core::{FeatureId, settings::{Entry, Settings}};
+use nitfix_platform::log;
+use serde::Deserialize;
+use serde_json::{Map, Value};
+use std::{
+    fs::{self, File},
+    io::{ErrorKind, Write},
+    path::{Path, PathBuf},
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+pub(crate) struct Store {
+    path: PathBuf,
+    settings: Settings,
+    /// Entries of features this version does not know, kept for the version that does.
+    unknown: Map<String, Value>,
+}
+
+impl Store {
+    pub fn load(path: PathBuf) -> Result<Self> {
+        let mut store = Self { path, settings: Settings::default(), unknown: Map::new() };
+        let bytes = match fs::read(&store.path) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(store),
+            Err(error) => return Err(error).context("Settings could not be read"),
+        };
+        if !store.parse(&bytes) {
+            let seconds = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+            let aside = store.path.with_file_name(format!("settings.damaged-{seconds}.json"));
+            fs::copy(&store.path, &aside).context("Damaged settings could not be set aside")?;
+            log::error(format_args!("damaged settings kept at {}", aside.display()));
+        }
+        Ok(store)
+    }
+
+    /// Reads every entry it can. Returns false when something had to be left out.
+    fn parse(&mut self, bytes: &[u8]) -> bool {
+        let Ok(Value::Object(mut root)) = serde_json::from_slice(bytes) else { return false };
+        let entries = match root.remove("features") {
+            None => return true,
+            Some(Value::Object(entries)) => entries,
+            Some(_) => return false,
+        };
+        let mut complete = true;
+        for (slug, value) in entries {
+            match (FeatureId::from_slug(&slug), Entry::deserialize(&value).ok()) {
+                (None, _) => {
+                    self.unknown.insert(slug, value);
+                }
+                (Some(id), Some(entry)) => {
+                    self.settings.features.insert(id, entry);
+                }
+                (Some(_), None) => complete = false,
+            }
+        }
+        complete
+    }
+
+    pub fn entry(&self, id: FeatureId) -> Option<&Entry> {
+        self.settings.features.get(&id)
+    }
+
+    /// Changes one entry and saves. The change is undone when saving fails.
+    pub fn update(&mut self, id: FeatureId, change: impl FnOnce(&mut Entry)) -> Result<()> {
+        let old = self.settings.features.get(&id).cloned();
+        let mut new = old.clone().unwrap_or_default();
+        change(&mut new);
+        if old.as_ref() == Some(&new) {
+            return Ok(());
+        }
+        self.settings.features.insert(id, new);
+        let saved = self.save();
+        if saved.is_err() {
+            match old {
+                Some(old) => self.settings.features.insert(id, old),
+                None => self.settings.features.remove(&id),
+            };
+        }
+        saved
+    }
+
+    fn save(&self) -> Result<()> {
+        let mut root = serde_json::to_value(&self.settings)?;
+        if let Some(Value::Object(features)) = root.get_mut("features") {
+            features.extend(self.unknown.clone());
+        }
+        write_atomic(&self.path, &serde_json::to_vec_pretty(&root)?).context("Settings could not be saved")
+    }
+}
+
+fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+    let temporary = path.with_extension("json.new");
+    let mut file = File::create(&temporary)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    Ok(fs::rename(&temporary, path)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tests::TempDir;
+    use nitfix_core::CATALOG;
+    use serde_json::json;
+
+    #[test]
+    fn settings_survive_a_reload_with_entries_of_other_versions() -> Result<()> {
+        let dir = TempDir::new()?;
+        let path = dir.path().join("settings.json");
+        let id = CATALOG[0].id;
+        fs::write(&path, json!({"features": {"from-the-future": {"enabled": true, "extra": 1}}}).to_string())?;
+        let mut store = Store::load(path.clone())?;
+        store.update(id, |entry| {
+            entry.enabled = true;
+            entry.options = json!({"size": 3});
+        })?;
+        store.update(id, |entry| entry.enabled = true)?;
+        let store = Store::load(path.clone())?;
+        assert_eq!(store.entry(id), Some(&Entry { enabled: true, hotkey: None, options: json!({"size": 3}) }));
+        let raw: Value = serde_json::from_slice(&fs::read(&path)?)?;
+        assert_eq!(raw["features"]["from-the-future"], json!({"enabled": true, "extra": 1}));
+        assert_eq!(fs::read_dir(dir.path())?.count(), 1);
+        Ok(())
+    }
+
+    fn damaged_copy(dir: &TempDir) -> Result<Option<Vec<u8>>> {
+        for entry in fs::read_dir(dir.path())? {
+            let entry = entry?;
+            if entry.file_name().to_string_lossy().starts_with("settings.damaged-") {
+                return Ok(Some(fs::read(entry.path())?));
+            }
+        }
+        Ok(None)
+    }
+
+    #[test]
+    fn a_truncated_file_is_kept_aside() -> Result<()> {
+        let dir = TempDir::new()?;
+        let path = dir.path().join("settings.json");
+        fs::write(&path, b"{\"features\": {\"x")?;
+        let mut store = Store::load(path.clone())?;
+        store.update(CATALOG[0].id, |entry| entry.enabled = true)?;
+        assert_eq!(damaged_copy(&dir)?.as_deref(), Some(&b"{\"features\": {\"x"[..]));
+        assert!(Store::load(path)?.entry(CATALOG[0].id).is_some_and(|entry| entry.enabled));
+        Ok(())
+    }
+
+    #[test]
+    fn one_bad_entry_does_not_lose_the_others() -> Result<()> {
+        let dir = TempDir::new()?;
+        let path = dir.path().join("settings.json");
+        let (good, bad) = (&CATALOG[0], &CATALOG[1]);
+        let mut features = Map::new();
+        features.insert(good.slug.into(), json!({"enabled": true}));
+        features.insert(bad.slug.into(), json!({"enabled": "yes"}));
+        fs::write(&path, json!({ "features": features }).to_string())?;
+        let store = Store::load(path)?;
+        assert!(store.entry(good.id).is_some_and(|entry| entry.enabled));
+        assert_eq!(store.entry(bad.id), None);
+        assert!(damaged_copy(&dir)?.is_some());
+        Ok(())
+    }
+}

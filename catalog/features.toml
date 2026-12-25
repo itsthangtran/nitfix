@@ -2,24 +2,2514 @@
 id = "finder-cut-paste"
 group = "finder"
 title = "Cut and paste files"
-detail = "Command+X then Command+V moves files."
+detail = "In Finder and ForkLift, Command+X marks files by sending Copy, and the next Command+V runs the native Option+Command+V move. Files stay put until pasted."
 kind = "behavior"
 needs = ["accessibility"]
 lane = "vm"
 
 [[feature]]
-id = "finder-menu.copy-path"
-group = "finder-menu"
-title = "Copy Path"
-detail = "Copies the full path of each selected item."
-kind = "finder-item"
+id = "open-with-return"
+group = "finder"
+title = "Open files with Return"
+detail = "In Finder, Return opens the selection; Shift+Return or F2 renames it instead."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "reopen-closed-tab"
+group = "finder"
+title = "Reopen a closed Finder tab"
+detail = "Shift+Command+T in Finder restores the last tab closed with Command+W, placing it at the end of the tab bar."
+kind = "behavior"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "option-n-new-file"
+group = "finder"
+title = "New text file with Option+N"
+detail = "Option+N in Finder creates an empty text file and starts renaming it. On by default; options set the shortcut, default extension, and an app that opens the file after naming."
+kind = "behavior"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "delete-key-trash"
+group = "finder"
+title = "Delete key moves files to Trash"
+detail = "Delete or Backspace alone trashes the Finder selection, on the desktop too. Cannot be on together with Delete key navigation."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "delete-key-back"
+group = "finder"
+title = "Delete key goes back"
+detail = "Delete goes back in Finder and highlights the folder just left; Shift+Delete goes forward. Cannot be on together with Delete key to Trash."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "paste-as-file"
+group = "finder"
+title = "Paste clipboard content as a file"
+detail = "Command+V in Finder or on the desktop saves a copied image (PNG or JPEG) or plain text (text or Markdown) as a file, optionally named by Apple Intelligence. Copied files paste normally."
+kind = "behavior"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "escape-to-parent"
+group = "finder"
+title = "Escape goes to the parent folder"
+detail = "Esc in Finder acts like Command+Up, but keeps its normal job for Quick Look, renaming, searching, and dragging."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "sidebar-middle-click-tab"
+group = "finder"
+title = "Middle-click sidebar items into tabs"
+detail = "Middle-clicking a folder in the Finder sidebar opens it in a new tab."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "auto-column-width"
+group = "finder"
+title = "Fit column view widths automatically"
+detail = "Keeps Finder column view columns wide enough for the longest filename as folders are browsed. Best effort in synced folders and narrow windows."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "fit-columns-now"
+group = "finder"
+title = "Fit column widths once"
+detail = "A keyboard shortcut widens all columns in the front column view window to fit filenames. Choices include Control+A; unavailable while automatic fitting is on."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "invert-finder-selection"
+group = "finder"
+title = "Invert the Finder selection"
+detail = "A shortcut (Control+I, Option+I, or Option+Shift+I) selects everything unselected in the front Finder window and deselects the rest."
+kind = "action"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "move-selection-to"
+group = "finder"
+title = "Move selection with a shortcut"
+detail = "A shortcut such as Shift+Command+M opens a folder picker and moves the selected Finder items there. Across volumes it copies, then trashes the originals."
+kind = "action"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "copy-selection-to"
+group = "finder"
+title = "Copy selection with a shortcut"
+detail = "A shortcut opens a folder picker and copies the selected Finder items there, leaving the originals in place."
+kind = "action"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "finder-new-window-on-activate"
+group = "finder"
+title = "Open a window when Finder activates"
+detail = "Switching to Finder, for example with Command+Tab, opens a new window if it has none."
+kind = "behavior"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "command-q-closes-finder"
+group = "finder"
+title = "Command+Q closes Finder windows"
+detail = "Command+Q in Finder, including Q on Finder in the app switcher, closes all Finder windows and returns to the previous app."
+kind = "behavior"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "finder-dock-click"
+group = "finder"
+title = "Change the Finder Dock icon click"
+detail = "Options: system default, new window when Finder is already focused, always a new window, or open another file manager (Shift+click still opens Finder)."
+kind = "behavior"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "show-hidden-files"
+group = "finder"
+title = "Always show hidden files"
+detail = "Sets Finder to show hidden files, restarting Finder; turning it off restores the earlier setting."
+kind = "behavior"
+lane = "vm"
+
+[[feature]]
+id = "toggle-finder"
+group = "finder"
+title = "Show or hide Finder"
+detail = "A global shortcut brings Finder forward, opening a window if needed, and hides Finder when pressed again while it is frontmost."
+kind = "action"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "finder-sidebar-spacers"
+group = "finder"
+title = "Add Finder sidebar spacers"
+detail = "Creates an invisibly named spacer folder to drag between sidebar favorites to group them. Its folder icon remains visible."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "focus-on-scroll"
+group = "windows"
+title = "Focus a window by scrolling it"
+detail = "Scrolling over a normal window of another app raises and focuses it. Scrolling with any modifier held leaves focus unchanged."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "mission-control-close"
+group = "windows"
+title = "Close windows in Mission Control"
+detail = "While Mission Control is open, Command+W or a right-click (default) closes the hovered window. Right and middle click can each be set to close, minimize, quit, or hide."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "mission-control-minimize"
+group = "windows"
+title = "Minimize windows in Mission Control"
+detail = "Command+M over a window in Mission Control minimizes it without leaving Mission Control."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "mission-control-quit"
+group = "windows"
+title = "Quit apps in Mission Control"
+detail = "Command+Q over a window in Mission Control quits its app without leaving Mission Control."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "mission-control-hide"
+group = "windows"
+title = "Hide apps in Mission Control"
+detail = "Command+H over a window in Mission Control hides its app without leaving Mission Control."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "mission-control-arrows"
+group = "windows"
+title = "Arrow keys in Mission Control"
+detail = "Arrow keys move the highlight between windows in Mission Control and Return brings the highlighted window forward."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "mission-control-close-space"
+group = "windows"
+title = "Close a Space by right-clicking"
+detail = "Right-clicking a Space thumbnail in the Mission Control bar removes that Space."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "unminimize-on-activate"
+group = "windows"
+title = "Restore minimized windows on activation"
+detail = "When an app activates: unminimize all, all only if all are minimized, or one only if all are minimized. Not across Spaces or fullscreen; Finder stays put if activated by another app quitting or hiding."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "guard-command-w"
+group = "windows"
+title = "Prevent accidental Command+W"
+detail = "A single Command+W is ignored. Close with Shift+Command+W, W twice while holding Command, or a timed hold with a visual timer. Applies only to apps you include."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "green-button-fill"
+group = "windows"
+title = "Green button fills the window"
+detail = "Clicking the green button fills the screen and clicking again restores the size; Option+click goes fullscreen. Needs Displays have separate Spaces."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "yellow-button-hide"
+group = "windows"
+title = "Yellow button hides the app"
+detail = "Clicking the yellow button hides the app instead of minimizing; Option+click minimizes as usual."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "quit-on-last-window"
+group = "windows"
+title = "Quit apps with their last window"
+detail = "Closing the last window with the red button or Command+W quits the app. Menu bar apps and fullscreen red button are exempt; options: excluded apps, or quit only on right-clicking the button."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "red-button-block"
+group = "windows"
+title = "Block the red button for chosen apps"
+detail = "In selected apps the red close button does nothing; Option+click closes the window."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "red-button-hide"
+group = "windows"
+title = "Red button hides chosen apps"
+detail = "In selected apps, the red button on the last window hides the app instead; other windows close normally, and Option+click closes."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "hide-all-windows"
+group = "windows"
+title = "Hide all windows"
+detail = "Hides every app, including Finder, from a shortcut or the menu."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "isolate-window"
+group = "windows"
+title = "Isolate the front window"
+detail = "Hides all other apps and minimizes the current app's other windows, leaving only the front window. Available from the menu and a shortcut."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "minimize-all-windows"
+group = "windows"
+title = "Minimize all windows"
+detail = "Minimizes every window of all apps in the current Space, from a shortcut or the menu."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "minimize-all-except-front"
+group = "windows"
+title = "Minimize all but the front window"
+detail = "Minimizes every window in the current Space except the frontmost one, from a shortcut or the menu."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "minimize-app-except-front"
+group = "windows"
+title = "Minimize the app's other windows"
+detail = "Minimizes all windows of the active app except its frontmost one, from a shortcut or the menu."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "unminimize-all-windows"
+group = "windows"
+title = "Restore all minimized windows"
+detail = "Unminimizes the windows of every app, from a shortcut or the menu."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "unminimize-app-windows"
+group = "windows"
+title = "Restore the app's minimized windows"
+detail = "Unminimizes all windows of the active app, from a shortcut or the menu."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "unminimize-app-first-window"
+group = "windows"
+title = "Restore one window of the app"
+detail = "Unminimizes only the first minimized window of the active app, from a shortcut or the menu."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "show-desktop"
+group = "windows"
+title = "Show the desktop"
+detail = "A menu action that moves windows aside to reveal the desktop."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "next-space"
+group = "windows"
+title = "Switch to the next Space instantly"
+detail = "A shortcut jumps to the next Space without the slide animation, falling back to the system shortcut if that fails."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "previous-space"
+group = "windows"
+title = "Switch to the previous Space instantly"
+detail = "A shortcut jumps to the previous Space without the slide animation, falling back to the system shortcut if that fails."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "close-poof"
+group = "windows"
+title = "Poof animation on window close"
+detail = "Plays the classic poof cloud where the red close button was clicked."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "dock-click-active-app"
+group = "dock"
+title = "Click the Dock icon of the active app"
+detail = "Clicking the active app's icon hides it, minimizes its windows, or cycles its windows in the current Space (option). Option to unminimize all windows, not one, when clicking a minimized app."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "dock-middle-click"
+group = "dock"
+title = "Middle-click Dock apps"
+detail = "Middle-click a running app to quit, hide, minimize, or cycle its windows (option). With quit selected, Option+middle-click force quits."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "dock-swipe-expose"
+group = "dock"
+title = "Swipe down on a Dock icon"
+detail = "The system App Exposé swipe over any running app's Dock icon shows that app's windows, not the frontmost app's."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "hardware"
+
+[[feature]]
+id = "dock-block-edge-reveal"
+group = "dock"
+title = "Keep the Dock from appearing at the edge"
+detail = "Pointer at the screen edge no longer reveals the Dock. Turns on auto-hide and restores the earlier setting when disabled; fullscreen is unaffected."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "dock-shift-click-window"
+group = "dock"
+title = "Shift+click a Dock app for a new window"
+detail = "Shift+click on a running app activates it and sends Command+N. Apps that are not running launch normally."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "dock-no-delay"
+group = "dock"
+title = "Show the hidden Dock without delay"
+detail = "Changes the delay before an auto-hidden Dock appears, including none, and restores it when disabled. Fullscreen is unaffected."
+kind = "behavior"
+lane = "vm"
+
+[[feature]]
+id = "dock-folder-opens-finder"
+group = "dock"
+title = "Dock folders open in Finder"
+detail = "Clicking a Dock folder reveals it in Finder. Right-click still shows contents, Option+right-click the Dock menu; smart folders are not revealed."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "dock-spacers"
+group = "dock"
+title = "Add Dock spacers"
+detail = "Adds a regular or small spacer tile to the apps section or the Trash section of the Dock."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "auto-quit-apps"
+group = "apps"
+title = "Quit or hide inactive apps"
+detail = "Per-app rules quit or hide after 1 min to 24 h (default 3) out of focus. Pauses while the camera is on, the screen is captured, or the app uses the mic unless the rule ignores this. Skips the active and menu bar apps."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "guard-command-q"
+group = "apps"
+title = "Prevent accidental Command+Q"
+detail = "A single Command+Q is ignored. Quit with Shift+Command+Q, Q twice while holding Command, or holding Command+Q. All apps or an include/exclude list; not applied in the app switcher."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "app-launch-hotkeys"
+group = "apps"
+title = "Launch apps with shortcuts"
+detail = "Global shortcuts per chosen app open or focus it; pressing again while frontmost hides it and returns to the previous app."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "export-app-settings"
+group = "apps"
+title = "Export app settings"
+detail = "Saves the UserDefaults of chosen or all apps as .app-settings property lists in Downloads (export all uses a timestamped folder)."
+kind = "action"
+needs = ["full-disk-access"]
+lane = "vm"
+
+[[feature]]
+id = "import-app-settings"
+group = "apps"
+title = "Import app settings"
+detail = "Opening or choosing an .app-settings file confirms, then replaces that app's settings and puts a backup of the old ones in the Trash."
+kind = "action"
+needs = ["full-disk-access"]
+lane = "vm"
+
+[[feature]]
+id = "toggle-terminal"
+group = "apps"
+title = "Show or hide Terminal"
+detail = "A global shortcut opens or focuses Terminal, creating a window if needed, and pressing again hides it and returns to the previous app."
+kind = "action"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "dmg-install-offer"
+group = "apps"
+title = "Offer to install apps from DMGs"
+detail = "When a disk image with an app mounts, offer to copy it to Applications (replacing), eject, then optionally trash the DMG and open the app. Installer packages are only opened."
+kind = "behavior"
+needs = ["automation"]
+lane = "vm"
+
+[[feature]]
+id = "dmg-accept-license"
+group = "apps"
+title = "Accept DMG licenses automatically"
+detail = "Off by default. Accepts the license shown before a disk image mounts, not installer or in-app agreements; works without the install offer."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "quit-all-apps"
+group = "apps"
+title = "Quit all apps"
+detail = "Menu action and shortcut that quits regular apps normally (unsaved prompts appear) and closes Finder windows. Menu bar apps and excluded apps stay."
+kind = "action"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "quit-all-except-front"
+group = "apps"
+title = "Quit all apps but the front one"
+detail = "Menu action and shortcut that quits all regular apps except the frontmost, keeping excluded and menu bar apps."
+kind = "action"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "reset-app-permissions"
+group = "apps"
+title = "Reset an app's privacy permissions"
+detail = "Choose an app and reset all its TCC permissions (not Local Network); a running app is quit and reopened."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "hyper-key"
+group = "keyboard"
+title = "Caps Lock as Hyper key"
+detail = "Holding Caps Lock acts as Control+Option+Shift+Command. A tap does nothing, and Caps Lock cannot be used normally while enabled."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "hardware"
+
+[[feature]]
+id = "shortcut-sounds"
+group = "keyboard"
+title = "Play sounds for shortcuts"
+detail = "Plays a chosen sound when a configured key combination is pressed, without consuming it. Settings can preview and stop each sound."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "disable-command-tab"
+group = "keyboard"
+title = "Disable the app switcher"
+detail = "Command+Tab no longer opens the macOS app switcher."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "caps-lock-delay"
+group = "keyboard"
+title = "Remove the Caps Lock delay"
+detail = "Caps Lock engages immediately. Reapplied at launch and after wake; the normal delay returns after a restart once disabled."
+kind = "behavior"
+lane = "hardware"
+
+[[feature]]
+id = "volume-key-steps"
+group = "keyboard"
+title = "Finer volume key steps"
+detail = "Volume keys move in half or quarter steps; Option gives a full step. Some third-party keyboards may not work."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "hardware"
+
+[[feature]]
+id = "brightness-key-steps"
+group = "keyboard"
+title = "Finer brightness key steps"
+detail = "Brightness keys move in half or quarter steps; Option gives a full step. Some third-party keyboards may not work."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "hardware"
+
+[[feature]]
+id = "spotlight-apps"
+group = "keyboard"
+title = "Open Spotlight on Apps"
+detail = "A custom shortcut opens Spotlight directly on the Apps tab."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "spotlight-files"
+group = "keyboard"
+title = "Open Spotlight on Files"
+detail = "A custom shortcut opens Spotlight directly on the Files tab."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "spotlight-actions"
+group = "keyboard"
+title = "Open Spotlight on Actions"
+detail = "A custom shortcut opens Spotlight directly on the Actions tab."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "spotlight-clipboard"
+group = "keyboard"
+title = "Open Spotlight clipboard history"
+detail = "A custom shortcut opens Spotlight directly on the system clipboard history."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "keyboard-brightness-up"
+group = "keyboard"
+title = "Raise keyboard brightness"
+detail = "A shortcut raises the built-in MacBook keyboard backlight 10%, or one native step when the on-screen indicator option is on."
+kind = "action"
+needs = ["accessibility"]
+lane = "hardware"
+
+[[feature]]
+id = "keyboard-brightness-down"
+group = "keyboard"
+title = "Lower keyboard brightness"
+detail = "A shortcut lowers the built-in MacBook keyboard backlight 10%, or one native step when the on-screen indicator option is on."
+kind = "action"
+needs = ["accessibility"]
+lane = "hardware"
+
+[[feature]]
+id = "shortcut-inspector"
+group = "keyboard"
+title = "Inspect who owns a shortcut"
+detail = "Press Detect, then a combination: lists enabled system shortcuts and apps likely registered for or tapping it, with stated limits and possible false positives. Right-click an app to reveal it or copy its path or bundle id."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "capture-text"
+group = "screen-capture"
+title = "Copy text from the screen"
+detail = "Drag a screen region and its recognized text is copied, from the menu or a shortcut."
+kind = "action"
+needs = ["screen-recording"]
+lane = "vm"
+
+[[feature]]
+id = "capture-translate"
+group = "screen-capture"
+title = "Translate text on the screen"
+detail = "Drag a region; recognized text is shown translated in a popover under the menu bar icon, with a button to copy the translation."
+kind = "action"
+needs = ["screen-recording"]
+lane = "vm"
+
+[[feature]]
+id = "scan-code-screen"
+group = "screen-capture"
+title = "Scan codes on the screen"
+detail = "Drag a region and copy the contents of every QR code or barcode found in it."
+kind = "action"
+needs = ["screen-recording"]
+lane = "vm"
+
+[[feature]]
+id = "scan-code-clipboard"
+group = "screen-capture"
+title = "Scan codes in the clipboard image"
+detail = "Reads all QR codes and barcodes from the image on the clipboard and copies their contents."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "pick-color"
+group = "screen-capture"
+title = "Pick a screen color"
+detail = "Menu action and shortcut that samples a pixel and copies it as Hex, RGB, or OKLCH (setting)."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "screenshot-ai-naming"
+group = "screenshots"
+title = "Name screenshots with AI"
+detail = "On-device AI renames new screenshots and adds a Spotlight description and source app keyword. Options: three name styles, date at start or end. Keeps manual renames, numbers clashes; also CleanShot X in the same folder."
+kind = "behavior"
+lane = "hardware"
+
+[[feature]]
+id = "screenshot-copy"
+group = "screenshots"
+title = "Copy new screenshots to clipboard"
+detail = "Each newly saved screenshot is also copied, not on later renames. Works with the system tool and CleanShot X saving to the same folder, with custom names."
+kind = "behavior"
+lane = "vm"
+
+[[feature]]
+id = "screenshot-markup-tools"
+group = "screenshots"
+title = "Show markup tools in preview"
+detail = "The system screenshot preview window opens with drawing and annotation tools showing."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "screenshot-auto-preview"
+group = "screenshots"
+title = "Open the screenshot preview automatically"
+detail = "After each capture saved to a folder, the system markup preview opens without clicking the thumbnail."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "screenshot-pointer"
+group = "screenshots"
+title = "Show the pointer in screenshots"
+detail = "Sets whether system screenshots include the mouse pointer."
+kind = "behavior"
+lane = "vm"
+
+[[feature]]
+id = "screenshot-archive"
+group = "screenshots"
+title = "Archive old screenshots"
+detail = "Moves screenshots older than N days since being added (default 30) to a chosen folder. Includes third-party tools saving there; files tagged Supercharge Ignore stay."
+kind = "behavior"
+lane = "vm"
+
+[[feature]]
+id = "open-latest-screenshot"
+group = "screenshots"
+title = "Open the latest screenshot"
+detail = "From a shortcut or the menu, opens the newest screenshot in markup, Quick Look, or a chosen app."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "block-music-launch"
+group = "audio"
+title = "Stop Music from opening"
+detail = "Quits Music as it launches, by default only when a media key caused it; otherwise always, except when Shift is held. Can launch another app instead."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "hardware"
+
+[[feature]]
+id = "media-keys-target"
+group = "audio"
+title = "Send media keys to one app"
+detail = "Play/pause and track keys always control Music, Podcasts, or Spotify (only installed ones listed), opening it in the background if needed."
+kind = "behavior"
+needs = ["accessibility", "automation"]
+lane = "hardware"
+
+[[feature]]
+id = "quicklook-mute"
+group = "audio"
+title = "Mute Quick Look videos"
+detail = "Videos previewed with Space in Finder play muted while other Mac audio is unchanged."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "volume-limit-wake"
+group = "audio"
+title = "Limit volume after wake"
+detail = "On wake and unlock, lowers output volume to a chosen maximum if higher. Never raises or unmutes."
+kind = "behavior"
+lane = "vm"
+
+[[feature]]
+id = "sound-menu-inputs"
+group = "audio"
+title = "Show inputs in the Sound menu"
+detail = "The menu bar Sound menu lists input devices along with outputs."
+kind = "behavior"
+lane = "vm"
+
+[[feature]]
+id = "sound-icon-by-mute"
+group = "audio"
+title = "Show the Sound icon by mute state"
+detail = "The menu bar Sound icon appears only while muted, or only while unmuted (option)."
+kind = "behavior"
+lane = "vm"
+
+[[feature]]
+id = "mute-mic-while-typing"
+group = "audio"
+title = "Mute the mic while typing"
+detail = "While the microphone is in use, typing mutes input and it unmutes shortly after typing stops."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "hardware"
+
+[[feature]]
+id = "toggle-sound-mute"
+group = "audio"
+title = "Toggle sound mute"
+detail = "Mutes or unmutes output from a shortcut or the menu."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "toggle-mic-mute"
+group = "audio"
+title = "Toggle microphone mute"
+detail = "Mutes or unmutes the default input from a shortcut or menu; a new request replaces a pending one. Options: menu bar state icon, sound effects, on-screen indicator."
+kind = "action"
+lane = "hardware"
+
+[[feature]]
+id = "cycle-audio-output"
+group = "audio"
+title = "Next audio output"
+detail = "Switches the default output to the next device, wrapping around, from a shortcut."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "cycle-audio-input"
+group = "audio"
+title = "Next audio input"
+detail = "Switches the default input to the next device, wrapping around, from a shortcut."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "auto-clear-clipboard"
+group = "clipboard"
+title = "Clear the clipboard automatically"
+detail = "Clears about one minute after the last copy (each copy restarts the timer) and whenever the Mac sleeps or locks."
+kind = "behavior"
+lane = "vm"
+
+[[feature]]
+id = "disable-universal-clipboard"
+group = "clipboard"
+title = "Turn off Universal Clipboard"
+detail = "Stops clipboard sync with other Apple devices while keeping Handoff. The system setting persists without the app until turned off."
+kind = "behavior"
+lane = "vm"
+
+[[feature]]
+id = "clear-clipboard"
+group = "clipboard"
+title = "Clear the clipboard"
+detail = "Empties the clipboard from a shortcut or the menu."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "cleaning-mode"
+group = "utilities"
+title = "Cleaning mode"
+detail = "Blacks out screens and blocks keyboard, trackpad, and mouse until Command is pressed six times, under 2 s apart. Refuses to start during Secure Keyboard Entry and names the app. Cannot block the power button."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "cat-mode"
+group = "utilities"
+title = "Cat mode"
+detail = "Blocks keyboard and mouse without blacking the screen until Command is pressed six times. Refuses to start during Secure Keyboard Entry."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "run-shortcuts-menu"
+group = "utilities"
+title = "Run shortcuts from the menu"
+detail = "Favorite Shortcuts appear in the menu or a submenu, optionally only while certain apps are frontmost."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "keep-awake"
+group = "utilities"
+title = "Keep the Mac awake"
+detail = "Toggle from the menu to block sleep, optionally keeping the display on; hold Option to use the opposite display choice once. Menu shows the mode; optional active icon. Lid close still sleeps."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "default-browser"
+group = "utilities"
+title = "Change the default browser"
+detail = "Sets the default browser from the menu without the system prompt; with browsers listed, Option+click opens one instead. Posts a distributed notification on change."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "trackpad-middle-click"
+group = "pointer"
+title = "Trackpad gesture for middle click"
+detail = "A 3, 4, or 5 finger tap or physical click (option) sends a middle click; all fingers must lift before the next one."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "hardware"
+
+[[feature]]
+id = "trackpad-volume"
+group = "pointer"
+title = "Change volume with trackpad gestures"
+detail = "Slide on a trackpad side or swipe with 3 to 5 fingers to change volume, with adjustable sensitivity; side slides can require Shift."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "hardware"
+
+[[feature]]
+id = "trackpad-brightness"
+group = "pointer"
+title = "Change brightness with trackpad gestures"
+detail = "Slide on a trackpad side or swipe with 3 to 5 fingers to change display brightness, with adjustable sensitivity; side slides can require Shift."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "hardware"
+
+[[feature]]
+id = "center-pointer-on-wake"
+group = "pointer"
+title = "Center the pointer after wake"
+detail = "On wake and unlock, moves the pointer to the middle of the primary display."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "hide-idle-pointer"
+group = "pointer"
+title = "Hide the idle pointer"
+detail = "Hides the pointer after 1 to 30 s without movement; moving, dragging, or releasing a button shows it."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "center-pointer"
+group = "pointer"
+title = "Center the pointer now"
+detail = "A shortcut moves the pointer to the middle of the primary display."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "toggle-pointer"
+group = "pointer"
+title = "Hide or show the pointer"
+detail = "A shortcut hides the pointer until the mouse moves or the shortcut is pressed again."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "toggle-passwords-window"
+group = "menu-bar"
+title = "Toggle the Passwords menu window"
+detail = "A shortcut opens or closes the Passwords menu bar window from any app; its menu bar item must be enabled."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "toggle-weather-window"
+group = "menu-bar"
+title = "Toggle the Weather menu window"
+detail = "A shortcut opens or closes the Weather menu bar forecast; its menu bar item must be enabled."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "toggle-now-playing-window"
+group = "menu-bar"
+title = "Toggle the Now Playing window"
+detail = "A shortcut opens or closes the window of the Now Playing menu bar item."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "clear-all-notifications"
+group = "notifications"
+title = "Clear all notifications"
+detail = "From a shortcut or menu, briefly opens Notification Center and dismisses both old notifications and visible banners."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "clear-visible-notifications"
+group = "notifications"
+title = "Clear visible notifications"
+detail = "From a shortcut or menu, dismisses only the banners currently on screen."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "clear-top-notification"
+group = "notifications"
+title = "Dismiss the top notification"
+detail = "A shortcut dismisses the newest visible notification."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "click-top-notification"
+group = "notifications"
+title = "Open the top notification"
+detail = "A shortcut clicks the newest visible notification."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "dismiss-automation-notices"
+group = "notifications"
+title = "Dismiss automation notices"
+detail = "Automatically closes the Shortcuts banner saying your automation is running."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "airdrop-auto-target"
+group = "sharing"
+title = "Pick the AirDrop target automatically"
+detail = "When the AirDrop dialog appears, selects the device matching a configured name."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "hardware"
+
+[[feature]]
+id = "airdrop-move-received"
+group = "sharing"
+title = "Move received AirDrop files"
+detail = "Moves files arriving in Downloads via AirDrop to a chosen folder; Finder does not open for them. Items saved elsewhere, such as Photos, stay."
+kind = "behavior"
+needs = ["full-disk-access"]
+lane = "hardware"
+
+[[feature]]
+id = "airdrop-no-finder-window"
+group = "sharing"
+title = "Stop AirDrop opening Finder"
+detail = "Receiving via AirDrop no longer opens a Finder window or steals focus; the notification's Show in Finder button stops working."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "hardware"
+
+[[feature]]
+id = "share-menu-exclude"
+group = "sharing"
+title = "Trim the system Share menu"
+detail = "Checkboxes remove AirDrop, Mail, or Messages from the system Share menu, each disabled briefly while its setting is read or saved. Excluding AirDrop also breaks our AirDrop menu item, which says so."
+kind = "behavior"
+lane = "vm"
+
+[[feature]]
+id = "archive-downloads"
+group = "files"
+title = "Archive old downloads"
+detail = "Moves local Downloads items added more than N days ago (default 30) to a chosen folder. Items tagged Supercharge Ignore stay."
+kind = "behavior"
+lane = "vm"
+
+[[feature]]
+id = "open-ics-downloads"
+group = "files"
+title = "Open downloaded calendar files"
+detail = "Opens new .ics files in local and iCloud Downloads with the default app, then trashes them. Option to strip event alarms."
+kind = "behavior"
+lane = "vm"
+
+[[feature]]
+id = "lowercase-extensions"
+group = "files"
+title = "Lowercase download extensions"
+detail = "Renames files in local and iCloud Drive Downloads so uppercase extensions like .JPG or .HEIC become lowercase."
+kind = "behavior"
+lane = "vm"
+
+[[feature]]
+id = "eject-all-disks"
+group = "files"
+title = "Eject all disks"
+detail = "From a shortcut or menu, ejects every ejectable disk except excluded ones, coping with Time Machine."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "empty-trash"
+group = "files"
+title = "Empty the Trash"
+detail = "From a shortcut or menu, empties the Trash at once, or after confirmation if that option is on."
+kind = "action"
+needs = ["automation"]
 lane = "vm"
 
 [[feature]]
 id = "dark-mode-toggle"
 group = "toggles"
 title = "Toggle dark mode"
-detail = "Switches between light and dark appearance."
+detail = "Switches between light and dark appearance from a shortcut or menu."
 kind = "action"
 needs = ["automation"]
+lane = "vm"
+
+[[feature]]
+id = "night-shift-toggle"
+group = "toggles"
+title = "Toggle Night Shift"
+detail = "Turns Night Shift on or off from a shortcut or menu."
+kind = "action"
+lane = "hardware"
+
+[[feature]]
+id = "true-tone-toggle"
+group = "toggles"
+title = "Toggle True Tone"
+detail = "Turns True Tone on or off; beeps when the display lacks support."
+kind = "action"
+lane = "hardware"
+
+[[feature]]
+id = "low-power-toggle"
+group = "toggles"
+title = "Toggle Low Power Mode"
+detail = "Shortcut or menu item (showing state) toggles low power for battery and adapter after an admin prompt. Only on Macs with a battery."
+kind = "action"
+lane = "hardware"
+
+[[feature]]
+id = "grayscale-toggle"
+group = "toggles"
+title = "Toggle grayscale"
+detail = "Turns the grayscale color filter on or off from a shortcut or menu."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "desktop-icons-toggle"
+group = "toggles"
+title = "Toggle desktop icons"
+detail = "Hides or shows desktop files; checkmark when visible. They reappear in Mission Control and wallpaper reveal unless Hide permanently is on, which restarts Finder."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "desktop-widgets-toggle"
+group = "toggles"
+title = "Toggle desktop widgets"
+detail = "Hides or shows desktop widgets from a shortcut or menu; they still appear in Mission Control and wallpaper reveal."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "desktop-icons-widgets-toggle"
+group = "toggles"
+title = "Toggle icons and widgets"
+detail = "Hides or shows desktop icons and widgets together from a shortcut or menu."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "hot-corners-toggle"
+group = "toggles"
+title = "Toggle hot corners"
+detail = "Disables all hot corners and later restores each corner's action. Option in the menu opens the system configuration."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "menu-bar-autohide-toggle"
+group = "toggles"
+title = "Toggle menu bar auto-hide"
+detail = "Turns desktop menu bar auto-hide on or off, keeping the fullscreen choice."
+kind = "action"
+needs = ["automation"]
+lane = "vm"
+
+[[feature]]
+id = "function-keys-toggle"
+group = "toggles"
+title = "Toggle function key behavior"
+detail = "Switches F keys between standard and media functions on the built-in MacBook keyboard and Magic Keyboard."
+kind = "action"
+lane = "hardware"
+
+[[feature]]
+id = "ios-notifications-toggle"
+group = "toggles"
+title = "Toggle iPhone notifications"
+detail = "Menu item with checkmark turns mirrored iPhone notifications off or on; needs a Mac that supports them."
+kind = "action"
+lane = "hardware"
+
+[[feature]]
+id = "mail-copy-link"
+group = "apple-apps"
+title = "Copy a link to a Mail message"
+detail = "With Mail frontmost, a shortcut or menu item copies message:// links, titled by subject, for the selected messages. Messages without a message ID cannot be linked."
+kind = "action"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "notes-copy-link"
+group = "apple-apps"
+title = "Copy a link to a note"
+detail = "With Notes frontmost, a shortcut or menu item copies applenotes:note links, titled by note name, for the selected notes."
+kind = "action"
+needs = ["accessibility", "automation", "full-disk-access"]
+lane = "vm"
+
+[[feature]]
+id = "safari-delete-navigation"
+group = "apple-apps"
+title = "Navigate Safari with Delete"
+detail = "Delete goes back and Shift+Delete goes forward in Safari via its hidden setting; offers to restart Safari."
+kind = "behavior"
+needs = ["full-disk-access"]
+lane = "vm"
+
+[[feature]]
+id = "textedit-blank-document"
+group = "apple-apps"
+title = "TextEdit opens a blank document"
+detail = "TextEdit launches to a new document instead of the file picker; offers to restart it."
+kind = "behavior"
+needs = ["full-disk-access"]
+lane = "vm"
+
+[[feature]]
+id = "maps-language"
+group = "apple-apps"
+title = "Override the Maps language"
+detail = "Sets the Maps app language separately from the system, or System Default; offers to restart Maps."
+kind = "behavior"
+needs = ["full-disk-access"]
+lane = "vm"
+
+[[feature]]
+id = "sleep-displays"
+group = "system"
+title = "Sleep the displays"
+detail = "Menu action and shortcut that turns off all displays."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "start-screen-saver"
+group = "system"
+title = "Start the screen saver"
+detail = "Shortcut or optional menu item that starts the configured screen saver."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "open-hide-my-email"
+group = "system"
+title = "Open Hide My Email settings"
+detail = "Jumps straight to the Hide My Email pane in System Settings."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "open-private-relay"
+group = "system"
+title = "Open Private Relay settings"
+detail = "Jumps straight to the iCloud Private Relay pane in System Settings."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "open-vpn-filters"
+group = "system"
+title = "Open VPN and Filters settings"
+detail = "Jumps straight to the VPN & Filters pane in System Settings."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "hidden-accent-colors"
+group = "system"
+title = "Use hidden accent colors"
+detail = "Choose an iMac or MacBook Neo accent on any Mac, with preview and reset; apps must reopen. Cannot change an iMac's or Neo's built-in color."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "flush-dns"
+group = "system"
+title = "Flush the DNS cache"
+detail = "Clears the macOS DNS cache after an admin password prompt."
+kind = "action"
+lane = "vm"
+
+[[feature]]
+id = "clear-recent-items"
+group = "system"
+title = "Clear recent items"
+detail = "Clears the macOS recent items lists."
+kind = "action"
+needs = ["full-disk-access"]
+lane = "vm"
+
+[[feature]]
+id = "block-text-drag"
+group = "system"
+title = "Stop text clipping files"
+detail = "Disables dragging of selected text everywhere, so no .textClipping files get created; apps must reopen."
+kind = "behavior"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.new-text-file"
+group = "finder-menu"
+title = "New Text File"
+detail = "Creates a text file from an empty-area click only, using the default extension, and starts renaming it."
+kind = "finder-item"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.new-from-template"
+group = "finder-menu"
+title = "New From Template"
+detail = "Empty-area submenu of files in Documents/Supercharge/Templates; subfolders nest and can be copied whole. Names support date placeholders like {datetime-fixed}; optionally opens the file after naming."
+kind = "finder-item"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.open-in-new-window"
+group = "finder-menu"
+title = "Open in New Window"
+detail = "Opens selected folders, including sidebar items, each in a new window even when Finder prefers tabs."
+kind = "finder-item"
+needs = ["automation"]
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.dimensions"
+group = "finder-menu"
+title = "Image and video dimensions"
+detail = "For one selected image or video, shows width by height; clicking copies it."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.file-size"
+group = "finder-menu"
+title = "File size"
+detail = "Shows the selection's size in the menu."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.date-created"
+group = "finder-menu"
+title = "Date Created"
+detail = "Shows the file's creation date; clicking copies it."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.date-modified"
+group = "finder-menu"
+title = "Date Modified"
+detail = "Shows when the file last changed; clicking copies it."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.date-added"
+group = "finder-menu"
+title = "Date Added"
+detail = "Shows when the file was added to its folder; clicking copies it."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.copy-path"
+group = "finder-menu"
+title = "Copy Path"
+detail = "Copies the full path of each selected item, one per line; on empty area, the open folder's path."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.copy-filename"
+group = "finder-menu"
+title = "Copy Filename"
+detail = "Copies selected names with extensions, one per line; label is plural for several items."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.copy-file-url"
+group = "finder-menu"
+title = "Copy File URL"
+detail = "Copies file URLs, one per line; opening such a link reveals the item in Finder."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.copy-markdown-link"
+group = "finder-menu"
+title = "Copy Markdown Link"
+detail = "Copies [name](file URL) links, one per line."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.copy-contents"
+group = "finder-menu"
+title = "Copy Contents"
+detail = "Copies the text of a text file; shown only for text files, not PDFs or Pages documents."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.open-folder-with"
+group = "finder-menu"
+title = "Open Folder With"
+detail = "Submenu of apps that declare they can open folders, to open the selected folder."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.make-symlink"
+group = "finder-menu"
+title = "Make Symlink"
+detail = "Creates and selects Symlink - name beside each item, pointing at the absolute original; falls back to Downloads when the folder is not writable."
+kind = "finder-item"
+needs = ["automation"]
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.cut"
+group = "finder-menu"
+title = "Cut"
+detail = "Marks selected files to be moved by the next Paste or Paste Here."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.paste"
+group = "finder-menu"
+title = "Paste"
+detail = "On a destination folder, moves the files previously cut from this menu."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.paste-here"
+group = "finder-menu"
+title = "Paste Here"
+detail = "On a file, pastes clipboard items into its folder, moving them if they were cut from this menu."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.move-to-chosen"
+group = "finder-menu"
+title = "Move To…"
+detail = "Asks for a destination each time and moves the selection there."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.move-to"
+group = "finder-menu"
+title = "Move To"
+detail = "Submenu of saved folders and their direct subfolders; optional recent folders; Shift shows the files afterwards."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.move-to-inline"
+group = "finder-menu"
+title = "Move To inline"
+detail = "Puts saved destinations directly in the menu as Move to Name, with per-destination source folder limits and optional folder icons."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.copy-to-chosen"
+group = "finder-menu"
+title = "Copy To…"
+detail = "Asks for a destination each time and copies the selection there."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.copy-to"
+group = "finder-menu"
+title = "Copy To"
+detail = "Submenu of saved folders and their direct subfolders that receive copies."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.copy-to-inline"
+group = "finder-menu"
+title = "Copy To inline"
+detail = "Puts saved destinations directly in the menu as Copy to Name, with per-destination source folder limits and optional folder icons."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.copy-here"
+group = "finder-menu"
+title = "Copy Here…"
+detail = "On a folder or empty area, pick files or folders anywhere and copy them into it."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.move-here"
+group = "finder-menu"
+title = "Move Here…"
+detail = "On a folder or empty area, pick files or folders anywhere and move them into it."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.share"
+group = "finder-menu"
+title = "Share submenu"
+detail = "A classic submenu of share services, able to omit AirDrop, Messages, and Mail."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.inline-share"
+group = "finder-menu"
+title = "Inline share services"
+detail = "Selected share extensions appear directly in the menu; chosen in settings."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.open-in-app"
+group = "finder-menu"
+title = "Open in App"
+detail = "An Open in Name item per configured app, shown only for types it opens; code editors also appear for folders, text files, and empty areas."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.open-in-terminal"
+group = "finder-menu"
+title = "Open in Terminal"
+detail = "On folders or empty area only; opens a running or installed Terminal, iTerm, Ghostty, kitty, WezTerm, Alacritty, Warp, Prompt, Kaku, Rex, or cmux there, named in the label."
+kind = "finder-item"
+needs = ["automation"]
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.airdrop"
+group = "finder-menu"
+title = "AirDrop"
+detail = "Shares the selection via AirDrop; says so if AirDrop is excluded from the Share menu."
+kind = "finder-item"
+lane = "hardware"
+
+[[feature]]
+id = "finder-menu.email"
+group = "finder-menu"
+title = "Email"
+detail = "New message in the default mail app with the selection attached; Mail, Outlook, Spark, Mimestream, Airmail, Canary, eM Client, not Thunderbird."
+kind = "finder-item"
+needs = ["automation"]
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.run-shortcut"
+group = "finder-menu"
+title = "Run Shortcut"
+detail = "Submenu that passes the selected files to a chosen shortcut."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.update-modified-date"
+group = "finder-menu"
+title = "Update Modified Date"
+detail = "Sets the modification date of selected items to now."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.folder-color"
+group = "finder-menu"
+title = "Folder Color"
+detail = "Color submenu, including None, shown when all selected items are folders."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.toggle-hidden-files"
+group = "finder-menu"
+title = "Toggle Hidden Files"
+detail = "Shows or hides hidden files until Finder restarts."
+kind = "finder-item"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.new-folder-inside"
+group = "finder-menu"
+title = "New Folder Inside"
+detail = "For a single selected folder, creates a folder inside and starts renaming it."
+kind = "finder-item"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.flatten-folder"
+group = "finder-menu"
+title = "Flatten Folder"
+detail = "Confirms, then moves all nested files (hidden too, packages whole) to the folder root, numbering name clashes and deleting empty subfolders. For one folder with nested files or its empty area."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.make-executable"
+group = "finder-menu"
+title = "Make Executable"
+detail = "Adds execute permission; shown only for non-executable files, not images, video, PDF, HTML, or JSON."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.invert-selection"
+group = "finder-menu"
+title = "Invert Selection"
+detail = "Selects exactly the unselected items in the current Finder window."
+kind = "finder-item"
+needs = ["automation"]
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.delete-immediately"
+group = "finder-menu"
+title = "Delete Immediately…"
+detail = "Confirms, then permanently deletes the selection, bypassing the Trash."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.copy-checksum"
+group = "finder-menu"
+title = "Copy Checksum"
+detail = "Files only: submenu copying SHA-1, SHA-256, SHA-384, SHA-512, MD5, or CRC32."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.unquarantine"
+group = "finder-menu"
+title = "Unquarantine"
+detail = "Removes the quarantine attribute from selected items; shown only when present."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.scan-qr-code"
+group = "finder-menu"
+title = "Scan QR Code"
+detail = "For image files only; copies the decoded contents."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.rename-with-ai"
+group = "finder-menu"
+title = "Rename with AI"
+detail = "For images and PDFs; renames with an on-device AI description, using the screenshot naming style and date options."
+kind = "finder-item"
+lane = "hardware"
+
+[[feature]]
+id = "finder-menu.restore-original-name"
+group = "finder-menu"
+title = "Restore Original Name"
+detail = "Gives an AI-renamed file its earlier name; shown only for such files."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.print"
+group = "finder-menu"
+title = "Print"
+detail = "Prints on the default printer with no dialog; hidden for folders, ZIPs, audio, and video."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.remove-location"
+group = "finder-menu"
+title = "Remove Location Metadata"
+detail = "Strips GPS data from JPEG, JPEG XL, HEIC, PNG, and TIFF images that have it, trashing a copy of the original."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.remove-metadata"
+group = "finder-menu"
+title = "Remove All Metadata"
+detail = "Strips all metadata except orientation from supported images, trashing a copy of the original."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.lock"
+group = "finder-menu"
+title = "Lock"
+detail = "Sets the Finder Locked flag on selected items."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.unlock"
+group = "finder-menu"
+title = "Unlock"
+detail = "Clears the Finder Locked flag on selected items."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.git-root"
+group = "finder-menu"
+title = "Git: Go to Root"
+detail = "Inside a repository only; navigates the current window to the repository root."
+kind = "finder-item"
+needs = ["automation"]
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.git-github"
+group = "finder-menu"
+title = "Git: Show on GitHub"
+detail = "Opens the item on GitHub at the current commit; needs an origin or upstream GitHub remote."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.app-bundle-id"
+group = "finder-menu"
+title = "App: Bundle Identifier"
+detail = "For one selected app, shows its bundle id; clicking copies it."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.app-version"
+group = "finder-menu"
+title = "App: Version"
+detail = "For one selected app, shows its version; clicking copies it."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.app-store-show"
+group = "finder-menu"
+title = "App: Show on App Store"
+detail = "For one selected app, opens its page in the App Store app."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.app-store-url"
+group = "finder-menu"
+title = "App: Copy App Store URL"
+detail = "Copies shareable App Store links for the selected apps."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.is-identical"
+group = "finder-menu"
+title = "Is Identical?"
+detail = "Compares contents of two or more files, ignoring names and dates; shows Not Identical at once when sizes differ, else an alert."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.is-identical-interactive"
+group = "finder-menu"
+title = "Is Identical…"
+detail = "Opens a window that groups identical files, lists unique ones, and accepts more via drag and drop."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.copy-folder-tree"
+group = "finder-menu"
+title = "Copy Folder Tree"
+detail = "Copies a box-drawing tree, folders first, no hidden files, packages as one line, truncated past 1000 items."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.combine-folders"
+group = "finder-menu"
+title = "Combine Contents of Folders"
+detail = "For two or more folders: after confirmation, moves direct contents into the alphabetically first, renaming clashes and deleting emptied folders."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.show-symlink-original"
+group = "finder-menu"
+title = "Show Original"
+detail = "Shown only for symlinks; reveals the target."
+kind = "finder-item"
+needs = ["automation"]
+lane = "vm"
+
+[[feature]]
+id = "service.copy-path"
+group = "services"
+title = "Copy Path"
+detail = "Copies the paths of the selected items; works in synced folders."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.copy-filename"
+group = "services"
+title = "Copy Filename"
+detail = "Copies the selected filenames."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.copy-file-url"
+group = "services"
+title = "Copy File URL"
+detail = "Copies file URLs that reveal the items in Finder when opened."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.copy-markdown-link"
+group = "services"
+title = "Copy Markdown Link"
+detail = "Copies Markdown links to the selected items."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.copy-file-contents"
+group = "services"
+title = "Copy File Contents"
+detail = "Copies the contents of selected text files."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.copy-checksum"
+group = "services"
+title = "Copy Checksum"
+detail = "Copies a file's SHA-1, SHA-256, SHA-384, SHA-512, MD5, or CRC32."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.airdrop"
+group = "services"
+title = "AirDrop"
+detail = "Shares the selected files via AirDrop."
+kind = "service"
+lane = "hardware"
+
+[[feature]]
+id = "service.run-shortcut"
+group = "services"
+title = "Run Shortcut"
+detail = "Passes the selected files to a chosen shortcut."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.scan-qr-code"
+group = "services"
+title = "Scan QR Code"
+detail = "Decodes QR codes in selected images and copies the contents."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.rename-with-ai"
+group = "services"
+title = "Rename with AI"
+detail = "Renames images and PDFs from an on-device AI description; works in iCloud folders."
+kind = "service"
+lane = "hardware"
+
+[[feature]]
+id = "service.restore-original-name"
+group = "services"
+title = "Restore Original Name"
+detail = "Restores the earlier name of AI-renamed files."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.email"
+group = "services"
+title = "Email"
+detail = "Attaches the selected files to a new message in the default mail app; not Thunderbird."
+kind = "service"
+needs = ["automation"]
+lane = "vm"
+
+[[feature]]
+id = "service.open-urls"
+group = "services"
+title = "Open URLs"
+detail = "Opens the URLs given or detected in the selected text."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.copy-urls"
+group = "services"
+title = "Copy URLs"
+detail = "Copies the URLs given or detected in the selected text."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.move-to"
+group = "services"
+title = "Move To…"
+detail = "Finder only; asks for a destination and moves the selection."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.copy-to"
+group = "services"
+title = "Copy To…"
+detail = "Finder only; asks for a destination and copies the selection."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.open-in-terminal"
+group = "services"
+title = "Open in Terminal"
+detail = "Finder folders only; opens them in a supported terminal app."
+kind = "service"
+needs = ["automation"]
+lane = "vm"
+
+[[feature]]
+id = "service.update-modified-date"
+group = "services"
+title = "Update Modified Date"
+detail = "Finder only; sets the modification date of the selection to now."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.make-symlink"
+group = "services"
+title = "Make Symlink"
+detail = "Finder only; creates a symlink beside each selected item."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.unquarantine"
+group = "services"
+title = "Unquarantine"
+detail = "Finder only; removes the quarantine attribute."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.new-folder-inside"
+group = "services"
+title = "New Folder Inside"
+detail = "Finder only; creates a folder inside the selected one and starts renaming it."
+kind = "service"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "service.flatten-folder"
+group = "services"
+title = "Flatten Folder"
+detail = "Finder only; moves nested files up to the folder root."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.make-executable"
+group = "services"
+title = "Make File Executable"
+detail = "Finder only; adds execute permission."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.new-text-file"
+group = "services"
+title = "New Text File in Finder"
+detail = "Creates a text file in the current folder; reached by right-clicking any item in it."
+kind = "service"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "service.invert-selection"
+group = "services"
+title = "Invert Selection in Finder"
+detail = "Selects the unselected items instead of the selected ones."
+kind = "service"
+needs = ["automation"]
+lane = "vm"
+
+[[feature]]
+id = "service.toggle-hidden-files"
+group = "services"
+title = "Toggle Hidden Files in Finder"
+detail = "Shows or hides hidden files."
+kind = "service"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "service.lock"
+group = "services"
+title = "Lock"
+detail = "Finder only; locks items against change, rename, and deletion."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.unlock"
+group = "services"
+title = "Unlock"
+detail = "Finder only; unlocks locked items."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.are-identical"
+group = "services"
+title = "Are Files Identical?"
+detail = "Finder only; reports whether two or more selected files match."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.are-identical-interactive"
+group = "services"
+title = "Are Files Identical? (Interactive)"
+detail = "Finder only; opens the comparison window with drag and drop and grouped results."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.copy-folder-tree"
+group = "services"
+title = "Copy Folder Tree"
+detail = "Finder only; copies the folder structure as a visual tree."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.combine-folders"
+group = "services"
+title = "Combine Contents of Folders"
+detail = "Finder only; moves folder contents into the alphabetically first folder and deletes emptied ones."
+kind = "service"
+lane = "vm"
+
+[[feature]]
+id = "service.show-symlink-original"
+group = "services"
+title = "Show Symlink Original"
+detail = "Finder only; reveals the target of a symlink."
+kind = "service"
+needs = ["automation"]
+lane = "vm"
+
+[[feature]]
+id = "intent.pick-color"
+group = "shortcuts"
+title = "Pick Color"
+detail = "Lets the user sample a screen color and returns it."
+kind = "intent"
+lane = "vm"
+
+[[feature]]
+id = "intent.rename-files-with-ai"
+group = "shortcuts"
+title = "Rename Files with AI"
+detail = "Renames input images and PDFs with on-device AI descriptions."
+kind = "intent"
+lane = "hardware"
+
+[[feature]]
+id = "intent.scan-code-interactive"
+group = "shortcuts"
+title = "Scan QR Code (Interactive)"
+detail = "User selects a screen region; returns the decoded codes."
+kind = "intent"
+needs = ["screen-recording"]
+lane = "vm"
+
+[[feature]]
+id = "intent.capture-text"
+group = "shortcuts"
+title = "Capture Text (Interactive)"
+detail = "User selects a screen region; returns the recognized text."
+kind = "intent"
+needs = ["screen-recording"]
+lane = "vm"
+
+[[feature]]
+id = "intent.capture-translate-text"
+group = "shortcuts"
+title = "Capture and Translate Text (Interactive)"
+detail = "User selects a screen region and its text is translated."
+kind = "intent"
+needs = ["screen-recording"]
+lane = "vm"
+
+[[feature]]
+id = "intent.get-mail-links"
+group = "shortcuts"
+title = "Get Links to Selected Mail Messages"
+detail = "Returns links for the messages selected in Mail."
+kind = "intent"
+needs = ["automation"]
+lane = "vm"
+
+[[feature]]
+id = "intent.copy-mail-links"
+group = "shortcuts"
+title = "Copy Links to Selected Mail Messages"
+detail = "Copies links for the messages selected in Mail."
+kind = "intent"
+needs = ["automation"]
+lane = "vm"
+
+[[feature]]
+id = "intent.get-note-links"
+group = "shortcuts"
+title = "Get Links to Selected Notes"
+detail = "Returns links for the notes selected in Notes."
+kind = "intent"
+needs = ["automation", "full-disk-access"]
+lane = "vm"
+
+[[feature]]
+id = "intent.copy-note-links"
+group = "shortcuts"
+title = "Copy Links to Selected Notes"
+detail = "Copies links for the notes selected in Notes."
+kind = "intent"
+needs = ["automation", "full-disk-access"]
+lane = "vm"
+
+[[feature]]
+id = "intent.start-cleaning-mode"
+group = "shortcuts"
+title = "Start Cleaning Mode"
+detail = "Starts cleaning mode, blacking the screen and blocking input."
+kind = "intent"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "intent.start-cat-mode"
+group = "shortcuts"
+title = "Start Cat Mode"
+detail = "Starts cat mode, blocking keyboard and mouse."
+kind = "intent"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "intent.export-app-settings"
+group = "shortcuts"
+title = "Export App Settings"
+detail = "Exports chosen apps' settings as .app-settings files."
+kind = "intent"
+needs = ["full-disk-access"]
+lane = "vm"
+
+[[feature]]
+id = "intent.get-auto-quit"
+group = "shortcuts"
+title = "Get Auto-Quit State"
+detail = "Returns whether automatic quit and hide is enabled."
+kind = "intent"
+lane = "vm"
+
+[[feature]]
+id = "intent.set-auto-quit"
+group = "shortcuts"
+title = "Set Auto-Quit State"
+detail = "Turns automatic quit and hide on or off."
+kind = "intent"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "intent.get-dock-edge-activation"
+group = "shortcuts"
+title = "Get Dock Edge Activation"
+detail = "Returns whether the Dock may appear from the screen edge."
+kind = "intent"
+lane = "vm"
+
+[[feature]]
+id = "intent.set-dock-edge-activation"
+group = "shortcuts"
+title = "Set Dock Edge Activation"
+detail = "Allows or blocks the Dock appearing from the screen edge."
+kind = "intent"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "intent.get-keep-awake"
+group = "shortcuts"
+title = "Get Keep Awake State"
+detail = "Returns whether keep awake is active."
+kind = "intent"
+lane = "vm"
+
+[[feature]]
+id = "intent.set-keep-awake"
+group = "shortcuts"
+title = "Set Keep Awake State"
+detail = "Starts or stops keeping the Mac awake."
+kind = "intent"
+lane = "vm"
+
+[[feature]]
+id = "intent.get-sound-mute"
+group = "shortcuts"
+title = "Get Sound Mute State"
+detail = "Returns whether sound output is muted."
+kind = "intent"
+lane = "vm"
+
+[[feature]]
+id = "intent.set-sound-mute"
+group = "shortcuts"
+title = "Set Sound Mute State"
+detail = "Mutes, unmutes, or toggles sound output."
+kind = "intent"
+lane = "vm"
+
+[[feature]]
+id = "intent.get-mic-mute"
+group = "shortcuts"
+title = "Get Microphone Mute State"
+detail = "Returns whether the microphone is muted."
+kind = "intent"
+lane = "hardware"
+
+[[feature]]
+id = "intent.set-mic-mute"
+group = "shortcuts"
+title = "Set Microphone Mute State"
+detail = "Mutes, unmutes, or toggles the microphone."
+kind = "intent"
+lane = "hardware"
+
+[[feature]]
+id = "intent.toggle-finder"
+group = "shortcuts"
+title = "Toggle Finder"
+detail = "Shows Finder, or hides it if frontmost."
+kind = "intent"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "intent.toggle-terminal"
+group = "shortcuts"
+title = "Toggle Terminal"
+detail = "Shows Terminal, or hides it if frontmost."
+kind = "intent"
+needs = ["accessibility", "automation"]
+lane = "vm"
+
+[[feature]]
+id = "intent.toggle-passwords-window"
+group = "shortcuts"
+title = "Toggle Passwords Menu Bar Window"
+detail = "Opens or closes the Passwords menu bar window."
+kind = "intent"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "intent.toggle-weather-window"
+group = "shortcuts"
+title = "Toggle Weather Menu Bar Window"
+detail = "Opens or closes the Weather menu bar window."
+kind = "intent"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "intent.toggle-now-playing-window"
+group = "shortcuts"
+title = "Toggle Now Playing Window"
+detail = "Opens or closes the Now Playing window."
+kind = "intent"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "intent.toggle-hot-corners"
+group = "shortcuts"
+title = "Toggle Hot Corners"
+detail = "Disables hot corners or restores them."
+kind = "intent"
+lane = "vm"
+
+[[feature]]
+id = "intent.show-poof-animation"
+group = "shortcuts"
+title = "Show Poof Animation"
+detail = "Plays the poof cloud animation on screen."
+kind = "intent"
+lane = "vm"
+
+[[feature]]
+id = "intent.get-media-keys-target"
+group = "shortcuts"
+title = "Get Media Keys App Control Target"
+detail = "Returns which app media keys are sent to."
+kind = "intent"
+lane = "vm"
+
+[[feature]]
+id = "intent.set-media-keys-target"
+group = "shortcuts"
+title = "Set Media Keys App Control Target"
+detail = "Sets media keys to Music, Podcasts, Spotify, or system default."
+kind = "intent"
+needs = ["accessibility"]
+lane = "hardware"
+
+[[feature]]
+id = "intent.get-latest-screenshots"
+group = "shortcuts"
+title = "Get Latest Screenshots"
+detail = "Returns the most recent screenshot files."
+kind = "intent"
+lane = "vm"
+
+[[feature]]
+id = "intent.cycle-audio-output"
+group = "shortcuts"
+title = "Cycle Audio Output"
+detail = "Switches to the next output device."
+kind = "intent"
+lane = "vm"
+
+[[feature]]
+id = "intent.cycle-audio-input"
+group = "shortcuts"
+title = "Cycle Audio Input"
+detail = "Switches to the next input device."
+kind = "intent"
+lane = "vm"
+
+[[feature]]
+id = "intent.isolate-window"
+group = "shortcuts"
+title = "Isolate Window"
+detail = "Hides other apps and minimizes the app's other windows."
+kind = "intent"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "intent.set-default-browser"
+group = "shortcuts"
+title = "Set Default Browser"
+detail = "Changes the default browser without a prompt."
+kind = "intent"
+lane = "vm"
+
+[[feature]]
+id = "intent.set-folder-color"
+group = "shortcuts"
+title = "Set Folder Color"
+detail = "Applies a hex color to input folders, including iCloud folders."
+kind = "intent"
+lane = "vm"
+
+[[feature]]
+id = "intent.set-function-keys"
+group = "shortcuts"
+title = "Set Function Keys Enabled"
+detail = "Sets whether F keys act as standard function keys."
+kind = "intent"
+lane = "hardware"
+
+[[feature]]
+id = "intent.set-ios-notifications"
+group = "shortcuts"
+title = "Set iOS Notifications Enabled"
+detail = "Turns mirrored iPhone notifications on or off."
+kind = "intent"
+lane = "hardware"
+
+[[feature]]
+id = "intent.set-grayscale"
+group = "shortcuts"
+title = "Set Grayscale Mode"
+detail = "Turns grayscale on, off, or toggles it."
+kind = "intent"
+lane = "vm"
+
+[[feature]]
+id = "intent.switch-space"
+group = "shortcuts"
+title = "Switch Space"
+detail = "Jumps to the next or previous Space without animation."
+kind = "intent"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "intent.toggle-hidden-files"
+group = "shortcuts"
+title = "Toggle Hidden Files in Finder"
+detail = "Shows or hides hidden files."
+kind = "intent"
+needs = ["accessibility", "automation"]
 lane = "vm"
