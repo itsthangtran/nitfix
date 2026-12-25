@@ -1,11 +1,11 @@
 {
-  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
   "macos": "27.3",
   "env": "vm",
   "steps": [
     "turn on service.combine-folders",
     "select Alpha, beta in Finder and click Finder > Services > Combine Contents of Folders",
-    "turn service.combine-folders off: the service no longer does anything"
+    "turn service.combine-folders off and click it: nothing changes"
   ],
   "observed": "after the question everything was in Alpha, the clash numbered, and beta was gone",
   "artifacts": [

@@ -5,6 +5,7 @@
 
 pub mod accessibility_display;
 pub mod ai;
+pub mod app_lookup;
 pub mod appearance;
 pub mod apps;
 pub mod audio;

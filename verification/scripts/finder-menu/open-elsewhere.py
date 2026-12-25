@@ -2,6 +2,7 @@
 import json, subprocess, time
 
 import drive as d
+import mail_account
 import shortcut
 from items import absent, off, on, pick, rows
 
@@ -101,6 +102,26 @@ def in_app(slug):
     return "TextEdit opened the text file and has no row for a type it cannot open; a code editor also showed for a folder and the empty area"
 
 
+def open_notes_once():
+    """Notes can only be shared to with a local account, which the test account for Mail replaces."""
+    d.sh("open", "-a", "Notes")
+    d.until("Notes", lambda: d.ui("front") == "com.apple.Notes", 20)
+    time.sleep(6)
+    if '"Continue"' in d.ui("texts", "com.apple.Notes", check=False):
+        d.ui("press", "com.apple.Notes", "Continue", "AXButton")
+        time.sleep(3)
+    d.ui("key", 43, "cmd")
+    time.sleep(2)
+    box = next((line for line in d.ui("dump", "com.apple.Notes").splitlines() if "AXCheckBox" in line and "On My Mac" in line), None)
+    if box and 'value="0"' in box:
+        x, y, w, h = d.rect(box)
+        d.ui("click", x + 8, y + h // 2)
+        time.sleep(2)
+    d.shot("notes-ready")
+    print(f"  notes: {(box or 'no On My Mac setting').strip()[:160]}", flush=True)
+    quit("Notes")
+
+
 def note_shared(title):
     """Notes shows its share window; saving it makes a note."""
     d.until("the Notes window", lambda: any("Save" in t for t in json.loads(d.ui("texts", "Nitfix", check=False) or "[]")), 20)
@@ -108,6 +129,7 @@ def note_shared(title):
 
 
 def share(slug):
+    open_notes_once()
     f = d.fresh(slug)
     a = d.write(f / "a.txt", "shared")
     on(slug)
@@ -129,6 +151,7 @@ def share(slug):
 
 
 def inline_share(slug):
+    open_notes_once()
     f = d.fresh(slug)
     a = d.write(f / "a.txt", "shared")
     on(slug)
@@ -145,19 +168,50 @@ def inline_share(slug):
     return "Notes was a row of its own and opened its share window; the options swapped it for Mail"
 
 
+def email(slug):
+    mail_account.account()
+    f = d.fresh(slug)
+    note, photo, saved = d.write(f / "note.txt", "hello"), f / "photo.png", d.write(f / "saved.eml", "From: a@example.com\nSubject: Saved\n\nhello\n")
+    d.ui("image", photo, 60, 40)
+    on(slug)
+    pick(["Email"], [note, photo])
+    mail_account.attached(["note.txt", "photo.png"], "email-files")
+    pick(["Email"], [saved])
+    mail_account.attached(["saved.eml"], "email-saved-message")
+    off(slug, "Email", [note])
+    return "Mail opened one new message with both files attached; a saved .eml message was attached too, not opened"
+
+
+def email_service(slug):
+    mail_account.account()
+    f = d.fresh(slug)
+    note = d.write(f / "note.txt", "hello")
+    on(slug)
+    d.service("Email", [note])
+    d.step("select note.txt and click Finder > Services > Email")
+    mail_account.attached(["note.txt"], "email-service")
+    d.ctl("disable", slug)
+    d.service("Email", [note])
+    time.sleep(4)
+    d.clear_alerts()
+    d.expect("Mail stays closed", subprocess.run(["pgrep", "-x", "Mail"], capture_output=True).returncode)
+    d.step("turn it off: Mail does not open")
+    return "Mail opened a new message with the selected file attached"
+
+
 def run_shortcut(slug):
     shortcut.install()
     f = d.fresh(slug)
-    paths = [d.write(f / "a.txt"), d.write(f / "b.txt")]
+    paths = [d.write(f / "a.txt", "first"), d.write(f / "b.txt", "second")]
     on(slug)
     d.until("the shortcut in the menu", lambda: shortcut.NAME in d.titles(next((r for r in rows(paths) if r["title"] == "Run Shortcut"), {}).get("children", [])), 30)
     d.set_clipboard("before")
     pick(["Run Shortcut", shortcut.NAME], paths)
-    d.until("the shortcut to run", lambda: d.clipboard() != "before", 40)
-    d.expect(f"both names in {d.clipboard()!r}", "a" in d.clipboard() and "b" in d.clipboard())
-    d.step(f"{shortcut.NAME} copies the names of the files it gets; read the clipboard")
+    shortcut.allow()
+    d.until("both files", lambda: all(word in shortcut.copied() for word in ("first", "second")), 30)
+    d.step(f"{shortcut.NAME} copies the files it gets; both are on the clipboard")
     off(slug, "Run Shortcut", paths)
-    return "the submenu listed the shortcut of the Shortcuts app; it got both files and copied their names"
+    return "the submenu listed the shortcut of the Shortcuts app; it got both files and copied them"
 
 
 TEXT = "See https://example.com/one and www.example.org/two, or nothing."
@@ -229,4 +283,6 @@ d.run_cases({
     "finder-menu.share": share,
     "finder-menu.open-in-app": in_app,
     "finder-menu.run-shortcut": run_shortcut,
+    "finder-menu.email": email,
+    "service.email": email_service,
 }, ME)

@@ -1,7 +1,7 @@
 //! Saves the settings of apps as files and loads them again.
 
 use crate::{
-    common::{Options, app_id, app_list, background},
+    common::{Options, app_list, background},
     desktop,
     quit_apps::valid_id,
     tickets::{self, Ticket},
@@ -9,7 +9,7 @@ use crate::{
 use anyhow::{Context, Result, anyhow, bail};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, settings::OptionSpec};
 use nitfix_platform::{
-    apps, disk_image, log,
+    app_lookup, apps, disk_image, log,
     overlay::{self, Question},
     paths, process,
 };
@@ -134,8 +134,10 @@ impl Choice {
             return Ok(if saved.is_empty() { Self::Ask } else { Self::These(saved) });
         };
         let named = wanted.as_array().map_or(std::slice::from_ref(wanted), Vec::as_slice);
-        let ids =
-            named.iter().map(|app| app_id(app).filter(|id| valid_id(id)).ok_or_else(|| anyhow!("{app} is not an app")));
+        let ids = named.iter().map(|app| {
+            let text = app.as_str().ok_or_else(|| anyhow!("{app} is not an app"))?;
+            app_lookup::find(text)
+        });
         let ids = ids.collect::<Result<Vec<_>>>()?;
         if ids.is_empty() { bail!("Choose at least one app") } else { Ok(Self::These(ids)) }
     }
@@ -150,7 +152,7 @@ impl Feature for Export {
 
     /// A caller that names apps without a ticket gets the files right away.
     ///
-    /// `args.apps` names apps, `args.all` takes every app; otherwise the saved apps, or a question.
+    /// `args.apps` holds bundle ids, names or paths, `args.all` takes every app; otherwise the saved apps, or a question.
     fn run(&mut self, invocation: &Invocation, host: &dyn Host) -> Result<Output> {
         if let Some(answer) = tickets::poll(&invocation.args) {
             return answer;
@@ -434,7 +436,10 @@ mod tests {
     #[test]
     fn arguments_win_over_saved_apps() -> Result<()> {
         let saved = Options::from(json!({"apps": ["com.saved"]}));
-        assert_eq!(Choice::read(&json!({"apps": ["com.a"]}), &saved)?, Choice::These(vec!["com.a".into()]));
+        assert_eq!(
+            Choice::read(&json!({"apps": ["TextEdit"]}), &saved)?,
+            Choice::These(vec!["com.apple.TextEdit".into()])
+        );
         assert_eq!(Choice::read(&json!({"all": true}), &saved)?, Choice::All);
         assert_eq!(Choice::read(&Value::Null, &saved)?, Choice::These(vec!["com.saved".into()]));
         assert_eq!(Choice::read(&Value::Null, &Options::default())?, Choice::Ask);

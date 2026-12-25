@@ -1,0 +1,17 @@
+{
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.run-shortcut",
+    "select a.txt, b.txt in Finder and click Finder > Services > Run Shortcut",
+    "choose Nitfix Check, a shortcut that copies the files it gets; both are on the clipboard",
+    "turn service.run-shortcut off and click it: nothing changes"
+  ],
+  "observed": "after choosing the shortcut in the question it got both files and copied them",
+  "artifacts": [
+    "verification/scripts/services/finder-services.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

@@ -5,7 +5,7 @@ struct GetMediaKeysTarget: AppIntent {
     static let title: LocalizedStringResource = "Get Media Keys App Control Target"
     static let description = IntentDescription("Returns the app the media keys control.")
 
-    func perform() async throws -> some IntentResult & ReturnsValue<MediaKeysTarget> {
-        .result(value: try await MediaKeysTarget.current())
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        .result(value: try await MediaKeysTarget.current().title)
     }
 }

@@ -1,23 +1,6 @@
 import AppIntents
 import Foundation
 
-enum StateChange: String, AppEnum {
-    case on, off, toggle
-
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "State Change"
-    static let caseDisplayRepresentations: [StateChange: DisplayRepresentation] = [
-        .on: "Turn on", .off: "Turn off", .toggle: "Toggle",
-    ]
-
-    var opposite: StateChange {
-        switch self {
-        case .on: .off
-        case .off: .on
-        case .toggle: .toggle
-        }
-    }
-}
-
 extension Nitfix {
     /// Reads a two-state action or background feature.
     static func state(of id: String) async throws -> Bool {

@@ -84,6 +84,22 @@ def finder_menu_works():
     d.until("the path on the clipboard", lambda: d.clipboard() == str(file))
 
 
+def menu_opens_over_settings():
+    """The click takes the focus from Settings, which used to close the menu at once."""
+    missed = []
+    for turn in range(24):
+        d.sh("open", f"nitfix://feature/{SLUG}")
+        d.until("Settings in front", lambda: windows() and d.ui("front") == "io.github.itsthangtran.nitfix")
+        frame = windows()[0]
+        d.ui("click", str(int(frame["x"] + frame["w"] / 2)), str(int(frame["y"] + 24)))
+        time.sleep((0.3, 1)[turn % 2])
+        done = subprocess.run([d.UI, "tray", APP], capture_output=True, text=True, env={**os.environ, "HOLD_MS": ("30", "80", "150")[turn % 3]})
+        if done.returncode or "Quit Nitfix" not in done.stdout:
+            missed.append(turn)
+    print(f"{24 - len(missed)} of 24 clicks opened the menu", flush=True)
+    d.expect(f"missed clicks: {missed}", not missed)
+
+
 def strangers_are_refused():
     sock = os.path.expanduser("~/Library/Application Support/Nitfix/nitfix.sock")
     program = (
@@ -101,7 +117,9 @@ def quits():
 
 
 cases = [contents, first_window_closes, finder_menu_works, settings_survive_closing, strangers_are_refused, quits]
-if "downloads" in sys.argv:
+if "menu" in sys.argv:
+    cases = [contents, menu_opens_over_settings, quits]
+elif "downloads" in sys.argv:
     cases = [runs_from_downloads, finder_menu_works]
 failed = 0
 for case in cases:

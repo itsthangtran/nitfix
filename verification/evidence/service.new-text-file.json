@@ -1,12 +1,12 @@
 {
-  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
   "macos": "27.3",
   "env": "vm",
   "steps": [
     "turn on service.new-text-file",
     "select z.txt in Finder and click Finder > Services > New Text File in Finder",
     "type notes and Return, because the name is already being edited",
-    "turn service.new-text-file off: the service no longer does anything"
+    "turn service.new-text-file off and click it: nothing changes"
   ],
   "observed": "an empty text file was created beside the selected file and took the typed name",
   "artifacts": [
