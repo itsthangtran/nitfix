@@ -1,0 +1,20 @@
+{
+  "commit": "b8be43d16b4bcf6459536bc2fbb34d928dea92bf",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Finder is set to open folders in tabs",
+    "turn on finder-menu.open-in-new-window",
+    "right click one, two in Finder and click Open in New Window",
+    "right click Documents in the sidebar and click Open in New Window",
+    "right click z.txt: no Open in New Window row",
+    "right click one: no Open in New Window row",
+    "turned finder-menu.open-in-new-window off first, so Finder's menu is back to normal"
+  ],
+  "observed": "two selected folders and a sidebar item each opened in their own window although Finder prefers tabs",
+  "artifacts": [
+    "verification/scripts/finder-menu/move-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

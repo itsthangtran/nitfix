@@ -74,9 +74,9 @@ def folder(slug):
     script('tell application "Finder" to close every Finder window')
     enable(slug); time.sleep(0.8); click_tile(name); step(f"click the {name} folder in the Dock")
     until("Finder shows it", lambda: name in ax(FINDER)); in_front(FINDER)
-    windows = len(ax(FINDER)); before = len(read("layers"))
+    titles = lambda: [one["title"] for one in read("dock")]
     click_tile(name, "right"); step("right click it")
-    until("the stack opens", lambda: len(read("layers")) > before, 3); expect("no Dock menu", not tile(name)["menu"]); shot(slug); keys(ESCAPE); time.sleep(0.8)
+    until("the stack opens", lambda: "inside.txt" in titles(), 3); expect("no Dock menu", not tile(name)["menu"]); shot(slug); keys(ESCAPE); time.sleep(0.8)
     click_tile(name, "right", "alt"); step("Option+right click it")
     until("the Dock's menu opens", lambda: tile(name)["menu"], 3); keys(ESCAPE); time.sleep(0.8)
     script('tell application "Finder" to close every Finder window')

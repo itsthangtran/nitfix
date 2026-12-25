@@ -283,5 +283,80 @@ if wanted("notes-copy-link"):
             case.check("opening the link selects the first note again", first != other and until(lambda: picked() == first, 6), (first, other, picked()))
         sh("killall", "Notes")
 
+if wanted("safari-delete-navigation"):
+    with Case("safari-delete-navigation") as case:
+        for name, body in (("one", '<title>one</title>first'), ("two", '<title>two</title>second')):
+            with open(f"/tmp/nitfix/{name}.html", "w") as file: file.write(body)
+
+        def back():
+            """Opens two pages in one tab and presses Delete. Returns the page that shows then."""
+            sh("killall", "Safari")
+            time.sleep(1.5)
+            sh("open", "-F", "-a", "Safari", "/tmp/nitfix/one.html")
+            time.sleep(5)
+            osa('tell application "Safari"\nactivate\nset URL of front document to "file:///tmp/nitfix/two.html"\nend tell')
+            time.sleep(2.5)
+            page = lambda: osa('tell application "Safari" to get name of front document')
+            before = page()
+            frame = next((row for row in windows("Safari") if row[5] > 400), None)
+            if frame: click(frame[3] + frame[5] / 2, frame[4] + frame[6] * 0.7)
+            key("delete")
+            time.sleep(1.5)
+            return before, page()
+
+        first = back()
+        case.check("before: Delete stays on the second page", first == ("two", "two"), first)
+        case.step("turn it on, open two pages in Safari and press Delete")
+        sh("killall", "Safari")
+        ctl("enable", "safari-delete-navigation")
+        time.sleep(1)
+        on = back()
+        case.check("Delete goes back to the first page", on == ("two", "one"), on)
+        case.shot()
+        sh("killall", "Safari")
+        ctl("disable", "safari-delete-navigation")
+        time.sleep(1)
+        off = back()
+        case.check("turned off again: Delete stays on the second page", off == ("two", "two"), off)
+        sh("killall", "Safari")
+
+if wanted("maps-language"):
+    with Case("maps-language") as case:
+        def menus():
+            sh("killall", "Maps")
+            time.sleep(1.5)
+            sh("open", "-F", "-a", "Maps")
+            time.sleep(6)
+            return osa('tell application "System Events" to tell process "Maps" to get name of every menu bar item of menu bar 1')
+
+        first = menus()
+        case.check("before: the menus are English", "Edit" in first, first)
+        sh("killall", "Maps")
+        ctl("set", "maps-language", '{"language":"de"}')
+        ctl("enable", "maps-language")
+        case.step("choose German, turn it on and open Maps")
+        time.sleep(1)
+        on = menus()
+        case.check("the menus are German", "Bearbeiten" in on, on)
+        case.shot()
+        sh("killall", "Maps")
+        ctl("disable", "maps-language")
+        time.sleep(1)
+        off = menus()
+        case.check("turned off again: the menus are English", "Edit" in off, off)
+        sh("killall", "Maps")
+
+if wanted("flush-dns"):
+    with Case("flush-dns") as case, Hotkey(case) as hotkey:
+        since = time.strftime("%Y-%m-%d %H:%M:%S")
+        hotkey.press(3)
+        case.shot("question")
+        # The password of the public VM image. A person types their own.
+        case.step("type the administrator password")
+        osa('tell application "System Events"\nkeystroke "admin"\nkey code 36\nend tell')
+        heard = lambda: sh("log", "show", "--start", since, "--info", "--style", "compact", "--predicate",
+                           'process == "mDNSResponder" AND (eventMessage CONTAINS "SIGHUP" OR eventMessage CONTAINS "Purge")')
+        case.check("mDNSResponder says it emptied its cache", until(lambda: "mDNSResponder[" in heard(), 12), heard())
+
 print("alerts:", tree("UserNotificationCenter", 3)[:400])
 finish("toggles")
