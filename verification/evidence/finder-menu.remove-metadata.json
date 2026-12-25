@@ -1,14 +1,14 @@
 {
-  "commit": "3a0eac78329e3f1899c522f4f70a84185a7d7b8c",
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
   "macos": "27.3",
   "env": "vm",
   "steps": [
     "turn on finder-menu.remove-metadata",
-    "right click p5266.jpg, p5266.heic, p5266.png, p5266.tiff in Finder and click Remove All Metadata",
+    "right click p12886.jpg, p12886.heic, p12886.png, p12886.tiff in Finder and click Remove All Metadata",
     "read GPS, camera, comment and orientation of each photo",
     "find the originals in the Trash",
     "right click z.txt: no Remove All Metadata row",
-    "right click p5266.jpg: no Remove All Metadata row",
+    "right click p12886.jpg: no Remove All Metadata row",
     "turned finder-menu.remove-metadata off first, so Finder's menu is back to normal"
   ],
   "observed": "JPEG, HEIC, PNG and TIFF lost place, camera and comment, kept the orientation, and the originals went to the Trash",

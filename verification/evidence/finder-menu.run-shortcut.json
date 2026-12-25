@@ -1,11 +1,10 @@
 {
-  "commit": "b8be43d16b4bcf6459536bc2fbb34d928dea92bf",
+  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
   "macos": "27.3",
   "env": "vm",
   "steps": [
     "turn on finder-menu.run-shortcut",
     "right click a.txt, b.txt in Finder and click Run Shortcut > Nitfix Check",
-    "click Always Allow in the question macOS shows the first time",
     "Nitfix Check copies the files it gets; both are on the clipboard",
     "right click a.txt, b.txt: no Run Shortcut row",
     "turned finder-menu.run-shortcut off first, so Finder's menu is back to normal"
