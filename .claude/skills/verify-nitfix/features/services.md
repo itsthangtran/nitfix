@@ -6,5 +6,5 @@ Run `verification/scripts/run.sh <lane> services/finder-services.py [slug…]`. 
 - **Drive:** `drive.service(title, paths)`.
 
 Gotchas:
-- macOS reads the list from Info.plist, so all services show even when they are off. Clicking one that is off does nothing on screen; the reason is only in the log.
+- macOS reads the list from Info.plist, so all services show even when they are off. Clicking one that is off shows an alert with Open Settings, and nothing else happens. `services/service-off.py` checks this.
 - The menu is taller than the VM screen. The driver scrolls, because a click on the bottom row hits the scroll arrow.
