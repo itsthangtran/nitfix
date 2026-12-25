@@ -901,7 +901,7 @@ group = "clipboard"
 title = "Turn off Universal Clipboard"
 detail = "Stops clipboard sync with other Apple devices while keeping Handoff. The system setting persists without the app until turned off."
 kind = "behavior"
-lane = "vm"
+lane = "hardware"
 
 [[feature]]
 id = "clear-clipboard"

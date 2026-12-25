@@ -1,0 +1,16 @@
+{
+  "commit": "1e38c86905a3bf451b6555369b5bc467ede575f8",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run screen-capture/translate.sh in the VM through tools/vm.sh lease",
+    "no panel before",
+    "the panel says English to Spanish",
+    "the clipboard is untouched so far",
+    "the text is translated"
+  ],
+  "observed": "PASS. The text on the screen, Nitfix reads 4217, showed as Nitfix lee 4217 in a panel labelled English to Spanish, and its button copied it. Apple's language models were downloaded first.",
+  "artifacts": [
+    "verification/scripts/screen-capture/translate.sh"
+  ]
+}
