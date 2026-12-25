@@ -1,0 +1,18 @@
+{
+  "commit": "3a0eac78329e3f1899c522f4f70a84185a7d7b8c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.lock",
+    "right click a.txt, b.txt in Finder and click Lock",
+    "right click a.txt: no Lock row",
+    "right click a.txt: no Lock row",
+    "turned finder-menu.lock off first, so Finder's menu is back to normal"
+  ],
+  "observed": "both files got the Locked flag and could not be deleted; no row on a locked file",
+  "artifacts": [
+    "verification/scripts/finder-menu/change-files.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

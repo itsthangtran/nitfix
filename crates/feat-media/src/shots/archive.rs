@@ -3,7 +3,10 @@
 use super::{Prefs, is_hidden, is_picture, is_screenshot, move_numbered};
 use crate::options;
 use anyhow::{Context, Result, bail};
-use nitfix_core::{Feature, FeatureId, Host, Signal, settings::{Control, OptionSpec}};
+use nitfix_core::{
+    Feature, FeatureId, Host, Signal,
+    settings::{Control, OptionSpec},
+};
 use nitfix_platform::{file_meta, log, paths};
 use serde_json::Value;
 use std::{
@@ -133,7 +136,10 @@ fn sweep(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{os::unix::fs::{PermissionsExt, symlink}, path::PathBuf};
+    use std::{
+        os::unix::fs::{PermissionsExt, symlink},
+        path::PathBuf,
+    };
 
     struct Folders(PathBuf);
 
@@ -201,9 +207,14 @@ mod tests {
         fs::write(folders.0.join("shots/old.png"), "keep")?;
         symlink("shots", folders.0.join("alias"))?;
         for target in ["alias", "gone"] {
-            let done = sweep(&folders.0.join("shots"), &folders.0.join(target), SystemTime::now(), DAY, |_| true, |_| {
-                Some(SystemTime::UNIX_EPOCH)
-            });
+            let done = sweep(
+                &folders.0.join("shots"),
+                &folders.0.join(target),
+                SystemTime::now(),
+                DAY,
+                |_| true,
+                |_| Some(SystemTime::UNIX_EPOCH),
+            );
             assert!(done.is_err());
         }
         assert!(folders.has("shots/old.png"));

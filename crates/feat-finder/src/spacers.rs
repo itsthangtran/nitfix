@@ -3,7 +3,11 @@
 use anyhow::{Context, Result};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output};
 use nitfix_platform::{finder, paths};
-use std::{fs, io::ErrorKind, path::{Path, PathBuf}};
+use std::{
+    fs,
+    io::ErrorKind,
+    path::{Path, PathBuf},
+};
 
 /// A no-break space draws nothing, and Finder does not trim it like a normal space.
 const BLANK: &str = "\u{a0}";

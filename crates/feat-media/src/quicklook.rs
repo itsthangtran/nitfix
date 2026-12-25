@@ -3,7 +3,12 @@
 use crate::shots::preview::collect;
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, Host};
-use nitfix_platform::{apps, audio::{self, AudioProcess, SilentTap}, ax::Element, log, process};
+use nitfix_platform::{
+    apps,
+    audio::{self, AudioProcess, SilentTap},
+    ax::Element,
+    log, process,
+};
 use std::{
     collections::HashSet,
     sync::mpsc::{self, RecvTimeoutError, Sender},
@@ -184,7 +189,9 @@ fn mute_button(labels: &HashSet<String>) -> Option<(String, Element)> {
                     return Some((title, element));
                 }
             } else if depth < DEPTH {
-                open.extend(element.elements("AXChildren").unwrap_or_default().into_iter().map(|child| (child, depth + 1)));
+                open.extend(
+                    element.elements("AXChildren").unwrap_or_default().into_iter().map(|child| (child, depth + 1)),
+                );
             }
         }
         None

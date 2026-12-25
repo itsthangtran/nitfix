@@ -1,11 +1,21 @@
 //! The Sound item in the menu bar: inputs in its menu, and when it shows.
 
-use crate::{levels, options, state::{Setting, StateFile}};
+use crate::{
+    levels, options,
+    state::{Setting, StateFile},
+};
 use anyhow::Result;
 use nitfix_core::{
-    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Key, Mods, MouseButton, Signal, Synth, Verdict, settings::OptionSpec,
+    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Key, Mods, MouseButton, Signal, Synth, Verdict,
+    settings::OptionSpec,
 };
-use nitfix_platform::{Rect, apps, audio::{self, Direction}, ax::Element, defaults::Domain, log, synth};
+use nitfix_platform::{
+    Rect, apps,
+    audio::{self, Direction},
+    ax::Element,
+    defaults::Domain,
+    log, synth,
+};
 use serde_json::{Value, json};
 use std::{
     sync::{
@@ -65,7 +75,9 @@ impl InputFilter for Click {
                     Synth::Click { button: MouseButton::Left, at: *at, mods: HELD },
                 ])
             }
-            Input::MouseUp { button: MouseButton::Left, .. } if std::mem::take(&mut self.swallow_up) => Verdict::Consume,
+            Input::MouseUp { button: MouseButton::Left, .. } if std::mem::take(&mut self.swallow_up) => {
+                Verdict::Consume
+            }
             _ => Verdict::Pass,
         }
     }
@@ -165,7 +177,8 @@ pub struct IconByMute {
 impl IconByMute {
     fn apply(&self, host: &dyn Host) -> Result<()> {
         let when = host.options(self.id());
-        let muted = audio::default_device(Direction::Output).is_some_and(|device| levels::is_muted(&device, Direction::Output));
+        let muted =
+            audio::default_device(Direction::Output).is_some_and(|device| levels::is_muted(&device, Direction::Output));
         let value = icon_value(options::text(&when, "show-when", "muted"), muted);
         if icon().domain.read("Sound")? != Some(json!(value)) || icon().saved.read().is_none() {
             icon().change(&json!(value))?;
@@ -203,7 +216,12 @@ impl Feature for IconByMute {
     }
 
     fn option_specs(&self) -> Vec<OptionSpec> {
-        vec![options::choice("show-when", "Show the icon", "muted", &[("muted", "While muted"), ("unmuted", "While not muted")])]
+        vec![options::choice(
+            "show-when",
+            "Show the icon",
+            "muted",
+            &[("muted", "While muted"), ("unmuted", "While not muted")],
+        )]
     }
 }
 
@@ -231,7 +249,9 @@ mod tests {
             assert_eq!(click.on_input(&down((110.0, 10.0), mods), None), Verdict::Pass);
         }
         assert!(!held.load(Ordering::Relaxed));
-        assert!(matches!(click.on_input(&down((110.0, 10.0), Mods::default()), None), Verdict::Replace(events) if events.len() == 2));
+        assert!(
+            matches!(click.on_input(&down((110.0, 10.0), Mods::default()), None), Verdict::Replace(events) if events.len() == 2)
+        );
         assert!(held.load(Ordering::Relaxed));
         assert_eq!(click.on_input(&up, None), Verdict::Consume);
         assert_eq!(click.on_input(&up, None), Verdict::Pass);

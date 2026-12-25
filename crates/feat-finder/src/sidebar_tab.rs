@@ -57,7 +57,11 @@ impl Part for SidebarTab {
 
     fn start(&mut self, ctx: &Arc<Ctx>, host: &dyn Host) -> Result<()> {
         self.lane = Some(Lane::new(self.id()));
-        host.add_filter(self.id(), FilterSlot::Normal, Box::new(MiddleClick { ctx: ctx.clone(), post: host.poster(self.id()) }));
+        host.add_filter(
+            self.id(),
+            FilterSlot::Normal,
+            Box::new(MiddleClick { ctx: ctx.clone(), post: host.poster(self.id()) }),
+        );
         Ok(())
     }
 
@@ -79,7 +83,8 @@ impl Part for SidebarTab {
         lane.run(move || {
             let before = tab_count();
             ctx.press('t', COMMAND);
-            poll(Duration::from_secs(2), || (tab_count() > before).then_some(())).context("Finder did not open a new tab")?;
+            poll(Duration::from_secs(2), || (tab_count() > before).then_some(()))
+                .context("Finder did not open a new tab")?;
             if view::sidebar_item_at(at) {
                 click(at, PLAIN);
             }

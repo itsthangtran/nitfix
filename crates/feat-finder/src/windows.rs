@@ -8,7 +8,10 @@ use crate::{
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Invocation, Key, Output, Signal, Verdict};
 use nitfix_platform::{apps, ax::Element, finder_events as events, windows};
-use std::{sync::{Arc, Mutex}, time::{Duration, Instant}};
+use std::{
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
 
 /// Brings an app forward. macOS may refuse a background app, but not through Accessibility.
 fn bring_forward(pid: i32) -> Result<()> {
@@ -78,8 +81,12 @@ impl Part for WindowOnActivate {
 
     fn signal(&mut self, signal: &Signal, ctx: &Arc<Ctx>, host: &dyn Host) -> Result<()> {
         match signal {
-            Signal::AppTerminated { .. } | Signal::AppHidden { .. } => lock(&self.traces).app_left = Some(Instant::now()),
-            Signal::AppLaunched { bundle, .. } if bundle == FINDER => lock(&self.traces).app_left = Some(Instant::now()),
+            Signal::AppTerminated { .. } | Signal::AppHidden { .. } => {
+                lock(&self.traces).app_left = Some(Instant::now())
+            }
+            Signal::AppLaunched { bundle, .. } if bundle == FINDER => {
+                lock(&self.traces).app_left = Some(Instant::now())
+            }
             Signal::AppActivated { bundle, .. } if bundle == FINDER => {
                 self.activated = Some(Instant::now());
                 host.wake_after(self.id(), SETTLE, 0);
@@ -117,7 +124,9 @@ impl InputFilter for QuitFilter {
         }
         match input {
             Input::ModsChanged { mods, .. } if !mods.command => self.switching = false,
-            Input::KeyDown(event) if event.key == TAB && event.mods.command && !event.mods.control && !event.mods.option => {
+            Input::KeyDown(event)
+                if event.key == TAB && event.mods.command && !event.mods.control && !event.mods.option =>
+            {
                 self.switching = true;
             }
             Input::KeyDown(event) if event.key == ESCAPE => self.switching = false,
@@ -146,10 +155,11 @@ pub struct CloseOnQuit {
 impl CloseOnQuit {
     fn previous_app(&self) -> Option<i32> {
         let running = apps::running();
-        let usable = |pid: &i32| running.iter().any(|app| app.pid == *pid && app.regular && !app.hidden && app.bundle != FINDER);
-        self.previous
-            .filter(|pid| usable(pid))
-            .or_else(|| windows::on_screen().into_iter().filter(|window| window.layer == 0).map(|window| window.pid).find(usable))
+        let usable =
+            |pid: &i32| running.iter().any(|app| app.pid == *pid && app.regular && !app.hidden && app.bundle != FINDER);
+        self.previous.filter(|pid| usable(pid)).or_else(|| {
+            windows::on_screen().into_iter().filter(|window| window.layer == 0).map(|window| window.pid).find(usable)
+        })
     }
 
     fn leave_finder(&self) -> Result<()> {

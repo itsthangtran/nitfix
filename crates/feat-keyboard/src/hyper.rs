@@ -3,10 +3,20 @@
 
 use crate::{combos, lock};
 use anyhow::{Context, Result};
-use nitfix_core::{Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Key, KeyEvent, Mods, MouseButton, Signal, Synth, Verdict};
-use nitfix_platform::{hid::{self, CAPS_LOCK, F18, Mapping}, log, paths};
+use nitfix_core::{
+    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Key, KeyEvent, Mods, MouseButton, Signal, Synth, Verdict,
+};
+use nitfix_platform::{
+    hid::{self, CAPS_LOCK, F18, Mapping},
+    log, paths,
+};
 use serde_json::{Value, json};
-use std::{fs, io::ErrorKind, path::{Path, PathBuf}, time::Duration};
+use std::{
+    fs,
+    io::ErrorKind,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 const HYPER_KEY: Key = Key(79);
 const CAPS_KEY: Key = Key(57);
@@ -104,7 +114,9 @@ impl Record {
     fn read(&self) -> Result<Option<Option<u64>>> {
         match fs::read(&self.0) {
             // A damaged record still proves that the remap is ours.
-            Ok(bytes) => Ok(Some(serde_json::from_slice::<Value>(&bytes).ok().and_then(|value| value.get("original")?.as_u64()))),
+            Ok(bytes) => {
+                Ok(Some(serde_json::from_slice::<Value>(&bytes).ok().and_then(|value| value.get("original")?.as_u64())))
+            }
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
             Err(error) => Err(error).with_context(|| format!("{} is not readable", self.0.display())),
         }
@@ -168,7 +180,11 @@ impl Feature for HyperKey {
 
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
         self.remap()?;
-        host.add_filter(self.id(), FilterSlot::Early, Box::new(Filter { hyper: Hyper::default(), post: host.poster(self.id()) }));
+        host.add_filter(
+            self.id(),
+            FilterSlot::Early,
+            Box::new(Filter { hyper: Hyper::default(), post: host.poster(self.id()) }),
+        );
         Ok(())
     }
 
@@ -212,9 +228,15 @@ mod tests {
     fn a_key_released_after_caps_lock_still_ends_its_combination() {
         let mut hyper = Hyper::default();
         hyper.step(&Input::KeyDown(key(79)));
-        assert_eq!(hyper.step(&Input::KeyDown(key(17))), Verdict::Replace(vec![Synth::KeyDown { key: T, mods: all(false) }]));
+        assert_eq!(
+            hyper.step(&Input::KeyDown(key(17))),
+            Verdict::Replace(vec![Synth::KeyDown { key: T, mods: all(false) }])
+        );
         hyper.step(&Input::KeyUp(key(79)));
-        assert_eq!(hyper.step(&Input::KeyUp(key(17))), Verdict::Replace(vec![Synth::KeyUp { key: T, mods: all(false) }]));
+        assert_eq!(
+            hyper.step(&Input::KeyUp(key(17))),
+            Verdict::Replace(vec![Synth::KeyUp { key: T, mods: all(false) }])
+        );
         assert_eq!(hyper.step(&Input::KeyDown(key(17))), Verdict::Pass);
     }
 

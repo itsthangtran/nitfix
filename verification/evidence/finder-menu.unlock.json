@@ -1,0 +1,18 @@
+{
+  "commit": "3a0eac78329e3f1899c522f4f70a84185a7d7b8c",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.unlock",
+    "right click z.txt: no Unlock row",
+    "right click a.txt, b.txt in Finder and click Unlock",
+    "right click b.txt: no Unlock row",
+    "turned finder-menu.unlock off first, so Finder's menu is back to normal"
+  ],
+  "observed": "both files lost the Locked flag and could be deleted; no row on a file that is not locked",
+  "artifacts": [
+    "verification/scripts/finder-menu/change-files.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

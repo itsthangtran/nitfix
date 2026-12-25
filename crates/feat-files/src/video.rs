@@ -23,7 +23,9 @@ pub fn size(path: &Path) -> Option<(i64, i64)> {
     for track in blocks(&mut file, movie.start, movie.end).iter().filter(|block| &block.kind == b"trak") {
         let header = blocks(&mut file, track.start, track.end).into_iter().find(|block| &block.kind == b"tkhd");
         // Sound tracks have a size of zero.
-        if let Some(size) = header.and_then(|header| track_size(&mut file, &header)).filter(|(width, height)| *width > 0 && *height > 0) {
+        if let Some(size) =
+            header.and_then(|header| track_size(&mut file, &header)).filter(|(width, height)| *width > 0 && *height > 0)
+        {
             return Some(size);
         }
     }
@@ -96,7 +98,8 @@ mod tests {
         let scratch = Scratch::new();
         let sound = track(0, 0, [1, 0, 0, 0, 1, 0, 0, 0, 1]);
         let picture = track(1920, 1080, [0, 1, 0, -1, 0, 0, 0, 0, 1]);
-        let movie = [block(b"ftyp", b"isom"), block(b"mdat", &[0; 99]), block(b"moov", &[sound, picture].concat())].concat();
+        let movie =
+            [block(b"ftyp", b"isom"), block(b"mdat", &[0; 99]), block(b"moov", &[sound, picture].concat())].concat();
         let path = scratch.0.join("a.mp4");
         std::fs::write(&path, &movie).expect("write");
         assert_eq!(size(&path), Some((1080, 1920)));

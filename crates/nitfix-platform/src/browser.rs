@@ -30,7 +30,8 @@ pub fn all() -> Vec<Browser> {
 
 /// Link routers and download tools claim `https` too, but only browsers also claim web pages.
 fn opens_pages(app: &NSURL) -> bool {
-    let types = NSBundle::bundleWithURL(app).and_then(|bundle| bundle.objectForInfoDictionaryKey(&NSString::from_str("CFBundleDocumentTypes")));
+    let types = NSBundle::bundleWithURL(app)
+        .and_then(|bundle| bundle.objectForInfoDictionaryKey(&NSString::from_str("CFBundleDocumentTypes")));
     types.is_some_and(|types| {
         let text = format!("{types:?}").to_lowercase();
         text.contains("public.html") || text.contains("public.xhtml") || text.contains("htm")

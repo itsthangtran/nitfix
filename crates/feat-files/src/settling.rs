@@ -25,7 +25,8 @@ pub fn cloud_downloads() -> PathBuf {
 
 pub fn is_partial(path: &Path) -> bool {
     let name = path.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
-    name.starts_with('.') || PARTIAL.iter().any(|extension| name.strip_suffix(extension).is_some_and(|stem| stem.ends_with('.')))
+    name.starts_with('.')
+        || PARTIAL.iter().any(|extension| name.strip_suffix(extension).is_some_and(|stem| stem.ends_with('.')))
 }
 
 /// Firefox and others keep an unfinished file beside the final name.
@@ -43,7 +44,10 @@ pub enum Reading {
     Gone,
     /// Known to be unfinished.
     Busy,
-    Still { size: u64, modified: Option<SystemTime> },
+    Still {
+        size: u64,
+        modified: Option<SystemTime>,
+    },
 }
 
 pub fn read(path: &Path) -> Reading {
