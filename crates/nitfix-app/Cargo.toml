@@ -1,0 +1,25 @@
+[package]
+name = "nitfix-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "nitfix"
+path = "src/main.rs"
+
+[[bin]]
+name = "nitfixctl"
+path = "src/bin/nitfixctl.rs"
+
+[dependencies]
+nitfix-core.workspace = true
+nitfix-engine.workspace = true
+nitfix-platform.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+anyhow.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

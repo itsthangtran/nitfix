@@ -1,0 +1,25 @@
+[[feature]]
+id = "finder-cut-paste"
+group = "finder"
+title = "Cut and paste files"
+detail = "Command+X then Command+V moves files."
+kind = "behavior"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "finder-menu.copy-path"
+group = "finder-menu"
+title = "Copy Path"
+detail = "Copies the full path of each selected item."
+kind = "finder-item"
+lane = "vm"
+
+[[feature]]
+id = "dark-mode-toggle"
+group = "toggles"
+title = "Toggle dark mode"
+detail = "Switches between light and dark appearance."
+kind = "action"
+needs = ["automation"]
+lane = "vm"

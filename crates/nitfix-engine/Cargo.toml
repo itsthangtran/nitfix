@@ -1,0 +1,20 @@
+[package]
+name = "nitfix-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nitfix-core.workspace = true
+nitfix-platform.workspace = true
+feat-finder = { path = "../feat-finder" }
+feat-files = { path = "../feat-files" }
+feat-windows = { path = "../feat-windows" }
+feat-keyboard = { path = "../feat-keyboard" }
+feat-media = { path = "../feat-media" }
+feat-system = { path = "../feat-system" }
+anyhow.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,5 @@
+/target
+/build
+/verification/runs
+*.xcodeproj
+.DS_Store
