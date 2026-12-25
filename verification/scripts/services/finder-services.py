@@ -321,7 +321,7 @@ def send(verb, keeps):
 def run_shortcut(slug):
     shortcut.install()
     f = d.fresh(slug)
-    paths = files("a.txt", "b.txt")(f)
+    paths = [d.write(f / "a.txt", "first"), d.write(f / "b.txt", "second")]
     on(slug)
     d.set_clipboard("before")
     click("Run Shortcut", paths)
@@ -329,12 +329,12 @@ def run_shortcut(slug):
     d.expect(f"alert {text}", any("Choose the shortcut" in t for t in text))
     d.shot("service-shortcut")
     d.answer("Run")
-    d.until("the shortcut to run", lambda: d.clipboard() != "before", 40)
-    d.expect(f"both names in {d.clipboard()!r}", "a" in d.clipboard() and "b" in d.clipboard())
-    d.step(f"choose {shortcut.NAME}, a shortcut that copies the names of the files it gets, and read the clipboard")
+    shortcut.allow()
+    d.until("both files", lambda: all(word in shortcut.copied() for word in ("first", "second")), 30)
+    d.step(f"choose {shortcut.NAME}, a shortcut that copies the files it gets; both are on the clipboard")
     d.set_clipboard("untouched")
     refuses(slug, "Run Shortcut", paths, d.clipboard)
-    return "after choosing the shortcut in the question it got both files and copied their names"
+    return "after choosing the shortcut in the question it got both files and copied them"
 
 
 def uri(name):
