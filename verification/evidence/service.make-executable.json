@@ -1,0 +1,16 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.make-executable",
+    "select run.sh in Finder and click Finder > Services > Make File Executable",
+    "turn service.make-executable off: the service no longer does anything"
+  ],
+  "observed": "run.sh got execute permission and ran",
+  "artifacts": [
+    "verification/scripts/services/finder-services.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

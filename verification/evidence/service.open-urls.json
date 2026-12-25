@@ -1,0 +1,20 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.open-urls",
+    "select this text in TextEdit: See https://example.com/one and www.example.org/two, or nothing.",
+    "click TextEdit > Services > Open URLs",
+    "read the open tabs of Safari",
+    "select this text in TextEdit: See https://example.com/one and www.example.org/two, or nothing.",
+    "click TextEdit > Services > Open URLs",
+    "turn it off: nothing opens"
+  ],
+  "observed": "Safari opened both links of the text",
+  "artifacts": [
+    "verification/scripts/finder-menu/open-elsewhere.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

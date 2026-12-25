@@ -1,0 +1,16 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.restore-original-name",
+    "select Kyoto hotel.png in Finder and click Finder > Services > Restore Original Name",
+    "turn service.restore-original-name off: the service no longer does anything"
+  ],
+  "observed": "Kyoto hotel.png became Screenshot 1.png again",
+  "artifacts": [
+    "verification/scripts/services/finder-services.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

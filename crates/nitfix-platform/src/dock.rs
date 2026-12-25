@@ -1,10 +1,8 @@
 //! Dock tiles: where they are, what they stand for, and the actions the Dock offers on them.
 
-use crate::{Rect, apps, defaults, mission_control, mission_control::Raw, process, synth};
+use crate::{Rect, apps, defaults, mission_control, mission_control::Raw, process};
 use anyhow::Result;
-use nitfix_core::{Mods, MouseButton, Synth};
 use objc2_core_foundation::{CFBoolean, CFURL};
-use objc2_core_graphics::{CGEvent, CGEventTapLocation};
 use objc2_foundation::NSURL;
 use std::{
     collections::HashMap,
@@ -94,15 +92,6 @@ fn bundle(path: &Path) -> Option<String> {
     let bundle = apps::bundle_id(path)?;
     known.insert(path.to_owned(), bundle.clone());
     Some(bundle)
-}
-
-/// Presses the left button without releasing it, to hand a held press back to the Dock. The
-/// release the user makes later completes it.
-pub fn press_down(at: (f64, f64)) {
-    let events = synth::build(&Synth::Click { button: MouseButton::Left, at, mods: Mods::default() });
-    if let Some(down) = events.first() {
-        CGEvent::post(CGEventTapLocation::SessionEventTap, Some(down));
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

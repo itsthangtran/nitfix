@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+# Lets `nitfixctl` in and lets it act without questions. Never part of a release.
+control = []
+
 [dependencies]
 nitfix-core.workspace = true
 nitfix-platform.workspace = true

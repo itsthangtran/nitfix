@@ -1,7 +1,8 @@
 //! Reads and changes which app extensions macOS uses, as System Settings does.
 
+use crate::jobs;
 use anyhow::{Context, Result, bail};
-use nitfix_platform::process;
+use nitfix_platform::{log, process};
 use std::{
     sync::{Mutex, PoisonError},
     time::{Duration, Instant},
@@ -12,6 +13,8 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 const FINDER: &str = "io.github.itsthangtran.nitfix.finder";
 /// Many items turn on together at launch, and one look serves them all.
 const FRESH: Duration = Duration::from_secs(5);
+/// Finder starts the extension within a second of the app being installed.
+const START_TIME: Duration = Duration::from_secs(3);
 
 /// The user's choice in the words `pluginkit` takes: `use`, `ignore`, or `default` before any choice.
 fn parse_election(listing: &str, id: &str) -> Option<&'static str> {
@@ -47,7 +50,7 @@ pub fn use_finder_menu() -> Result<()> {
         return Ok(());
     }
     match find(FINDER)? {
-        Some("use") => {}
+        Some("use") => jobs::background(revive),
         Some("default") => elect(FINDER, "use")?,
         Some(_) => bail!(
             "The Nitfix Finder extension is off. Turn it on in System Settings > General > Login Items & Extensions."
@@ -58,6 +61,18 @@ pub fn use_finder_menu() -> Result<()> {
     }
     *ready = Some(Instant::now());
     Ok(())
+}
+
+/// After an update Finder sometimes stops the old extension and never starts the new one, although
+/// it is still on. Choosing it again makes Finder start it.
+fn revive() {
+    std::thread::sleep(START_TIME);
+    if process::run("/usr/bin/pgrep", &["-x", "NitfixFinder"], TIMEOUT).is_ok() {
+        return;
+    }
+    if let Err(error) = elect(FINDER, "ignore").and_then(|()| elect(FINDER, "use")) {
+        log::error(format_args!("the Finder extension did not start: {error:#}"));
+    }
 }
 
 #[cfg(test)]

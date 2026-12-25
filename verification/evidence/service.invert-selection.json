@@ -1,0 +1,16 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.invert-selection",
+    "select a.txt in Finder and click Finder > Services > Invert Selection in Finder",
+    "turn service.invert-selection off: the service no longer does anything"
+  ],
+  "observed": "with a.txt selected, exactly b.txt and c.txt became selected",
+  "artifacts": [
+    "verification/scripts/services/finder-services.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

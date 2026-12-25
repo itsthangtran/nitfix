@@ -1,0 +1,16 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.show-symlink-original",
+    "select link.txt in Finder and click Finder > Services > Show Symlink Original",
+    "turn service.show-symlink-original off: the service no longer does anything"
+  ],
+  "observed": "Finder showed deep/target.txt selected",
+  "artifacts": [
+    "verification/scripts/services/finder-services.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

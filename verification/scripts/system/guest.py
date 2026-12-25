@@ -115,6 +115,7 @@ class Case:
     results = {}
 
     def __init__(self, slug):
+        self.start = time.time()
         self.slug, self.steps, self.seen, self.bad, self.files = slug, [], [], [], []
 
     def __enter__(self):
@@ -137,6 +138,7 @@ class Case:
         print(("FAIL " if self.bad else "PASS ") + self.slug + "  " + "; ".join(self.bad or self.seen), flush=True)
         Case.results[self.slug] = {
             "passed": not self.bad, "steps": self.steps, "observed": self.seen, "failed": self.bad, "shots": self.files}
+        print(f"   {time.time() - self.start:.0f} s", flush=True)
         return kind is not KeyboardInterrupt
 
 
@@ -146,3 +148,12 @@ def wanted(slug): return len(sys.argv) < 2 or slug in sys.argv[1:]
 def finish(group):
     with open(f"{OUT}/results-{group}.json", "w") as file: json.dump(Case.results, file, indent=1)
     sys.exit(any(not result["passed"] for result in Case.results.values()))
+
+
+# Alerts of earlier scripts and the VM's monthly screen recording reminder cover the screen.
+for _ in range(6):
+    alert = tree("UserNotificationCenter", 2)
+    button = next((name for name in ("Allow", "OK") if f"AXButton|{name}|" in alert), None)
+    if button is None: break
+    osa(f'tell application "System Events" to tell process "UserNotificationCenter" to click button "{button}" of window 1')
+    time.sleep(0.5)

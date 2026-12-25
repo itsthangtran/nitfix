@@ -1,0 +1,17 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.new-folder-inside",
+    "select box in Finder and click Finder > Services > New Folder Inside",
+    "type inner and Return, because the name is already being edited",
+    "turn service.new-folder-inside off: the service no longer does anything"
+  ],
+  "observed": "a folder was created inside and took the typed name",
+  "artifacts": [
+    "verification/scripts/services/finder-services.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

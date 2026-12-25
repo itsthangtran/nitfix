@@ -1,0 +1,17 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on service.new-text-file",
+    "select z.txt in Finder and click Finder > Services > New Text File in Finder",
+    "type notes and Return, because the name is already being edited",
+    "turn service.new-text-file off: the service no longer does anything"
+  ],
+  "observed": "an empty text file was created beside the selected file and took the typed name",
+  "artifacts": [
+    "verification/scripts/services/finder-services.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

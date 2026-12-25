@@ -29,10 +29,12 @@ unlock() {
   check "Six quick presses of Command ended it" same "$(state "$1")" off
   "$UI" type after; sleep 0.5
   check "Typing worked again" same "$(typed)" beforeafter
-  check "The pointer was visible" has visible "$("$UI" pointer)"
   nitfixctl run "$1" --args '{"state":"on"}' >/dev/null; sleep 0.4; nitfixctl disable "$1"; sleep 0.4
   "$UI" type x; sleep 0.5
   check "Turning it off also ended the lock" same "$(typed)" beforeafterx
+  # TextEdit itself hides the pointer while typing.
+  pkill -x TextEdit; sleep 1
+  check "The pointer was visible" has visible "$("$UI" pointer)"
 }
 
 if wants cleaning-mode; then
@@ -41,8 +43,11 @@ if wants cleaning-mode; then
   sips -s format bmp -z 60 100 "$OUT/cleaning-mode.png" --out /tmp/nitfix/black.bmp >/dev/null
   bright=$(tail -c +200 /tmp/nitfix/black.bmp | od -An -v -tu1 | tr -s ' ' '\n' | awk '$1 != "" && $1 != 255 && $1 > 40 { n++ } END { print n + 0 }')
   check "The screen was black apart from the hint ($bright bright values of 24000)" test "$bright" -lt 1200
-  check "The pointer was hidden" has hidden "$("$UI" pointer)"
   unlock cleaning-mode
+  nitfixctl enable cleaning-mode; nitfixctl run cleaning-mode --args '{"state":"on"}' >/dev/null; sleep 0.5
+  check "The lock hid it" has hidden "$("$UI" pointer)"
+  "$UI" command 6; sleep 0.6
+  check "Ending the lock showed it" has visible "$("$UI" pointer)"
   check "No black window was left" not window '^Nitfix\|[^|]*\|[0-9]{3,}\|'
   finish; pkill -x TextEdit
 fi
@@ -75,13 +80,13 @@ fi
 
 if wants default-browser; then
   begin default-browser
-  app=/tmp/nitfix/FakeBrowser.app; register=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-  mkdir -p $app/Contents/MacOS; cp "$UI" $app/Contents/MacOS/FakeBrowser
+  app=~/Applications/FakeBrowser.app; register=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+  mkdir -p $app/Contents/MacOS $app/Contents/Resources; cp "$UI" $app/Contents/MacOS/FakeBrowser
   cat >$app/Contents/Info.plist <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict><key>CFBundleIdentifier</key><string>test.FakeBrowser</string><key>CFBundleName</key><string>FakeBrowser</string><key>CFBundleExecutable</key><string>FakeBrowser</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>Web</string><key>CFBundleURLSchemes</key><array><string>http</string><string>https</string></array></dict></array><key>CFBundleDocumentTypes</key><array><dict><key>CFBundleTypeRole</key><string>Viewer</string><key>LSItemContentTypes</key><array><string>public.html</string><string>public.xhtml</string></array></dict></array></dict></plist>
 PLIST
-  $register -f $app; sleep 1
+  codesign --force --sign - $app; $register -f $app; sleep 3
   safari="com.apple.Safari com.apple.Safari com.apple.Safari" fake="test.FakeBrowser test.FakeBrowser test.FakeBrowser"
   is_default() { [ "$("$UI" browser)" = "$1" ]; }
   "$UI" notes io.github.itsthangtran.nitfix.defaultBrowserDidChange >"$OUT/browser-notes.txt" & listener=$!
