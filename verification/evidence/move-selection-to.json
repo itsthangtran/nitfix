@@ -1,0 +1,16 @@
+{
+  "commit": "a34ee7a",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "nothing replaced",
+    "arrived with a number",
+    "package whole",
+    "original",
+    "Shift+Command+M and the picker"
+  ],
+  "observed": "nothing replaced [old]; arrived with a number [a]; package whole [yes]; original [no]; Shift+Command+M and the picker [b.txt,deep]. The screenshot shows the picker titled Move b.txt to, on the typed folder",
+  "artifacts": [
+    "verification/scripts/finder/transfer.sh"
+  ]
+}
