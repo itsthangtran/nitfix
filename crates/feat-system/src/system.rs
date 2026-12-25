@@ -1,21 +1,16 @@
-//! Display sleep, the screen saver, and text dragging.
+//! Display sleep and the screen saver.
 
 use crate::{
-    app_prefs::Saved,
-    state,
     support::{background, failure},
+    text_drag::BlockTextDrag,
 };
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, Signal};
-use nitfix_platform::{apps, defaults::Domain, process};
-use serde_json::json;
+use nitfix_platform::{apps, process};
 use std::time::Duration;
 
 /// Releasing the keys of a shortcut would wake the displays again.
 const KEY_RELEASE: Duration = Duration::from_millis(800);
-const TEXT_DRAG_KEY: &str = "NSDragAndDropTextDelay";
-/// Milliseconds to hold the button before a text drag starts.
-const NEVER: i64 = 100_000;
 
 struct SleepDisplays;
 
@@ -54,28 +49,6 @@ impl Feature for ScreenSaver {
     fn run(&mut self, _invocation: &Invocation, host: &dyn Host) -> Result<Output> {
         host.wake_after(self.id(), KEY_RELEASE, 0);
         Ok(Output::default())
-    }
-}
-
-struct BlockTextDrag;
-
-impl BlockTextDrag {
-    fn file(&self) -> state::File {
-        state::File::new(self.id().slug())
-    }
-}
-
-impl Feature for BlockTextDrag {
-    fn id(&self) -> FeatureId {
-        FeatureId::BlockTextDrag
-    }
-
-    fn enable(&mut self, _host: &dyn Host) -> Result<()> {
-        Saved::replace(&self.file(), &Domain::global(), TEXT_DRAG_KEY, Some(&json!(NEVER))).map(drop)
-    }
-
-    fn disable(&mut self, _host: &dyn Host) -> Result<()> {
-        Saved::restore(&self.file(), &Domain::global(), TEXT_DRAG_KEY).map(drop)
     }
 }
 

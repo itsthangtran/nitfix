@@ -1,0 +1,20 @@
+{
+  "commit": "58749644e6b3ce15065af053c3a5dc87336ad265",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "press Command+Q once",
+    "press Q twice while holding Command",
+    "press Shift+Command+Q",
+    "hold Command+Q",
+    "exclude TextEdit",
+    "turn guard-command-q off"
+  ],
+  "observed": "One Command+Q was ignored; twice, with Shift, or held with a timer it quit. An excluded app and once off quit at once",
+  "artifacts": [
+    "verification/scripts/apps/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

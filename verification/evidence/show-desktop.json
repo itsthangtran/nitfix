@@ -1,0 +1,18 @@
+{
+  "commit": "80757f156aa21c40489dadec20e6044a3c97e657",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "set the hotkey cmd+ctrl+alt+k for show-desktop",
+    "press it",
+    "press it again",
+    "remove the hotkey and turn the action off"
+  ],
+  "observed": "The windows moved off to the edges and came back to the same places",
+  "artifacts": [
+    "verification/scripts/windows/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}
