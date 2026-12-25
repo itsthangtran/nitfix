@@ -24,7 +24,7 @@ nitfixctl run $s; sleep 1.5; shot spacer; nitfixctl run $s; sleep 1.5; echo "INF
 
 s=fit-columns-now
 fresh; on $s; window "$W" "column view"
-width() { osascript -e 'tell application "System Events" to tell process "Finder" to get value of attribute "AXSize" of (first scroll area of scroll area 1 of (first UI element of splitter group 1 of splitter group 1 of window 1 whose role is "AXBrowser"))' 2>&1 | cut -d, -f1; }
+width() { osascript -e 'tell application "System Events" to tell process "Finder" to get value of attribute "AXSize" of (last scroll area of scroll area 1 of (first UI element of splitter group 1 of splitter group 1 of window 1 whose role is "AXBrowser"))' 2>&1 | cut -d, -f1; }
 a=$(width); shot fit-before; WAIT=1.5 key 0 t; b=$(width); shot fit-after; echo "INFO width $a -> $b"
 is $s "Control+A widens the column" yes "$([ "$b" -gt "$a" ] 2>/dev/null && echo yes)"; off $s
 

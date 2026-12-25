@@ -1,0 +1,17 @@
+{
+  "commit": "bb43a37f257e928da2338885da4cc7328b2bde10",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "hover doc1 and press the arrow toward doc2",
+    "press Return",
+    "turn mission-control-arrows off"
+  ],
+  "observed": "The arrow highlighted doc2 and Return brought it forward and closed Mission Control; once off the arrow did nothing",
+  "artifacts": [
+    "verification/scripts/windows/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

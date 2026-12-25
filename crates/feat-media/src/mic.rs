@@ -90,18 +90,80 @@ fn shared() -> MutexGuard<'static, Shared> {
     SHARED.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Names the device that is muted because of typing, for the next launch after a crash.
-fn marker() -> StateFile {
-    StateFile::new("mute-mic-while-typing")
+/// The devices that are muted because of typing, in a file that outlives a crash. A device that is
+/// disconnected while muted stays here until it is back.
+struct Marks(StateFile);
+
+fn marks() -> Marks {
+    Marks(StateFile::new("mute-mic-while-typing"))
 }
 
-pub fn restore_after_crash() {
-    if marker().read().is_none() {
+impl Marks {
+    fn read(&self) -> Vec<String> {
+        self.0.read().and_then(|mark| serde_json::from_value(mark.get("devices")?.clone()).ok()).unwrap_or_default()
+    }
+
+    fn write(&self, devices: &[String]) -> Result<()> {
+        if devices.is_empty() { self.0.clear() } else { self.0.write(&json!({ "devices": devices })) }
+    }
+
+    fn add(&self, uid: &str) -> Result<()> {
+        let mut devices = self.read();
+        if !devices.iter().any(|device| device == uid) {
+            devices.push(uid.to_owned());
+        }
+        self.write(&devices)
+    }
+
+    /// The device is no longer muted because of typing.
+    fn forget(&self, uid: &str) -> Result<()> {
+        let mut devices = self.read();
+        devices.retain(|device| device != uid);
+        self.write(&devices)
+    }
+
+    /// Unmutes every device but `except`. `unmute` returns false for a device that is not connected.
+    fn unmute(&self, except: Option<&str>, mut unmute: impl FnMut(&str) -> Result<bool>) -> Result<()> {
+        let before = self.read();
+        let mut left = before.clone();
+        let mut problem = None;
+        left.retain(|uid| {
+            except == Some(uid.as_str())
+                || !unmute(uid).unwrap_or_else(|error| {
+                    problem.get_or_insert(error);
+                    false
+                })
+        });
+        if left != before {
+            self.write(&left)?;
+        }
+        problem.map_or(Ok(()), Err)
+    }
+}
+
+fn unmute(uid: &str) -> Result<bool> {
+    let Some(device) = Device::find(uid) else { return Ok(false) };
+    levels::set_muted(&device, Direction::Input, false)?;
+    Ok(true)
+}
+
+/// Unmutes devices that came back, and the one typing muted when it is no longer the input.
+/// Does nothing without marked devices, and never blocks the caller.
+pub fn unmute_left_behind() {
+    if marks().read().is_empty() {
         return;
     }
     let started = std::thread::Builder::new().name("nitfix-mic".into()).spawn(|| {
-        let _shared = shared();
-        if let Err(error) = unmute_marked() {
+        let mut shared = shared();
+        let input = audio::default_device(Direction::Input).map(|device| device.uid);
+        let done = if shared.typing == Typing::Muted && input.as_ref() == Some(&shared.device) {
+            marks().unmute(input.as_deref(), unmute)
+        } else if shared.typing == Typing::Muted {
+            shared.apply(Event::Pause).map(drop)
+        } else {
+            marks().unmute(None, unmute)
+        };
+        if let Err(error) = done {
             log::error(format_args!("the microphone could not be unmuted: {error:#}"));
         }
     });
@@ -110,35 +172,24 @@ pub fn restore_after_crash() {
     }
 }
 
-/// Unmutes the marked device. The mark stays while the device is not connected.
-fn unmute_marked() -> Result<()> {
-    let Some(mark) = marker().read() else { return Ok(()) };
-    let uid = mark.get("device").and_then(Value::as_str).unwrap_or_default();
-    if let Some(device) = Device::find(uid) {
-        levels::set_muted(&device, Direction::Input, false)?;
-        marker().clear()?;
-    }
-    Ok(())
-}
-
 impl Shared {
     fn apply(&mut self, event: Event) -> Result<Effect> {
         let (next, effect) = step(self.typing, event);
         match effect {
             Effect::Mute => {
                 let device = audio::default_device(Direction::Input).context("There is no microphone")?;
-                marker().write(&json!({ "device": device.uid }))?;
+                marks().add(&device.uid)?;
                 if let Err(error) = levels::set_muted(&device, Direction::Input, true) {
-                    marker().clear()?;
+                    marks().forget(&device.uid)?;
                     return Err(error);
                 }
                 self.device = device.uid;
             }
             Effect::Unmute => {
                 self.typing = next;
-                unmute_marked()?;
+                marks().unmute(None, unmute)?;
             }
-            Effect::None if self.typing != next => marker().clear()?,
+            Effect::None if self.typing != next => marks().forget(&self.device)?,
             Effect::None | Effect::Wait => {}
         }
         self.typing = next;
@@ -152,7 +203,10 @@ impl Shared {
     }
 }
 
-pub struct MuteWhileTyping;
+#[derive(Default)]
+pub struct MuteWhileTyping {
+    watch: Option<audio::Watch>,
+}
 
 struct KeyFilter {
     post: Box<dyn Fn(&'static str, Value) + Send + Sync>,
@@ -180,7 +234,8 @@ impl Feature for MuteWhileTyping {
 
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
         shared().apply(Event::Pause)?;
-        unmute_marked()?;
+        self.watch = Some(audio::watch_default(Direction::Input, unmute_left_behind)?);
+        unmute_left_behind();
         host.add_filter(
             self.id(),
             FilterSlot::Normal,
@@ -190,7 +245,12 @@ impl Feature for MuteWhileTyping {
     }
 
     fn disable(&mut self, _: &dyn Host) -> Result<()> {
-        shared().apply(Event::Pause).map(drop)
+        let done = shared().apply(Event::Pause).map(drop);
+        // A disconnected microphone is still muted and has to be noticed when it is back.
+        if marks().read().is_empty() {
+            self.watch = None;
+        }
+        done
     }
 
     fn on_signal(&mut self, signal: &Signal, host: &dyn Host) -> Result<()> {
@@ -200,11 +260,14 @@ impl Feature for MuteWhileTyping {
                 Event::Key { in_use: true, muted: true }
             }
             Signal::Custom { name: TYPED, .. } => {
-                let Some(device) =
-                    audio::microphone_in_use().then(|| audio::default_device(Direction::Input)).flatten()
-                else {
+                if !audio::microphone_in_use() {
                     return Ok(());
-                };
+                }
+                // A device that is back but still muted would look like the user muted it.
+                if let Err(error) = marks().unmute(None, unmute) {
+                    log::error(format_args!("the microphone could not be unmuted: {error:#}"));
+                }
+                let Some(device) = audio::default_device(Direction::Input) else { return Ok(()) };
                 Event::Key { in_use: true, muted: shared.muted(&device) }
             }
             Signal::Timer { token: TIMER } => Event::Pause,
@@ -322,7 +385,17 @@ fn work() {
 
 fn change(target: bool) -> Result<()> {
     let device = audio::default_device(Direction::Input).context("There is no microphone")?;
-    shared().apply(if target { Event::Claimed } else { Event::Pause })?;
+    {
+        let mut shared = shared();
+        // Only a mute of the same device replaces the one by typing.
+        let claimed = target && shared.device == device.uid;
+        if let Err(error) = shared.apply(if claimed { Event::Claimed } else { Event::Pause }) {
+            log::error(format_args!("the microphone could not be unmuted: {error:#}"));
+        }
+        if target {
+            marks().forget(&device.uid)?;
+        }
+    }
     levels::set_muted(&device, Direction::Input, target)
 }
 
@@ -403,6 +476,34 @@ mod tests {
     #[test]
     fn a_mute_by_hand_outlives_the_typing() {
         assert_eq!(play(&[KEY, Event::Claimed, Event::Pause]), [Effect::Mute, Effect::None, Effect::None]);
+    }
+
+    #[test]
+    fn a_microphone_unplugged_while_muted_is_unmuted_when_it_is_back() -> Result<()> {
+        let dir = std::env::temp_dir().join(format!("nitfix-mic-{}", std::process::id()));
+        let marks = || Marks(StateFile::at(dir.join("marks.json")));
+        marks().add("headset")?;
+        marks().unmute(None, |_| Ok(false))?;
+        // Typing goes on with another microphone, which must not replace the first.
+        marks().add("built-in")?;
+        marks().add("built-in")?;
+        assert_eq!(marks().read(), ["headset", "built-in"]);
+        let mut unmuted = Vec::new();
+        marks().unmute(Some("built-in"), |uid| {
+            unmuted.push(uid.to_owned());
+            Ok(true)
+        })?;
+        assert_eq!((unmuted, marks().read()), (vec!["headset".to_owned()], vec!["built-in".to_owned()]));
+
+        // One device that fails does not keep the others muted, and is tried again.
+        marks().add("display")?;
+        let failed = marks().unmute(None, |uid| if uid == "built-in" { anyhow::bail!("busy") } else { Ok(true) });
+        assert!(failed.is_err());
+        assert_eq!(marks().read(), ["built-in"]);
+        marks().forget("built-in")?;
+        marks().unmute(None, |_| anyhow::bail!("nothing is left"))?;
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
     }
 
     #[test]

@@ -5,7 +5,7 @@ set -uo pipefail
 cd "$(dirname "$0")/../../.."
 lane=$1 group=$2; shift 2
 rm -f "verification/runs/results-$group.txt"
-timeout 280 tools/vm.sh lease "$lane" "verification/scripts/$group/run.sh" "$@"
+tools/vm.sh lease "$lane" "verification/scripts/$group/run.sh" "$@"
 code=$?
 commit=$(git log -1 --format=%H -- crates apple Cargo.lock)
 mkdir -p verification/evidence

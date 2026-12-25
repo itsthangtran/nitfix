@@ -1,0 +1,15 @@
+{
+  "commit": "a26d0a5bc79e2eb706de0da62c469b5844a2a524",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run screen-capture/capture.sh in the VM through tools/vm.sh lease",
+    "Escape keeps the clipboard",
+    "the code is copied",
+    "exactly the code"
+  ],
+  "observed": "PASS. A real drag over the QR code in Preview copied exactly its address; Escape changed nothing.",
+  "artifacts": [
+    "verification/scripts/screen-capture/capture.sh"
+  ]
+}

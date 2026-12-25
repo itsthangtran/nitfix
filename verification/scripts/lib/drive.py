@@ -42,7 +42,7 @@ def until(what, look, seconds=8):
             found = look()
             if found:
                 return found
-        except (Failed, OSError) as error:
+        except (Failed, OSError, LookupError, TypeError) as error:
             problem = error
         if time.time() > end:
             raise Failed(f"timed out: {what}" + (f" ({problem})" if problem else ""))
@@ -99,9 +99,11 @@ def rect(line):
 def row_of(name):
     """Center of the list row that shows this file name."""
     lines = [line for line in tree().splitlines() if "AXMenu" not in line]
-    quoted = json.dumps(name, ensure_ascii=False)
+    # Finder hides the extension of an app.
+    shown = {name, name.removesuffix(".app")}
+    quoted = [f"value={json.dumps(one, ensure_ascii=False)}" for one in shown]
     for line in lines:
-        if line.strip().startswith(("AXTextField", "AXStaticText")) and f"value={quoted}" in line and "[" in line:
+        if line.strip().startswith(("AXTextField", "AXStaticText")) and any(one in line for one in quoted) and "[" in line:
             x, y, w, h = rect(line)
             if x > 200 and w > 0:
                 return x + min(w // 2, 25), y + h // 2
@@ -159,9 +161,23 @@ def titles(rows):
 
 def service(title, paths):
     """Selects files in Finder and clicks the service in the Finder menu bar's Services submenu."""
-    spot(paths)
-    select(*paths)
+    x, y = spot(paths)
+    if len(paths) == 1:
+        ui("click", x, y)  # AppleScript would select what a symlink points to
+        time.sleep(0.3)
     ui("menubar", FINDER, "Finder", "Services", title)
+
+
+def tray(*titles):
+    """Clicks the Nitfix icon and, with titles, a row. The icon sometimes misses a click, so click again and say so."""
+    for left in (2, 1, 0):
+        try:
+            return ui("tray", "Nitfix", *titles)
+        except Failed as error:
+            if "did not open" not in str(error) or not left:
+                raise
+            print("  note: a click on the menu bar icon opened no menu; clicking again", flush=True)
+            time.sleep(0.5)
 
 
 def item_id(path):
@@ -336,5 +352,6 @@ def run_cases(cases, artifact):
         finally:
             subprocess.run([CTL, "disable", slug], capture_output=True)
         result |= {"seconds": round(time.time() - started, 1), "artifact": artifact, "macos": sh("sw_vers", "-productVersion")}
+        results.mkdir(parents=True, exist_ok=True)  # moving the clock makes macOS clean /tmp
         (results / f"{slug}.json").write_text(json.dumps(result, ensure_ascii=False))
     sys.exit(1 if failed else 0)

@@ -1,6 +1,6 @@
 //! Checks, requests and settings panes for the permissions features declare in `needs`.
 
-use crate::{apps, log, paths};
+use crate::{apps, log};
 use anyhow::{Result, anyhow, bail};
 use block2::RcBlock;
 use nitfix_core::Permission;
@@ -31,9 +31,8 @@ pub fn check(permission: Permission) -> bool {
         Permission::Accessibility => unsafe { AXIsProcessTrusted() },
         Permission::ScreenRecording => CGPreflightScreenCaptureAccess(),
         // Only a process with Full Disk Access may open this file, and trying never prompts.
-        Permission::FullDiskAccess => {
-            File::open(paths::home().join("Library/Application Support/com.apple.TCC/TCC.db")).is_ok()
-        }
+        // The one in the home folder moved to a protected container in macOS 27.
+        Permission::FullDiskAccess => File::open("/Library/Application Support/com.apple.TCC/TCC.db").is_ok(),
         Permission::Automation => automation("com.apple.finder", false).unwrap_or(false),
         Permission::Microphone => unsafe {
             AVMediaTypeAudio.is_some_and(|audio| {

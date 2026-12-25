@@ -30,7 +30,7 @@ func root(_ bundle: String) -> AXUIElement {
     return AXUIElementCreateApplication(app.processIdentifier)
 }
 func windows(_ bundle: String) -> [AXUIElement] {
-    (attribute(root(bundle), "AXWindows") as? [AXUIElement] ?? []).filter { text($0, "AXSubrole") == "AXStandardWindow" }
+    (attribute(root(bundle), "AXWindows") as? [AXUIElement] ?? []).filter { text($0, "AXSubrole") == "AXStandardWindow" || flag($0, "AXMinimized") }
 }
 func window(_ bundle: String, _ title: String) -> AXUIElement {
     guard let found = windows(bundle).first(where: { text($0, "AXTitle").hasPrefix(title) }) else { fail("no window \(title)") }
@@ -99,6 +99,10 @@ case "place": // place <bundle> <title> <x> <y> <w> <h>
     AXUIElementSetAttributeValue(target, "AXSize" as CFString, AXValueCreate(.cgSize, &size)!)
 case "minimize": // minimize <bundle> <title> <1|0>
     AXUIElementSetAttributeValue(window(word(1), word(2)), "AXMinimized" as CFString, (word(3) == "1") as CFBoolean)
+case "close": // close <bundle>: every window
+    for one in attribute(root(word(1)), "AXWindows") as? [AXUIElement] ?? [] {
+        if let found = attribute(one, "AXCloseButton") { AXUIElementPerformAction(found as! AXUIElement, "AXPress" as CFString) }
+    }
 case "activate": running(word(1))?.activate(options: [.activateAllWindows])
 case "button": // button <bundle> <title> <Close|Minimize|Zoom>: its center
     guard let found = attribute(window(word(1), word(2)), "AX\(word(3))Button") else { fail("no such button") }

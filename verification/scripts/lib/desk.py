@@ -105,13 +105,15 @@ PLACES = {"doc1": (30, 60, 380, 260), "doc2": (440, 60, 380, 260), "doc3": (230,
 def docs(count=1, place=True):
     """TextEdit with that many saved, untouched documents."""
     stop(TEXT)
-    shutil.rmtree(HOME / "Library/Saved Application State/com.apple.TextEdit.savedState", ignore_errors=True)
+    # Unsaved text of an earlier case would come back.
+    for left in ("Library/Autosave Information", "Library/Saved Application State"):
+        shutil.rmtree(HOME / "Library/Containers/com.apple.TextEdit/Data" / left, ignore_errors=True)
     folder = HOME / "v/docs"
     folder.mkdir(parents=True, exist_ok=True)
     names = [f"doc{number}" for number in range(1, count + 1)]
     for name in names:
         write(folder / f"{name}.txt", f"{name}\n" + "line\n" * 60)
-    sh("open", "-a", "TextEdit", *[folder / f"{name}.txt" for name in names])
+    sh("open", "-a", "TextEdit", *[folder / f"{name}.txt" for name in names], "--args", "-ApplePersistenceIgnoreState", "YES")
     until("the documents", lambda: opened(TEXT) == names, 20)
     if place:
         for name in names:
@@ -178,7 +180,7 @@ def in_mission(title):
 
 
 def hover(title):
-    x, y = center(in_mission(title)["frame"])
+    x, y = center(until(f"{title} in Mission Control", lambda: in_mission(title))["frame"])
     desk("move", x, y)
     time.sleep(0.4)
 
@@ -221,6 +223,9 @@ def run_desk(cases, artifact, cleanup):
     """`run_cases` that leaves Mission Control and clears hotkeys and options after each case."""
     def tidy(slug, case):
         def run(slug):
+            stop(TEXT, CALC)
+            desk("close", FINDER)
+            time.sleep(0.5)
             try:
                 return case(slug)
             finally:
@@ -230,7 +235,14 @@ def run_desk(cases, artifact, cleanup):
                     except Exception as error:
                         print(f"  cleanup: {error}")
         return run
+    # Settings opens on the first launch and would lie among the test windows.
+    sh("pkill", "-x", "nitfix", check=False)
+    until("the app to end", lambda: subprocess.run(["pgrep", "-xq", "nitfix"]).returncode)
+    write(HOME / "Library/Application Support/Nitfix/launched")
     try:
         run_cases({slug: tidy(slug, case) for slug, case in cases.items()}, artifact)
     finally:
-        cleanup()
+        try:
+            cleanup()
+        except Failed as error:
+            print(f"  cleanup: {error}")

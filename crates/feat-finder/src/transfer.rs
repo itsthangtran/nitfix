@@ -2,7 +2,7 @@
 
 use crate::create::numbered;
 use anyhow::{Context, Result, anyhow, bail};
-use nitfix_platform::finder_events as events;
+use nitfix_platform::{file_meta, finder_events as events};
 use std::{
     fs,
     io::{self, ErrorKind},
@@ -90,15 +90,6 @@ fn settle(disk: &dyn Disk, from: &Path, folder: &Path, name: &str, is_folder: bo
     unreachable!("the numbers do not run out")
 }
 
-fn remove(path: &Path) -> io::Result<()> {
-    match path.symlink_metadata() {
-        Ok(data) if data.is_dir() => fs::remove_dir_all(path),
-        Ok(_) => fs::remove_file(path),
-        Err(missing) if missing.kind() == ErrorKind::NotFound => Ok(()),
-        Err(problem) => Err(problem),
-    }
-}
-
 fn place(disk: &dyn Disk, item: &Path, folder: &Path, mode: Mode) -> Result<PathBuf> {
     let data = item.symlink_metadata().context("The item no longer exists")?;
     let folder = fs::canonicalize(folder).context("The destination no longer exists")?;
@@ -132,9 +123,11 @@ fn place(disk: &dyn Disk, item: &Path, folder: &Path, mode: Mode) -> Result<Path
 fn copy(disk: &dyn Disk, item: &Path, folder: &Path, name: &str, is_folder: bool) -> Result<PathBuf> {
     static COUNT: AtomicU32 = AtomicU32::new(0);
     let draft = folder.join(format!(".nitfix-copy-{}-{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed)));
-    let result = disk.copy(item, &draft).and_then(|()| Ok(settle(disk, &draft, folder, name, is_folder)?));
+    let result = disk
+        .copy(item, &draft)
+        .and_then(|()| file_meta::rename_copy(&draft, || Ok(settle(disk, &draft, folder, name, is_folder)?)));
     if result.is_err() {
-        remove(&draft).context("The unfinished copy could not be removed")?;
+        file_meta::discard(&draft).context("The unfinished copy could not be removed")?;
     }
     result
 }
@@ -235,6 +228,45 @@ mod tests {
         assert!(far.join("Notes 2.app/Contents/Info.plist").exists());
         assert!(names(&far.join("Notes.app")).is_empty());
         assert_eq!(names(&from), ["Notes.app", "link"]);
+    }
+
+    #[test]
+    fn locked_items_are_copied_with_their_locks_and_no_leftovers() {
+        let dir = Scratch::new();
+        let (from, near, _) = folders(&dir);
+        let item = from.join("item");
+        fs::create_dir(&item).unwrap();
+        fs::write(item.join("inner"), "x").unwrap();
+        for path in [item.join("inner"), item.clone()] {
+            file_meta::set_locked(&path, true).unwrap();
+        }
+        let report = transfer(&Mac, std::slice::from_ref(&item), &near, Mode::Copy);
+        let refused = transfer(&Unnamed, std::slice::from_ref(&item), &near, Mode::Copy);
+        file_meta::unlock_all(&item).unwrap();
+        assert!(report.failed.is_empty(), "{report:?}");
+        assert_eq!(refused.failed.len(), 1);
+        assert_eq!(names(&near), ["item"]);
+        for path in [near.join("item"), near.join("item/inner")] {
+            assert!(file_meta::is_locked(&path.symlink_metadata().unwrap()));
+        }
+        file_meta::unlock_all(&near).unwrap();
+    }
+
+    /// Copies, but refuses every name.
+    struct Unnamed;
+
+    impl Disk for Unnamed {
+        fn rename(&self, _: &Path, _: &Path) -> io::Result<()> {
+            Err(ErrorKind::PermissionDenied.into())
+        }
+
+        fn copy(&self, from: &Path, to: &Path) -> Result<()> {
+            Mac.copy(from, to)
+        }
+
+        fn trash(&self, _: &Path) -> Result<()> {
+            bail!("must not be called")
+        }
     }
 
     #[test]

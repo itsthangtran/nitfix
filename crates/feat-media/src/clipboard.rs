@@ -1,5 +1,6 @@
 //! Clearing the clipboard, by hand and by itself, and stopping its sync with other devices.
 
+use crate::state::{Setting, StateFile};
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, Signal, settings::Settings};
 use nitfix_platform::{
@@ -121,15 +122,17 @@ impl Feature for AutoClear {
 
 pub struct NoUniversalClipboard;
 
-impl NoUniversalClipboard {
-    fn write(sync: bool) -> Result<()> {
-        let domain = Domain::app("com.apple.coreservices.useractivityd");
-        let value = json!(false);
-        if domain.write("ClipboardSharingEnabled", (!sync).then_some(&value))? {
-            defaults::restart("useractivityd");
-        }
-        Ok(())
+fn sharing() -> Setting {
+    Setting {
+        domain: Domain::app("com.apple.coreservices.useractivityd"),
+        key: "ClipboardSharingEnabled",
+        saved: StateFile::new("disable-universal-clipboard"),
     }
+}
+
+/// Puts the user's value back, unless the feature is only stopping because the app quits.
+fn allow_again(sharing: &Setting, settings: &[u8]) -> Result<bool> {
+    if still_on(settings, FeatureId::DisableUniversalClipboard) { Ok(false) } else { sharing.restore() }
 }
 
 /// Whether the switch is still on in the saved settings. The engine saves the switch before it
@@ -151,13 +154,19 @@ impl Feature for NoUniversalClipboard {
     }
 
     fn enable(&mut self, _: &dyn Host) -> Result<()> {
-        Self::write(false)
+        if sharing().change(&json!(false))? {
+            defaults::restart("useractivityd");
+        }
+        Ok(())
     }
 
     /// Unlike other features this one keeps working while the app is not open.
     fn disable(&mut self, _: &dyn Host) -> Result<()> {
         let settings = fs::read(paths::support_dir().join("settings.json")).unwrap_or_default();
-        if still_on(&settings, self.id()) { Ok(()) } else { Self::write(true) }
+        if allow_again(&sharing(), &settings)? {
+            defaults::restart("useractivityd");
+        }
+        Ok(())
     }
 }
 
@@ -194,6 +203,30 @@ mod tests {
     fn sleep_and_lock_clear_at_once() {
         assert_eq!(step(Watched(None), Event::Away).1, Effect::Clear);
         assert_eq!(step(Watched(Some(1)), Event::Away).1, Effect::Clear);
+    }
+
+    #[test]
+    fn turning_off_returns_the_users_own_value_even_after_a_relaunch() -> Result<()> {
+        let dir = std::env::temp_dir().canonicalize()?.join(format!("nitfix-sharing-{}", std::process::id()));
+        fs::create_dir_all(&dir)?;
+        let sharing = Setting {
+            domain: Domain::app(dir.join("sample").to_string_lossy()),
+            key: "ClipboardSharingEnabled",
+            saved: StateFile::at(dir.join("state.json")),
+        };
+        let on = br#"{"features":{"disable-universal-clipboard":{"enabled":true}}}"#;
+        for before in [Some(json!(false)), Some(json!(true)), None] {
+            sharing.domain.write(sharing.key, before.as_ref())?;
+            sharing.change(&json!(false))?;
+            // The app quits and opens again with the feature on.
+            assert!(!allow_again(&sharing, on)?);
+            assert_eq!(sharing.domain.read(sharing.key)?, Some(json!(false)));
+            sharing.change(&json!(false))?;
+            allow_again(&sharing, b"")?;
+            assert_eq!(sharing.domain.read(sharing.key)?, before);
+        }
+        fs::remove_dir_all(&dir)?;
+        Ok(())
     }
 
     #[test]

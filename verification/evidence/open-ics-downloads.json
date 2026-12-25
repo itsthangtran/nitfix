@@ -1,0 +1,17 @@
+{
+  "commit": "1479515c52803502dec119ee842a28d65f2cd5c7",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on open-ics-downloads",
+    "save event.ics in Downloads: Calendar opens with it and the download is in the Trash",
+    "turn on Remove alarms: the calendar file Calendar gets has the event and no alarm",
+    "turn it off: off.ics stays in Downloads"
+  ],
+  "observed": "event.ics opened in Calendar and went to the Trash; with the option the event had no alarm; an older file was left alone",
+  "artifacts": [
+    "verification/scripts/files/downloads-and-disks.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

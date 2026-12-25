@@ -11,6 +11,11 @@ path = "src/main.rs"
 [[bin]]
 name = "nitfixctl"
 path = "src/bin/nitfixctl.rs"
+required-features = ["control"]
+
+[features]
+# Builds `nitfixctl` and lets it drive the app. Never part of a release.
+control = ["nitfix-engine/control"]
 
 [dependencies]
 nitfix-core.workspace = true

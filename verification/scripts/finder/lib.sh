@@ -47,13 +47,13 @@ S
   sleep 0.4
 }
 picked() {
-  osascript <<'S' | sort | tr '\n' ',' | sed 's/,$//'
+  osascript <<'S' | grep -v "^$" | sort | tr '\n' ',' | sed 's/,$//'
 tell application "Finder" to set found to selection as alias list
 set out to ""
 repeat with one in found
-  tell application "Finder" to set out to out & name of one & linefeed
+  tell application "Finder" to set out to out & (name of one) & linefeed
 end repeat
-return text 1 thru -1 of (out & " ")
+return out
 S
 }
 folder() { finder 'POSIX path of (target of front Finder window as alias)'; }
@@ -62,4 +62,6 @@ front() { osascript -e 'tell application "System Events" to get bundle identifie
 focus() { osascript -e 'tell application "System Events" to tell process "Finder" to get value of attribute "AXRole" of (value of attribute "AXFocusedUIElement")' 2>&1; }
 files() { ls "$1" | tr '\n' ',' | sed 's/,$//'; }
 finish() { finder 'close every Finder window' >/dev/null; rm -rf "$W"; exit "$FAILED"; }
+# Another run may have left Mission Control or a menu open.
+input key 53; sleep 0.8
 nitfixctl permissions | head -3
