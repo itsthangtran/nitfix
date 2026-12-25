@@ -4,10 +4,11 @@ use crate::{
 };
 use anyhow::{Result, bail};
 use nitfix_core::CATALOG;
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, fs, path::Path};
 
 pub fn check(workspace: &Workspace) -> Result<()> {
     let listed = capture(cargo(workspace).args(["run", "-q", "-p", "nitfix-engine", "--example", "list-features"]))?;
+    let listed = listed + &intent_slugs(&workspace.root.join("apple/Intents"))?;
     let mut problems = problems(CATALOG.iter().map(|entry| entry.slug), &listed);
     if !status::is_current(workspace)? {
         problems.push(format!("{} is out of date; run cargo xtask status", status::TABLE));
@@ -17,6 +18,25 @@ pub fn check(workspace: &Workspace) -> Result<()> {
     }
     println!("all {} catalog features are implemented once and have a status", CATALOG.len());
     Ok(())
+}
+
+/// Shortcuts actions live in Swift, one file per action, each declaring its catalog slug.
+fn intent_slugs(folder: &Path) -> Result<String> {
+    let mut slugs = String::new();
+    for file in fs::read_dir(folder)? {
+        let path = file?.path();
+        if path.extension().is_some_and(|extension| extension == "swift") {
+            for line in fs::read_to_string(&path)?.lines() {
+                if let Some(slug) =
+                    line.trim().strip_prefix("static let slug = \"").and_then(|rest| rest.strip_suffix('"'))
+                {
+                    slugs.push_str(slug);
+                    slugs.push('\n');
+                }
+            }
+        }
+    }
+    Ok(slugs)
 }
 
 fn problems<'a>(catalog: impl Iterator<Item = &'a str>, listed: &'a str) -> Vec<String> {

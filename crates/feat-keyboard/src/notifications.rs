@@ -123,6 +123,19 @@ fn dismiss(item: &Item) -> Result<()> {
     }
 }
 
+/// Dismisses until the notification is really gone: one that still slides in ignores the first try.
+fn close(item: &Item, read: fn() -> Vec<Item>) -> Result<()> {
+    let is_gone = || read().iter().all(|other| other.id != item.id).then_some(());
+    for _ in 0..3 {
+        let result = dismiss(item);
+        if elements::wait(Duration::from_millis(700), is_gone).is_some() {
+            return Ok(());
+        }
+        result?;
+    }
+    bail!("The notification did not close")
+}
+
 /// Dismisses one after the other and reads the list again each time, since the rest moves up.
 fn dismiss_every(read: fn() -> Vec<Item>, wanted: impl Fn(&Item) -> bool) -> Result<()> {
     let start = Instant::now();
@@ -131,14 +144,8 @@ fn dismiss_every(read: fn() -> Vec<Item>, wanted: impl Fn(&Item) -> bool) -> Res
         let next =
             read().into_iter().find(|item| item.kind != Kind::Heading && !stuck.contains(&item.id) && wanted(item));
         let Some(item) = next else { break };
-        let gone =
-            dismiss(&item).inspect_err(|error| log::error(format_args!("notification: {error:#}"))).is_ok_and(|()| {
-                elements::wait(Duration::from_millis(1500), || {
-                    read().iter().all(|other| other.id != item.id).then_some(())
-                })
-                .is_some()
-            });
-        if !gone {
+        if let Err(error) = close(&item, read) {
+            log::error(format_args!("notification: {error:#}"));
             stuck.push(item.id);
         }
     }
@@ -227,7 +234,7 @@ impl Action {
                 let can_close = |item: &Item| {
                     item.element.actions().is_ok_and(|actions| action_named(&actions, &CLOSE_WORDS).is_some())
                 };
-                top(can_close)?.map_or(Ok(()), |item| dismiss(&item))
+                top(can_close)?.map_or(Ok(()), |item| close(&item, visible))
             }
             Self::ClickTop => top(|_| false)?.map_or(Ok(()), |item| elements::press(&item.element)),
         }

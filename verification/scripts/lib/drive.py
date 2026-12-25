@@ -187,8 +187,17 @@ def no_alert(seconds=1.0):
 
 
 def answer(button):
-    ui("press", ALERTS, button, "AXButton")
-    until("the alert to close", lambda: subprocess.run([UI, "texts", ALERTS], capture_output=True, text=True).stdout.strip() in ("", "[]"))
+    closed = lambda: subprocess.run([UI, "texts", ALERTS], capture_output=True, text=True).stdout.strip() in ("", "[]")
+    # The alert still grows into place when its text can already be read.
+    time.sleep(0.6)
+    for _ in range(3):
+        ui("press", ALERTS, button, "AXButton")
+        for _ in range(8):
+            time.sleep(0.25)
+            if closed():
+                return
+    shot("alert-stuck")
+    raise Failed(f"{button} did not close the alert: {ui('texts', ALERTS, check=False)}")
 
 
 def clear_alerts():
