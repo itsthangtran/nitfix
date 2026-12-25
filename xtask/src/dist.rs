@@ -32,6 +32,27 @@ pub fn notarize(workspace: &Workspace) -> Result<()> {
     checksum(&archive(workspace, &app)?)
 }
 
+/// Uploads what `dist` wrote as a draft release of the pushed tag. A person tests the download and publishes it.
+pub fn publish(workspace: &Workspace) -> Result<()> {
+    let tag = format!("v{}", workspace.version()?);
+    let zip = workspace.build().join("dist").join(format!("Nitfix-{}.zip", workspace.version()?));
+    run(Command::new("gh")
+        .args([
+            "release",
+            "create",
+            &tag,
+            "--verify-tag",
+            "--draft",
+            "--title",
+            &format!("Nitfix {tag}"),
+            "--notes-file",
+        ])
+        .arg(workspace.root.join("docs/release-notes.md"))
+        .arg(&zip)
+        .arg(zip.with_extension("zip.sha256"))
+        .current_dir(&workspace.root))
+}
+
 fn archive(workspace: &Workspace, app: &Path) -> Result<PathBuf> {
     let folder = workspace.build().join("dist");
     fs::create_dir_all(&folder)?;

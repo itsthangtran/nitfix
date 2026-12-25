@@ -1,0 +1,19 @@
+{
+  "commit": "80757f156aa21c40489dadec20e6044a3c97e657",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "middle click the tile",
+    "Option+middle click with unsaved text",
+    "action hide",
+    "action minimize",
+    "turn dock-middle-click off"
+  ],
+  "observed": "Middle click quit TextEdit, Option+middle click ended it with unsaved text, and hide and minimize worked as set; nothing before and once off",
+  "artifacts": [
+    "verification/scripts/dock/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

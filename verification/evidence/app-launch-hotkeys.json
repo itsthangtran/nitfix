@@ -1,0 +1,18 @@
+{
+  "commit": "58749644e6b3ce15065af053c3a5dc87336ad265",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "give Calculator a shortcut and press it",
+    "press it again",
+    "focus TextEdit, press it",
+    "turn app-launch-hotkeys off"
+  ],
+  "observed": "The shortcut opened Calculator, hid it and returned to TextEdit, and focused it again; once off it did nothing",
+  "artifacts": [
+    "verification/scripts/apps/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}
