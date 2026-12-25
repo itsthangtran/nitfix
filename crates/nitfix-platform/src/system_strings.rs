@@ -1,7 +1,7 @@
 //! Words that macOS itself shows, in every language, to recognise its interface whatever the
 //! language is.
 
-use objc2_foundation::{NSDictionary, NSString, NSURL};
+use objc2_foundation::{NSBundle, NSDictionary, NSLocale, NSString, NSURL};
 use std::{collections::BTreeMap, path::Path};
 
 /// Reads `keys` from a `.loctable` file. Each result maps the keys to one language's words;
@@ -26,6 +26,18 @@ pub fn read(table: &Path, keys: &[&str]) -> Vec<BTreeMap<String, String>> {
         .collect()
 }
 
+/// The word for `key` in the language that macOS shows to this person.
+pub fn shown(table: &Path, key: &str) -> Option<String> {
+    let url = NSURL::from_file_path(table)?;
+    #[allow(deprecated)]
+    let all = unsafe { NSDictionary::<NSString>::dictionaryWithContentsOfURL(&url) }?;
+    let wanted = NSLocale::preferredLanguages();
+    let best = NSBundle::preferredLocalizationsFromArray_forPreferences(&all.allKeys(), Some(&wanted));
+    let language = all.objectForKey(&*best.firstObject()?)?.downcast::<NSDictionary>().ok()?;
+    let word = language.objectForKey(&*NSString::from_str(key))?.downcast::<NSString>().ok()?;
+    Some(word.to_string()).filter(|word| !word.is_empty())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -38,5 +50,7 @@ mod tests {
         assert!(words.len() > 10);
         assert!(words.iter().any(|word| word["Close"] == "Close" && word["Clear All"] == "Clear All"));
         assert!(read(Path::new("/nitfix/none.loctable"), &["Close"]).is_empty());
+        assert!(shown(table, "Close").is_some_and(|word| words.iter().any(|row| row["Close"] == word)));
+        assert_eq!(shown(table, "no such key"), None);
     }
 }

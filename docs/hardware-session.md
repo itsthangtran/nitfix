@@ -9,6 +9,8 @@ Some features cannot be tried in the test Mac we use every day, because it has n
 - At least one song in Music, one note in Notes, one photo and one PDF on the desktop. Podcasts has one episode ready.
 - A fresh copy of Nitfix that has no permission yet.
 
+macOS has a new name for the Accessibility permission. Nitfix shows it on its Permissions page.
+
 How to use Nitfix here: open its window from the menu bar icon and pick a group on the left. A feature that works by itself starts when you turn it on. An action shows up in the menu of the Nitfix icon once it is turned on. Under Options you can also record a shortcut for it.
 
 Tick a line only when you saw the result yourself. When something else happens, write down what you saw. Turn each feature off again before the next one.

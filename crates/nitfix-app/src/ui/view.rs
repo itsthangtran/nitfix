@@ -225,6 +225,7 @@ fn controls(state: &FeatureState, entry: &'static Descriptor, expanded: bool, k:
 fn problem_line(s: &State, state: &FeatureState, problem: &str, k: &Kit) -> El {
     let (id, slug) = (state.id, state.id.slug());
     let missing = state.id.descriptor().needs.iter().copied().find(|need| s.is_missing(*need));
+    let problem = missing.map_or_else(|| problem.to_owned(), |need| names::with_settings_name(problem, need));
     let fix = match missing {
         Some(permission) => Button::new("Open System Settings")
             .on_press(move |s: &mut State| s.send(Command::AllowPermission(permission))),
@@ -236,8 +237,6 @@ fn problem_line(s: &State, state: &FeatureState, problem: &str, k: &Kit) -> El {
         .gap(8.0)
         .center_y()
         .child(icon(&glyphs::WARNING, 16.0).color(k.c.warning.icon).a11y_hidden())
-        .child(
-            text(problem.to_owned()).role("status").font(k.ty.small).color(k.c.text_base).wrap().grow(1.0).min_w(0.0),
-        )
+        .child(text(problem).role("status").font(k.ty.small).color(k.c.text_base).wrap().grow(1.0).min_w(0.0))
         .child(fix.build(k).key(format!("fix-{slug}")))
 }

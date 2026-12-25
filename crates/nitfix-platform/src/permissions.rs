@@ -1,6 +1,6 @@
 //! Checks, requests and settings panes for the permissions features declare in `needs`.
 
-use crate::{apps, log};
+use crate::{apps, log, system_strings};
 use anyhow::{Result, anyhow, bail};
 use block2::RcBlock;
 use nitfix_core::Permission;
@@ -14,7 +14,13 @@ use objc2_foundation::{NSAppleEventDescriptor, NSBundle, NSError, NSString};
 use objc2_user_notifications::{
     UNAuthorizationOptions, UNAuthorizationStatus, UNNotificationSettings, UNUserNotificationCenter,
 };
-use std::{fs::File, ptr::NonNull, sync::mpsc, time::Duration};
+use std::{
+    fs::File,
+    path::Path,
+    ptr::NonNull,
+    sync::{LazyLock, mpsc},
+    time::Duration,
+};
 
 pub const ALL: [Permission; 6] = [
     Permission::Accessibility,
@@ -77,6 +83,16 @@ pub fn request(permission: Permission) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// What System Settings calls the pane, when that is not the usual name. Accessibility is "Device Control and Data
+/// Access" in macOS 27.2.1 and "System & App Protection Override" in 27.3, so only the running system knows.
+pub fn settings_name(permission: Permission) -> Option<&'static str> {
+    static NAME: LazyLock<Option<String>> = LazyLock::new(|| {
+        let table = "/System/Library/ExtensionKit/Extensions/SecurityPrivacyExtension.appex/Contents/Resources/Localizable.loctable";
+        system_strings::shown(Path::new(table), "ACCESSIBILITY").filter(|name| name != "Accessibility")
+    });
+    if permission == Permission::Accessibility { NAME.as_deref() } else { None }
 }
 
 /// Opens the exact System Settings pane.

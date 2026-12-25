@@ -90,7 +90,8 @@ pub(super) fn permissions(s: &State, k: &Kit) -> El {
             count if count > SHOWN => format!("Used by {} and {} more", users[..SHOWN].join(", "), count - SHOWN),
             _ => format!("Used by {}", users.join(", ")),
         };
-        line(name, setting(title(name, k), names::permission_reason(permission), control, k))
+        let reason = names::with_settings_name(names::permission_reason(permission), permission);
+        line(name, setting(title(name, k), &reason, control, k))
             .child(text(used).key("used-by").font(k.ty.small.lh(16.0)).color(k.c.text_muted).wrap().w_full())
     });
     col()

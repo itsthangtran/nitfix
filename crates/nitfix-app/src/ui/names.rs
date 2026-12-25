@@ -85,6 +85,14 @@ pub fn permission(permission: Permission) -> &'static str {
     }
 }
 
+/// `text`, followed by the name that System Settings uses for the permission when it is another one.
+pub fn with_settings_name(text: &str, permission: Permission) -> String {
+    match nitfix_platform::permissions::settings_name(permission) {
+        Some(name) => format!("{}. System Settings calls it “{name}”.", text.trim_end_matches('.')),
+        None => text.to_owned(),
+    }
+}
+
 pub fn permission_reason(permission: Permission) -> &'static str {
     match permission {
         Permission::Accessibility => "Reads and moves windows, and reacts to keys, clicks and scrolling.",

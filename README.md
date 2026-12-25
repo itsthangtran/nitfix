@@ -30,6 +30,8 @@ Nitfix asks for a permission only when you turn on a feature that needs it. The 
 | Full Disk Access | Settings of some Apple apps |
 | Automation | Finder and other apps you control with Nitfix |
 
+System Settings gives Accessibility another name in newer versions of macOS: "Device Control and Data Access" in 27.2.1 and "System & App Protection Override" in 27.3. Nitfix shows the name that your Mac uses.
+
 macOS may also say that Nitfix wants to "bypass the system private window picker". It asks this about apps that capture a part of the screen you choose, and it asks again from time to time.
 
 ## Build
