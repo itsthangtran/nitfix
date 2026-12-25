@@ -1,0 +1,42 @@
+---
+name: verify-nitfix
+description: Proves Nitfix features by driving the real app in a disposable macOS 27 VM. Use after any behavior change, before marking a feature verified, or when a feature misbehaves.
+---
+
+# Verify Nitfix
+
+Nitfix changes Finder, the Dock, input and system settings. Never drive it on a person's Mac without them present.
+
+## Launch
+
+```sh
+cargo xtask bundle
+tools/vm.sh golden   # once per machine, about five minutes
+tools/vm.sh up a     # fresh clone of lane a, installs build/Nitfix.app, waits for a reply
+tools/vm.sh install a  # replace the app after a rebuild
+```
+
+macOS allows two running VMs, so the lanes are `a` and `b`. Only one agent drives a lane at a time.
+
+## Doctor
+
+`tools/vm.sh doctor a` prints the macOS version, app version, pid and permissions. Run it first when anything looks off.
+
+## Drive
+
+- Turn a feature on with `tools/vm.sh ctl a enable <slug>`, then use the feature as a person does: real keys, clicks and menus.
+- `tools/vm.sh exec a osascript -e 'tell application "System Events" to keystroke "x" using command down'` sends keys through the window server, so the event tap sees them.
+- `ctl a run <slug>` is a real entry point only for menu actions. It does not prove a hotkey, Finder item, Service or Shortcuts action.
+- Read each group's reach and gotchas in `features/`.
+
+## Evidence
+
+Capture the state before, the action, and the state after. Check side effects such as files, defaults and processes, not only the screen. Turn the feature off and confirm that macOS behaves as before.
+
+Write `verification/evidence/<slug>.json` with `commit`, `macos`, `env` (`vm` or `hardware`), `steps`, `observed` and `artifacts`. Never write it for a run you did not watch pass. Raw captures stay in `verification/runs/`, which Git ignores.
+
+SIP is off and permissions are granted in the VM. A pass there says nothing about permission prompts.
+
+## Cleanup
+
+`tools/vm.sh down a`. Evidence stays in the repo.
