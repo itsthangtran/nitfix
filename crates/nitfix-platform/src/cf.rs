@@ -1,9 +1,7 @@
 //! CoreFoundation property lists as JSON.
 
 use anyhow::{Result, anyhow, bail};
-use objc2_core_foundation::{
-    CFArray, CFBoolean, CFDictionary, CFNumber, CFRetained, CFString, CFType, Type,
-};
+use objc2_core_foundation::{CFArray, CFBoolean, CFDictionary, CFNumber, CFRetained, CFString, CFType, Type};
 use serde_json::{Map, Number, Value};
 
 pub fn to_json(value: &CFType) -> Result<Value> {

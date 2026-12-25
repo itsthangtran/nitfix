@@ -26,7 +26,10 @@ pub enum Command {
     OpenLoginSettings,
     ShowWindow,
     /// Reads the app's bundle id and answers with [`State::add_app`].
-    ReadApp { slot: Slot, path: PathBuf },
+    ReadApp {
+        slot: Slot,
+        path: PathBuf,
+    },
     /// Looks up display names and answers with [`State::name_apps`].
     NameApps(Vec<String>),
     /// Starts or stops the shortcut inspector. Findings arrive through [`State::set_inspection`].
@@ -181,7 +184,9 @@ impl State {
         self.page = page;
         match page {
             Page::Permissions => self.send(Command::RefreshPermissions),
-            Page::ShortcutInspector if self.is_enabled(FeatureId::ShortcutInspector) => self.send(Command::FollowInspector),
+            Page::ShortcutInspector if self.is_enabled(FeatureId::ShortcutInspector) => {
+                self.send(Command::FollowInspector)
+            }
             _ => {}
         }
     }
@@ -278,7 +283,10 @@ impl State {
     /// Appends to a list option, or replaces a single one.
     pub(super) fn add_item(&mut self, slot: &Slot, item: String) {
         let Some(state) = self.feature(slot.0) else { return };
-        let list = state.specs.iter().any(|spec| spec.key == slot.1 && matches!(spec.control, Control::AppList | Control::FolderList));
+        let list = state
+            .specs
+            .iter()
+            .any(|spec| spec.key == slot.1 && matches!(spec.control, Control::AppList | Control::FolderList));
         if !list {
             return self.set_option(slot, item.into());
         }

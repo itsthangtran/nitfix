@@ -3,16 +3,21 @@
 
 use crate::main_thread;
 use anyhow::{Context, Result, anyhow, bail};
-use objc2::{AllocAnyThread, rc::{Retained, autoreleasepool}, runtime::AnyObject};
+use objc2::{
+    AllocAnyThread,
+    rc::{Retained, autoreleasepool},
+    runtime::AnyObject,
+};
 use objc2_app_kit::{
-    NSBitmapImageRep, NSColor, NSCompositingOperation, NSDeviceRGBColorSpace, NSGraphicsContext, NSImage, NSRectFillUsingOperation,
-    NSWorkspace, NSWorkspaceIconCreationOptions,
+    NSBitmapImageRep, NSColor, NSCompositingOperation, NSDeviceRGBColorSpace, NSGraphicsContext, NSImage,
+    NSRectFillUsingOperation, NSWorkspace, NSWorkspaceIconCreationOptions,
 };
 use objc2_core_foundation::{CFNumber, CFString};
 use objc2_core_services::MDItem;
 use objc2_foundation::{
-    NSDate, NSDateFormatter, NSDateFormatterStyle, NSDictionary, NSFileManager, NSFileManagerItemReplacementOptions, NSLocale, NSPoint,
-    NSPropertyListFormat, NSPropertyListSerialization, NSRect, NSSize, NSString, NSURL, NSURLAddedToDirectoryDateKey, NSURLTagNamesKey, NSArray,
+    NSArray, NSDate, NSDateFormatter, NSDateFormatterStyle, NSDictionary, NSFileManager,
+    NSFileManagerItemReplacementOptions, NSLocale, NSPoint, NSPropertyListFormat, NSPropertyListSerialization, NSRect,
+    NSSize, NSString, NSURL, NSURLAddedToDirectoryDateKey, NSURLTagNamesKey,
 };
 use std::{
     ffi::{CString, c_int, c_void},
@@ -56,7 +61,9 @@ pub fn xattr(path: &Path, key: &str) -> Option<Vec<u8>> {
 
 pub fn set_xattr(path: &Path, key: &str, value: &[u8]) -> Result<()> {
     let (raw, key) = (c_path(path)?, CString::new(key)?);
-    let done = unsafe { libc::setxattr(raw.as_ptr(), key.as_ptr(), value.as_ptr().cast(), value.len(), 0, libc::XATTR_NOFOLLOW) };
+    let done = unsafe {
+        libc::setxattr(raw.as_ptr(), key.as_ptr(), value.as_ptr().cast(), value.len(), 0, libc::XATTR_NOFOLLOW)
+    };
     if done == 0 { Ok(()) } else { Err(os_error(path)) }
 }
 
@@ -74,7 +81,11 @@ pub fn set_spotlight_text(path: &Path, key: &str, text: &str) -> Result<()> {
     let text = NSString::from_str(text);
     let text: &AnyObject = &text;
     let data = unsafe {
-        NSPropertyListSerialization::dataWithPropertyList_format_options_error(text, NSPropertyListFormat::BinaryFormat_v1_0, 0)
+        NSPropertyListSerialization::dataWithPropertyList_format_options_error(
+            text,
+            NSPropertyListFormat::BinaryFormat_v1_0,
+            0,
+        )
     }
     .map_err(|error| anyhow!("{}", error.localizedDescription()))?;
     set_xattr(path, &format!("com.apple.metadata:{key}"), &data.to_vec())
@@ -168,7 +179,9 @@ pub fn format_day(time: SystemTime, clock: bool) -> String {
     } else {
         (NSDateFormatterStyle::MediumStyle, NSDateFormatterStyle::NoStyle)
     };
-    autoreleasepool(|_| NSDateFormatter::localizedStringFromDate_dateStyle_timeStyle(&ns_date(time), day, hour).to_string())
+    autoreleasepool(|_| {
+        NSDateFormatter::localizedStringFromDate_dateStyle_timeStyle(&ns_date(time), day, hour).to_string()
+    })
 }
 
 /// Local time in a fixed Unicode pattern such as `yyyy-MM-dd HH.mm`.
@@ -194,7 +207,11 @@ pub fn is_flagged_hidden(metadata: &fs::Metadata) -> bool {
 pub fn set_locked(path: &Path, locked: bool) -> Result<()> {
     let flags = fs::symlink_metadata(path).with_context(|| name(path))?.st_flags();
     let wanted = if locked { flags | libc::UF_IMMUTABLE } else { flags & !libc::UF_IMMUTABLE };
-    if flags == wanted || unsafe { libc::lchflags(c_path(path)?.as_ptr(), wanted) } == 0 { Ok(()) } else { Err(os_error(path)) }
+    if flags == wanted || unsafe { libc::lchflags(c_path(path)?.as_ptr(), wanted) } == 0 {
+        Ok(())
+    } else {
+        Err(os_error(path))
+    }
 }
 
 /// Renames without ever replacing an item: an existing `to` is `AlreadyExists`.
@@ -264,7 +281,8 @@ pub fn set_folder_color(folder: &Path, color: Option<(f64, f64, f64)>) -> Result
             let plain = || workspace.iconForFile(&NSString::from_str("/private/var/empty"));
             match color {
                 None => workspace.setIcon_forFile_options(None, &path, options),
-                Some(color) => tint(&plain(), color).is_some_and(|icon| workspace.setIcon_forFile_options(Some(&icon), &path, options)),
+                Some(color) => tint(&plain(), color)
+                    .is_some_and(|icon| workspace.setIcon_forFile_options(Some(&icon), &path, options)),
             }
         })
     })?;
@@ -303,10 +321,15 @@ pub struct Bundle {
 
 /// Identifier and version of an app, also of an iPhone app installed on the Mac.
 pub fn bundle(app: &Path) -> Option<Bundle> {
-    let info = ["Contents/Info.plist", "WrappedBundle/Info.plist"].iter().map(|file| app.join(file)).find(|file| file.is_file())?;
+    let info = ["Contents/Info.plist", "WrappedBundle/Info.plist"]
+        .iter()
+        .map(|file| app.join(file))
+        .find(|file| file.is_file())?;
     autoreleasepool(|_| {
-        let info: Retained<NSDictionary<NSString, AnyObject>> = unsafe { NSDictionary::dictionaryWithContentsOfURL_error(&*url(&info).ok()?) }.ok()?;
-        let text = |key: &str| Some(info.objectForKey(&NSString::from_str(key))?.downcast::<NSString>().ok()?.to_string());
+        let info: Retained<NSDictionary<NSString, AnyObject>> =
+            unsafe { NSDictionary::dictionaryWithContentsOfURL_error(&*url(&info).ok()?) }.ok()?;
+        let text =
+            |key: &str| Some(info.objectForKey(&NSString::from_str(key))?.downcast::<NSString>().ok()?.to_string());
         Some(Bundle {
             id: text("CFBundleIdentifier"),
             version: text("CFBundleShortVersionString").or_else(|| text("CFBundleVersion")),

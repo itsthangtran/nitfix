@@ -12,8 +12,12 @@ use rune_kit::{Button, ButtonVariant, Kit};
 pub(super) fn page(s: &State, k: &Kit) -> El {
     let page = col().w_full().gap(20.0);
     if !s.is_enabled(FeatureId::ShortcutInspector) {
-        let on = Button::new("Turn on").on_press(|s: &mut State| s.enable(FeatureId::ShortcutInspector, true)).build(k).key("inspector-enable");
-        let off = setting(title("The shortcut inspector is off", k), "Turn it on to find out who uses a shortcut.", on, k);
+        let on = Button::new("Turn on")
+            .on_press(|s: &mut State| s.enable(FeatureId::ShortcutInspector, true))
+            .build(k)
+            .key("inspector-enable");
+        let off =
+            setting(title("The shortcut inspector is off", k), "Turn it on to find out who uses a shortcut.", on, k);
         return page.child(card([line("inspector-off", off)].into_iter(), k));
     }
     let detecting = s.detecting;
@@ -22,7 +26,11 @@ pub(super) fn page(s: &State, k: &Kit) -> El {
     } else {
         ("Detect", ButtonVariant::Contrast, "Find out which shortcut of macOS or which app reacts to a combination.")
     };
-    let button = Button::new(label).variant(variant).on_press(move |s: &mut State| s.inspect(!detecting)).build(k).key("inspector-detect");
+    let button = Button::new(label)
+        .variant(variant)
+        .on_press(move |s: &mut State| s.inspect(!detecting))
+        .build(k)
+        .key("inspector-detect");
     let state = if detecting { "Waiting for a shortcut" } else { "Who uses a shortcut" };
     let page = page.child(card([line("detect", setting(title(state, k), hint, button, k))].into_iter(), k));
     match &s.finding {
@@ -36,24 +44,41 @@ fn findings(finding: &Finding, k: &Kit) -> El {
     if finding.own {
         uses.push(fact("own", "Nitfix", "One of your Nitfix features uses it.", k));
     }
-    uses.extend(finding.system.iter().map(|name| fact(name, name, "Turned on in System Settings under Keyboard Shortcuts.", k)));
+    uses.extend(
+        finding.system.iter().map(|name| fact(name, name, "Turned on in System Settings under Keyboard Shortcuts.", k)),
+    );
     uses.extend(finding.apps.iter().map(|app| {
         let why = if app.evidence == "tap" { "Sees every key you press." } else { "Reacted right after the press." };
         app_row(app, why, k)
     }));
-    let owners = if uses.is_empty() { paragraph("Nothing else reacted. The active app may still use it.", k) } else { card(uses.into_iter(), k) };
+    let owners = if uses.is_empty() {
+        paragraph("Nothing else reacted. The active app may still use it.", k)
+    } else {
+        card(uses.into_iter(), k)
+    };
     let mut out = col()
         .key("finding")
         .w_full()
         .gap(8.0)
-        .child(row().key("combo").role("status").label(finding.combo.clone()).child(heading(&format!("Results for {}", finding.combo), k)))
+        .child(
+            row()
+                .key("combo")
+                .role("status")
+                .label(finding.combo.clone())
+                .child(heading(&format!("Results for {}", finding.combo), k)),
+        )
         .child(owners);
     if let Some(front) = &finding.front {
-        out = out.child(heading("Active app", k).pt(12.0)).child(card([app_row(front, "Got the press first. Its own shortcuts are not checked.", k)].into_iter(), k));
+        out = out
+            .child(heading("Active app", k).pt(12.0))
+            .child(card([app_row(front, "Got the press first. Its own shortcuts are not checked.", k)].into_iter(), k));
     }
-    out.child(paragraph("Right-click an app to show it in Finder or copy its details.", k).pt(4.0)).children(finding.notes.iter().map(|note| {
-        text(note.clone()).font(k.ty.small.lh(16.0)).color(k.c.text_muted).wrap().w_full()
-    }))
+    out.child(paragraph("Right-click an app to show it in Finder or copy its details.", k).pt(4.0)).children(
+        finding
+            .notes
+            .iter()
+            .map(|note| text(note.clone()).font(k.ty.small.lh(16.0)).color(k.c.text_muted).wrap().w_full()),
+    )
 }
 
 fn fact(key: &str, name: &str, why: &str, k: &Kit) -> El {

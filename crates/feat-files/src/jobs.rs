@@ -24,7 +24,11 @@ impl std::error::Error for Cancelled {}
 
 /// Quick jobs return their result; slower ones return nothing now and finish in the background.
 /// With `args.ticket` the caller polls for the result, so a failure goes there and not to an alert.
-pub fn run(title: &'static str, args: &Value, work: impl FnOnce() -> Result<Output> + Send + 'static) -> Result<Output> {
+pub fn run(
+    title: &'static str,
+    args: &Value,
+    work: impl FnOnce() -> Result<Output> + Send + 'static,
+) -> Result<Output> {
     if let Some(ticket) = Ticket::open(args) {
         thread::Builder::new().name("nitfix-file-job".into()).spawn(move || ticket.close(work()))?;
         return Ok(Output::default());

@@ -25,14 +25,18 @@ impl Level {
     /// The direction a media key or plain key code stands for.
     fn direction(self, input: &Input) -> Option<(u16, bool)> {
         let (code, up) = match (self, input) {
-            (Self::Volume, Input::MediaKey { code: code @ (volume_step::VOLUME_UP | volume_step::VOLUME_DOWN), .. }) => {
-                (u16::from(*code), *code == volume_step::VOLUME_UP)
-            }
-            (Self::Brightness, Input::MediaKey { code: code @ (volume_step::BRIGHTNESS_UP | volume_step::BRIGHTNESS_DOWN), .. }) => {
-                (u16::from(*code), *code == volume_step::BRIGHTNESS_UP)
-            }
+            (
+                Self::Volume,
+                Input::MediaKey { code: code @ (volume_step::VOLUME_UP | volume_step::VOLUME_DOWN), .. },
+            ) => (u16::from(*code), *code == volume_step::VOLUME_UP),
+            (
+                Self::Brightness,
+                Input::MediaKey { code: code @ (volume_step::BRIGHTNESS_UP | volume_step::BRIGHTNESS_DOWN), .. },
+            ) => (u16::from(*code), *code == volume_step::BRIGHTNESS_UP),
             // Some keyboards send these as ordinary keys.
-            (Self::Volume, Input::KeyDown(event) | Input::KeyUp(event)) if matches!(event.key, Key(72 | 73)) => (event.key.0, event.key.0 == 72),
+            (Self::Volume, Input::KeyDown(event) | Input::KeyUp(event)) if matches!(event.key, Key(72 | 73)) => {
+                (event.key.0, event.key.0 == 72)
+            }
             (Self::Brightness, Input::KeyDown(event) | Input::KeyUp(event)) if matches!(event.key, Key(144 | 145)) => {
                 (event.key.0, event.key.0 == 144)
             }
@@ -175,7 +179,8 @@ impl Feature for KeySteps {
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
         self.stepper = Stepper::default();
         let quarters = if util::text(&host.options(self.id()), "step", "half") == "quarter" { 1 } else { 2 };
-        let filter = Filter { keys: Keys { level: self.level, held: Vec::new() }, quarters, post: host.poster(self.id()) };
+        let filter =
+            Filter { keys: Keys { level: self.level, held: Vec::new() }, quarters, post: host.poster(self.id()) };
         host.add_filter(self.id(), FilterSlot::Normal, Box::new(filter));
         Ok(())
     }

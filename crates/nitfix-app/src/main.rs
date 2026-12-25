@@ -6,10 +6,7 @@ use nitfix_app::{
 use nitfix_core::{FeatureId, Invocation, Output, ipc::FeatureState, ipc::SOCKET};
 use nitfix_engine::{Engine, EngineHandle, StartError};
 use nitfix_platform::hid;
-use rune::{
-    App, AppHandle, AppSpec, Chrome, LoginItemStatus, Tray, TrayEvent, TrayIcon, TraySpec, login_item,
-    task,
-};
+use rune::{App, AppHandle, AppSpec, Chrome, LoginItemStatus, Tray, TrayEvent, TrayIcon, TraySpec, login_item, task};
 use serde_json::{Value, json};
 use std::{
     env, fs,
@@ -49,7 +46,8 @@ impl Shell {
 
     fn update_menu(&self, features: &[FeatureState]) {
         let (Some(tray), Some(engine)) = (self.tray.get(), self.engine.get()) else { return };
-        let menu = tray::menu(features, &self.live(), engine.frontmost().as_deref(), self.login.load(Ordering::Relaxed));
+        let menu =
+            tray::menu(features, &self.live(), engine.frontmost().as_deref(), self.login.load(Ordering::Relaxed));
         tray.set_menu(menu);
         let awake = tray::shows_awake_icon(features);
         if self.awake_icon.swap(awake, Ordering::Relaxed) != awake
@@ -110,7 +108,8 @@ impl Shell {
         };
         loop {
             // The state comes first, so the last look has the final result.
-            let found = ask(json!({"state": "get"})).and_then(|state| Ok((state == "on", ask(json!({"result": true}))?)));
+            let found =
+                ask(json!({"state": "get"})).and_then(|state| Ok((state == "on", ask(json!({"result": true}))?)));
             let detecting = matches!(found, Ok((true, _)));
             if !detecting {
                 self.inspecting.store(false, Ordering::Release);
@@ -167,7 +166,10 @@ impl Shell {
                 }
                 Some(Pick::Shortcut(name)) => self.run_feature(FeatureId::RunShortcutsMenu, json!({"name": name})),
                 Some(Pick::Browser(bundle)) => {
-                    self.run_feature(FeatureId::DefaultBrowser, json!({"bundle": bundle, "open": hid::modifiers().option}));
+                    self.run_feature(
+                        FeatureId::DefaultBrowser,
+                        json!({"bundle": bundle, "open": hid::modifiers().option}),
+                    );
                 }
                 Some(Pick::Options(id)) => {
                     self.app.update(move |state, tx| state.go_to(id, tx));
@@ -196,11 +198,13 @@ impl Shell {
             Command::Inspect(on) => {
                 let shell = Arc::clone(self);
                 let args = json!({"state": if on { "on" } else { "off" }});
-                engine.run(FeatureId::ShortcutInspector, Invocation { args, ..Invocation::default() }, move |result| match result {
-                    Ok(_) => shell.background(Self::follow_inspector),
-                    Err(error) => {
-                        shell.app.update(|state, _| state.set_inspection(false, "null"));
-                        shell.notice(format!("{error:#}"));
+                engine.run(FeatureId::ShortcutInspector, Invocation { args, ..Invocation::default() }, move |result| {
+                    match result {
+                        Ok(_) => shell.background(Self::follow_inspector),
+                        Err(error) => {
+                            shell.app.update(|state, _| state.set_inspection(false, "null"));
+                            shell.notice(format!("{error:#}"));
+                        }
                     }
                 });
             }
@@ -225,7 +229,10 @@ impl Shell {
                 Err(error) => shell.notice(error.to_string()),
             }),
             Command::NameApps(bundles) => self.background(move |shell| {
-                let names = bundles.into_iter().filter_map(|bundle| apps::name_of(&bundle).map(|name| (bundle, name))).collect();
+                let names = bundles
+                    .into_iter()
+                    .filter_map(|bundle| apps::name_of(&bundle).map(|name| (bundle, name)))
+                    .collect();
                 shell.app.update(move |state, _| state.name_apps(names));
             }),
         }
@@ -257,14 +264,21 @@ fn tray_icon(awake: bool) -> Result<TrayIcon, rune::TrayError> {
     let (small, large): (&[u8], &[u8]) = if awake {
         (include_bytes!("../assets/KeepAwakeTemplate.png"), include_bytes!("../assets/KeepAwakeTemplate@2x.png"))
     } else {
-        (include_bytes!("../../../assets/MenuBarTemplate.png"), include_bytes!("../../../assets/MenuBarTemplate@2x.png"))
+        (
+            include_bytes!("../../../assets/MenuBarTemplate.png"),
+            include_bytes!("../../../assets/MenuBarTemplate@2x.png"),
+        )
     };
     let (small, large) = (TrayIcon::from_png(small)?, TrayIcon::from_png(large)?);
     Ok(small.with_representation(large).point_size(18.0, 18.0).template(true))
 }
 
 fn run() -> anyhow::Result<()> {
-    let spec = AppSpec::<State> { min_size: Some((720.0, 460.0)), families: ui::FONTS, ..AppSpec::without_init("Nitfix Settings", ui::WINDOW, ui::view) };
+    let spec = AppSpec::<State> {
+        min_size: Some((720.0, 460.0)),
+        families: ui::FONTS,
+        ..AppSpec::without_init("Nitfix Settings", ui::WINDOW, ui::view)
+    };
     let app = App::new(spec)
         .args([])
         .accessory()
@@ -285,7 +299,15 @@ fn run() -> anyhow::Result<()> {
             true
         });
 
-    let shell = Arc::new(Shell { app: app.handle(), engine: OnceLock::new(), tray: OnceLock::new(), login: AtomicBool::new(false), live: Mutex::default(), awake_icon: AtomicBool::new(false), inspecting: AtomicBool::new(false) });
+    let shell = Arc::new(Shell {
+        app: app.handle(),
+        engine: OnceLock::new(),
+        tray: OnceLock::new(),
+        login: AtomicBool::new(false),
+        live: Mutex::default(),
+        awake_icon: AtomicBool::new(false),
+        inspecting: AtomicBool::new(false),
+    });
     let app = app.init({
         let shell = Arc::clone(&shell);
         move || State::new(move |command| shell.dispatch(command))
@@ -305,7 +327,10 @@ fn run() -> anyhow::Result<()> {
     };
     let first = shell.engine.get_or_init(|| engine.clone()).snapshot();
 
-    let spec = TraySpec::new(APP_ID, "Nitfix", tray_icon(false)?).tooltip("Nitfix").menu(tray::menu(&first, &Live::default(), None, false)).menu_on_primary_click(true);
+    let spec = TraySpec::new(APP_ID, "Nitfix", tray_icon(false)?)
+        .tooltip("Nitfix")
+        .menu(tray::menu(&first, &Live::default(), None, false))
+        .menu_on_primary_click(true);
     let on_event = {
         let shell = Arc::clone(&shell);
         move |event| shell.on_tray(event)

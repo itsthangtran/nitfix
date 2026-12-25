@@ -1,7 +1,8 @@
 //! Flatten, combine, folder tree and delete.
 
 use crate::{
-    files, jobs::Cancelled,
+    files,
+    jobs::Cancelled,
     tool::{Form, Look, Spec, Task, count, flag, form, made, name, said},
 };
 use anyhow::{Context, Result, bail};
@@ -13,9 +14,12 @@ use std::{
 };
 
 pub const FLATTEN: Spec = Spec::new(flatten_run).menu(flatten_menu);
-pub const COMBINE: Spec = Spec::new(combine_run)
-    .menu(|look| look.entry_if(look.paths.len() > 1 && look.all(|fact| fact.form == Form::Folder), "arrow.triangle.merge"));
-pub const TREE: Spec = Spec::new(tree_run).menu(|look| look.entry_if(look.container.is_some() || look.all(|fact| fact.form == Form::Folder), "list.bullet.indent"));
+pub const COMBINE: Spec = Spec::new(combine_run).menu(|look| {
+    look.entry_if(look.paths.len() > 1 && look.all(|fact| fact.form == Form::Folder), "arrow.triangle.merge")
+});
+pub const TREE: Spec = Spec::new(tree_run).menu(|look| {
+    look.entry_if(look.container.is_some() || look.all(|fact| fact.form == Form::Folder), "list.bullet.indent")
+});
 pub const DELETE: Spec = Spec::new(delete_run).menu(|look| look.entry_if(look.has_items(), "trash.slash"));
 
 const TREE_LIMIT: usize = 1000;
@@ -103,14 +107,21 @@ fn flatten_run(task: &Task) -> Result<Output> {
     if items.is_empty() {
         bail!("{} has no files in subfolders", name(&root));
     }
-    let message = format!("{} from subfolders will move to the top of the folder. Empty subfolders are deleted.", count(items.len(), "item"));
+    let message = format!(
+        "{} from subfolders will move to the top of the folder. Empty subfolders are deleted.",
+        count(items.len(), "item")
+    );
     ask(task, &format!("Flatten “{}”?", name(&root)), &message, "Flatten")?;
     flatten(&root, &items, &folders).map(made)
 }
 
 /// Shortcuts that already asked pass `confirmed`.
 fn ask(task: &Task, title: &str, message: &str, button: &str) -> Result<()> {
-    if flag(&task.args, "confirmed", false) || panels::confirm(title, message, button)? { Ok(()) } else { Err(Cancelled.into()) }
+    if flag(&task.args, "confirmed", false) || panels::confirm(title, message, button)? {
+        Ok(())
+    } else {
+        Err(Cancelled.into())
+    }
 }
 
 /// The folder that receives the rest, and the rest.
@@ -235,7 +246,16 @@ mod tests {
         flatten_all(&scratch.0)?;
         assert_eq!(
             scratch.list(),
-            [".hidden", "Sample.app/", "Sample.app/Contents/", "Sample.app/Contents/Info.plist", "a 2.txt", "a 3.txt", "a.txt", "link"]
+            [
+                ".hidden",
+                "Sample.app/",
+                "Sample.app/Contents/",
+                "Sample.app/Contents/Info.plist",
+                "a 2.txt",
+                "a 3.txt",
+                "a.txt",
+                "link"
+            ]
         );
         assert_eq!(fs::read_to_string(scratch.0.join("a.txt"))?, "top");
         assert_eq!(outside.list(), ["safe.txt"]);

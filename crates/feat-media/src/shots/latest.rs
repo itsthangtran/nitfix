@@ -3,9 +3,17 @@
 use super::{Prefs, is_screenshot};
 use crate::options;
 use anyhow::{Context, Result, bail};
-use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, settings::{Control, OptionSpec}};
+use nitfix_core::{
+    Feature, FeatureId, Host, Invocation, Output,
+    settings::{Control, OptionSpec},
+};
 use nitfix_platform::{apps, log, result_panel, screenshot_panel};
-use std::{fs, path::{Path, PathBuf}, sync::mpsc, time::{Duration, SystemTime}};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::mpsc,
+    time::{Duration, SystemTime},
+};
 
 /// Reading the folder can wait for the user the first time macOS asks about it.
 const ANSWER_WITHIN: Duration = Duration::from_millis(180);

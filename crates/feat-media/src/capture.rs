@@ -146,7 +146,8 @@ fn perform(job: Job, turn: Option<Turn>, language: &str) -> Result<String> {
             }
             let text = codes.join("\n");
             pasteboard::set_text(&text)?;
-            let message = if codes.len() == 1 { "Copied code".to_owned() } else { format!("Copied {} codes", codes.len()) };
+            let message =
+                if codes.len() == 1 { "Copied code".to_owned() } else { format!("Copied {} codes", codes.len()) };
             result_panel::show_message("qrcode.viewfinder", &message);
             Ok(text)
         }

@@ -111,7 +111,9 @@ fn awake(state: &FeatureState) -> Option<bool> {
 
 /// Whether the menu bar icon should show that the Mac is kept awake.
 pub fn shows_awake_icon(features: &[FeatureState]) -> bool {
-    features.iter().any(|state| state.id == FeatureId::KeepAwake && state.enabled && awake(state).is_some() && is_on(state, "active-icon"))
+    features.iter().any(|state| {
+        state.id == FeatureId::KeepAwake && state.enabled && awake(state).is_some() && is_on(state, "active-icon")
+    })
 }
 
 fn is_on(state: &FeatureState, option: &str) -> bool {
@@ -188,9 +190,16 @@ fn shortcut_rows(state: &FeatureState, live: &Live) -> Vec<TrayItem> {
 
 /// The option puts the browsers in the menu itself. Without it they are one level down.
 fn browser_rows(state: &FeatureState, live: &Live) -> Vec<TrayItem> {
-    let rows: Vec<_> =
-        live.browsers.iter().map(|browser| TrayItem::check(format!("browser:{}", browser.bundle), &browser.name, browser.current)).collect();
-    if is_on(state, "show-browsers") || rows.is_empty() { rows } else { vec![TrayItem::submenu("Default browser", rows)] }
+    let rows: Vec<_> = live
+        .browsers
+        .iter()
+        .map(|browser| TrayItem::check(format!("browser:{}", browser.bundle), &browser.name, browser.current))
+        .collect();
+    if is_on(state, "show-browsers") || rows.is_empty() {
+        rows
+    } else {
+        vec![TrayItem::submenu("Default browser", rows)]
+    }
 }
 
 #[cfg(test)]
@@ -242,7 +251,8 @@ mod tests {
                 assert!(id != first && id.descriptor().kind == Kind::Action, "{id:?}");
             }
         }
-        let shortcuts: Vec<_> = items.iter().filter_map(TrayItem::key_equivalent_shortcut).map(ToString::to_string).collect();
+        let shortcuts: Vec<_> =
+            items.iter().filter_map(TrayItem::key_equivalent_shortcut).map(ToString::to_string).collect();
         assert_eq!(shortcuts, ["alt+super+d"]);
     }
 
@@ -255,7 +265,9 @@ mod tests {
         let row = |item: &TrayItem| match item {
             TrayItem::Action { id, .. } => vec![id.clone()],
             TrayItem::Check { id, checked, .. } => vec![format!("{id}{}", if *checked { " ✓" } else { "" })],
-            TrayItem::Submenu { label, items, .. } => std::iter::once(format!("{label} >")).chain(shape(items)).collect(),
+            TrayItem::Submenu { label, items, .. } => {
+                std::iter::once(format!("{label} >")).chain(shape(items)).collect()
+            }
             _ => Vec::new(),
         };
         items.iter().flat_map(row).collect()
@@ -290,7 +302,9 @@ mod tests {
 
     #[test]
     fn a_session_from_before_a_crash_does_not_count_as_awake() {
-        let session = |pid: u32| with(FeatureId::KeepAwake, json!({"active-icon": true, "session": {"pid": pid, "display": false}}));
+        let session = |pid: u32| {
+            with(FeatureId::KeepAwake, json!({"active-icon": true, "session": {"pid": pid, "display": false}}))
+        };
         let (now, old) = (session(std::process::id()), session(1));
         assert_eq!(shape(&rows(&now, &Live::default())), ["run:keep-awake ✓"]);
         assert_eq!(shape(&rows(&old, &Live::default())), ["run:keep-awake"]);

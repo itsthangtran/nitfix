@@ -13,19 +13,22 @@ use objc2::{
     sel,
 };
 use objc2_app_kit::{
-    NSApplication, NSAttributedStringDocumentFormats, NSAutoresizingMaskOptions, NSBackingStoreType,
-    NSButton, NSColor, NSDragOperation, NSDraggingInfo, NSEvent, NSEventModifierFlags, NSFloatingWindowLevel, NSFont, NSFontAttributeName,
-    NSForegroundColorAttributeName, NSImage, NSImageScaling, NSImageView, NSModalResponse, NSModalResponseOK, NSOpenPanel,
-    NSPasteboardTypeFileURL, NSPrintInfo, NSPrintOperation, NSPrintingPaginationMode, NSRunningApplication, NSScrollView, NSTextField, NSTextView, NSView,
-    NSWindow, NSWindowStyleMask, NSWorkspace, NSWorkspaceOpenConfiguration,
+    NSApplication, NSAttributedStringDocumentFormats, NSAutoresizingMaskOptions, NSBackingStoreType, NSButton, NSColor,
+    NSDragOperation, NSDraggingInfo, NSEvent, NSEventModifierFlags, NSFloatingWindowLevel, NSFont, NSFontAttributeName,
+    NSForegroundColorAttributeName, NSImage, NSImageScaling, NSImageView, NSModalResponse, NSModalResponseOK,
+    NSOpenPanel, NSPasteboardTypeFileURL, NSPrintInfo, NSPrintOperation, NSPrintingPaginationMode,
+    NSRunningApplication, NSScrollView, NSTextField, NSTextView, NSView, NSWindow, NSWindowStyleMask, NSWorkspace,
+    NSWorkspaceOpenConfiguration,
 };
 use objc2_core_foundation::{
     CFArray, CFDictionary, CFRetained, CFString, CFType, CFUserNotification, kCFUserNotificationAlertHeaderKey,
-    kCFUserNotificationAlertMessageKey, kCFUserNotificationAlternateButtonTitleKey, kCFUserNotificationCautionAlertLevel,
-    kCFUserNotificationDefaultButtonTitleKey, kCFUserNotificationPlainAlertLevel, kCFUserNotificationPopUpTitlesKey,
+    kCFUserNotificationAlertMessageKey, kCFUserNotificationAlternateButtonTitleKey,
+    kCFUserNotificationCautionAlertLevel, kCFUserNotificationDefaultButtonTitleKey, kCFUserNotificationPlainAlertLevel,
+    kCFUserNotificationPopUpTitlesKey,
 };
 use objc2_foundation::{
-    NSArray, NSAttributedString, NSAttributedStringKey, NSDictionary, NSError, NSMutableAttributedString, NSPoint, NSRect, NSSize, NSString, NSURL,
+    NSArray, NSAttributedString, NSAttributedStringKey, NSDictionary, NSError, NSMutableAttributedString, NSPoint,
+    NSRect, NSSize, NSString, NSURL,
 };
 use std::{
     cell::RefCell,
@@ -63,7 +66,10 @@ impl Dialog<'_> {
             }
             if !self.choices.is_empty() {
                 let choices: Vec<_> = self.choices.iter().map(|choice| CFString::from_str(choice)).collect();
-                add(kCFUserNotificationPopUpTitlesKey, CFRetained::cast_unchecked(CFArray::from_retained_objects(&choices)));
+                add(
+                    kCFUserNotificationPopUpTitlesKey,
+                    CFRetained::cast_unchecked(CFArray::from_retained_objects(&choices)),
+                );
             }
         }
         let values: Vec<&CFType> = values.iter().map(|value| &**value).collect();
@@ -190,7 +196,8 @@ pub fn choose_paths(choice: &Choice) -> Result<Vec<PathBuf>> {
     if main_thread::is_main() {
         bail!("The main thread cannot wait for a panel");
     }
-    let (message, button, start) = (choice.message.to_owned(), choice.button.to_owned(), choice.start.map(Path::to_owned));
+    let (message, button, start) =
+        (choice.message.to_owned(), choice.button.to_owned(), choice.start.map(Path::to_owned));
     let (files, folders, multiple) = (choice.files, choice.folders, choice.multiple);
     let (tx, rx) = mpsc::channel();
     main_thread::run(move || {
@@ -237,14 +244,17 @@ pub fn print(path: &Path, image: bool) -> Result<()> {
 fn print_now(path: &Path, image: bool) -> Result<()> {
     let main = MainThreadMarker::new().context("not on the main thread")?;
     let url = NSURL::from_file_path(path).with_context(|| format!("{} is not a valid path", path.display()))?;
-    let printer = NSPrintInfo::defaultPrinter().ok_or_else(|| anyhow!("Add a default printer in System Settings first"))?;
+    let printer =
+        NSPrintInfo::defaultPrinter().ok_or_else(|| anyhow!("Add a default printer in System Settings first"))?;
     let info = unsafe { NSPrintInfo::initWithDictionary(NSPrintInfo::alloc(), &NSDictionary::new()) };
     info.setPrinter(&printer);
     let (paper, left, right) = (info.paperSize(), info.leftMargin(), info.rightMargin());
-    let size = NSSize { width: paper.width - left - right, height: paper.height - info.topMargin() - info.bottomMargin() };
+    let size =
+        NSSize { width: paper.width - left - right, height: paper.height - info.topMargin() - info.bottomMargin() };
     let frame = NSRect { origin: NSPoint { x: 0.0, y: 0.0 }, size };
     let view: Retained<NSView> = if image {
-        let picture = NSImage::initWithContentsOfURL(NSImage::alloc(), &url).ok_or_else(|| anyhow!("The image could not be read"))?;
+        let picture = NSImage::initWithContentsOfURL(NSImage::alloc(), &url)
+            .ok_or_else(|| anyhow!("The image could not be read"))?;
         let view = NSImageView::imageViewWithImage(&picture, main);
         view.setImageScaling(NSImageScaling::ScaleProportionallyDown);
         view.setFrame(frame);
@@ -253,7 +263,12 @@ fn print_now(path: &Path, image: bool) -> Result<()> {
         Retained::into_super(Retained::into_super(view))
     } else {
         let text = unsafe {
-            NSAttributedString::initWithURL_options_documentAttributes_error(NSAttributedString::alloc(), &url, &NSDictionary::new(), None)
+            NSAttributedString::initWithURL_options_documentAttributes_error(
+                NSAttributedString::alloc(),
+                &url,
+                &NSDictionary::new(),
+                None,
+            )
         }
         .map_err(|error| anyhow!("{}", error.localizedDescription()))?;
         let view = NSTextView::initWithFrame(NSTextView::alloc(main), frame);
@@ -278,7 +293,8 @@ fn print_now(path: &Path, image: bool) -> Result<()> {
 pub fn print_with_app(path: &Path) -> Result<()> {
     let url = NSURL::from_file_path(path).with_context(|| format!("{} is not a valid path", path.display()))?;
     let workspace = NSWorkspace::sharedWorkspace();
-    let app = workspace.URLForApplicationToOpenURL(&url).ok_or_else(|| anyhow!("No app can print {}", path.display()))?;
+    let app =
+        workspace.URLForApplicationToOpenURL(&url).ok_or_else(|| anyhow!("No app can print {}", path.display()))?;
     let configuration = NSWorkspaceOpenConfiguration::configuration();
     configuration.setForPrinting(true);
     configuration.setActivates(false);
@@ -286,7 +302,12 @@ pub fn print_with_app(path: &Path) -> Result<()> {
     let done = RcBlock::new(move |_: *mut NSRunningApplication, error: *mut NSError| {
         let _ = tx.send(unsafe { error.as_ref() }.map(|error| error.localizedDescription().to_string()));
     });
-    workspace.openURLs_withApplicationAtURL_configuration_completionHandler(&NSArray::from_slice(&[&*url]), &app, &configuration, Some(&done));
+    workspace.openURLs_withApplicationAtURL_configuration_completionHandler(
+        &NSArray::from_slice(&[&*url]),
+        &app,
+        &configuration,
+        Some(&done),
+    );
     // A slow launch is not a failure.
     match rx.recv_timeout(Duration::from_secs(30)) {
         Ok(Some(message)) => bail!(message),
@@ -388,11 +409,21 @@ pub fn show_comparison(sections: Vec<(String, Vec<String>)>, front: bool, handle
 }
 
 fn build_comparison(main: MainThreadMarker, handler: Handler) -> ComparisonWindow {
-    let rect = |x: f64, y: f64, width: f64, height: f64| NSRect { origin: NSPoint { x, y }, size: NSSize { width, height } };
+    let rect =
+        |x: f64, y: f64, width: f64, height: f64| NSRect { origin: NSPoint { x, y }, size: NSSize { width, height } };
     let area = rect(0.0, 0.0, 520.0, 420.0);
-    let style = NSWindowStyleMask::Titled | NSWindowStyleMask::Closable | NSWindowStyleMask::Resizable | NSWindowStyleMask::Miniaturizable;
+    let style = NSWindowStyleMask::Titled
+        | NSWindowStyleMask::Closable
+        | NSWindowStyleMask::Resizable
+        | NSWindowStyleMask::Miniaturizable;
     let window = unsafe {
-        NSWindow::initWithContentRect_styleMask_backing_defer(NSWindow::alloc(main), area, style, NSBackingStoreType::Buffered, false)
+        NSWindow::initWithContentRect_styleMask_backing_defer(
+            NSWindow::alloc(main),
+            area,
+            style,
+            NSBackingStoreType::Buffered,
+            false,
+        )
     };
     unsafe { window.setReleasedWhenClosed(false) };
     window.setTitle(&NSString::from_str("Compare files"));
@@ -411,15 +442,20 @@ fn build_comparison(main: MainThreadMarker, handler: Handler) -> ComparisonWindo
     let target: &AnyObject = &view;
     let buttons = [("Clear", sel!(clearFiles:), 312.0, 80.0), ("Add files…", sel!(addFiles:), 396.0, 108.0)];
     for (title, action, x, width) in buttons {
-        let button = unsafe { NSButton::buttonWithTitle_target_action(&NSString::from_str(title), Some(target), Some(action), main) };
+        let button = unsafe {
+            NSButton::buttonWithTitle_target_action(&NSString::from_str(title), Some(target), Some(action), main)
+        };
         button.setFrame(rect(x, 12.0, width, 32.0));
-        button.setAutoresizingMask(NSAutoresizingMaskOptions::ViewMinXMargin | NSAutoresizingMaskOptions::ViewMaxYMargin);
+        button
+            .setAutoresizingMask(NSAutoresizingMaskOptions::ViewMinXMargin | NSAutoresizingMaskOptions::ViewMaxYMargin);
         view.addSubview(&button);
     }
 
     let scroll = NSScrollView::initWithFrame(NSScrollView::alloc(main), rect(0.0, 56.0, 520.0, 364.0));
     scroll.setHasVerticalScroller(true);
-    scroll.setAutoresizingMask(NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewHeightSizable);
+    scroll.setAutoresizingMask(
+        NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewHeightSizable,
+    );
     let size = scroll.contentSize();
     let text = NSTextView::initWithFrame(NSTextView::alloc(main), rect(0.0, 0.0, size.width, size.height));
     text.setEditable(false);
@@ -441,7 +477,13 @@ fn styled(sections: &[(String, Vec<String>)]) -> Retained<NSMutableAttributedStr
         let keys: [&NSAttributedStringKey; 2] = unsafe { [NSFontAttributeName, NSForegroundColorAttributeName] };
         let values: [&AnyObject; 2] = [&font, &color];
         let attributes = NSDictionary::from_slices(&keys, &values);
-        let part = unsafe { NSAttributedString::initWithString_attributes(NSAttributedString::alloc(), &NSString::from_str(text), Some(&attributes)) };
+        let part = unsafe {
+            NSAttributedString::initWithString_attributes(
+                NSAttributedString::alloc(),
+                &NSString::from_str(text),
+                Some(&attributes),
+            )
+        };
         all.appendAttributedString(&part);
     };
     for (index, (title, rows)) in sections.iter().enumerate() {

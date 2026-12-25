@@ -97,8 +97,11 @@ impl WindowMap {
         }
         let (messages, inbox) = mpsc::channel();
         let scene = Arc::new(Mutex::new(Arc::default()));
-        let worker = Worker { scene: scene.clone(), messages: messages.clone(), apps: HashMap::new(), absent: HashSet::new() };
-        if let Err(error) = std::thread::Builder::new().name("nitfix-windows".into()).spawn(move || worker.serve(&inbox)) {
+        let worker =
+            Worker { scene: scene.clone(), messages: messages.clone(), apps: HashMap::new(), absent: HashSet::new() };
+        if let Err(error) =
+            std::thread::Builder::new().name("nitfix-windows".into()).spawn(move || worker.serve(&inbox))
+        {
             log::error(format_args!("windows cannot be tracked: {error}"));
         }
         let map = Arc::new(Self { scene, messages });
@@ -241,7 +244,8 @@ impl Worker {
         for app in self.apps.values_mut().filter(|app| app.stale) {
             app.reload(&self.messages);
         }
-        let screens: Vec<Rect> = screens::all().map(|all| all.iter().map(|screen| screen.frame).collect()).unwrap_or_default();
+        let screens: Vec<Rect> =
+            screens::all().map(|all| all.iter().map(|screen| screen.frame).collect()).unwrap_or_default();
         let mut layers = Vec::with_capacity(list.len());
         for window in &list {
             if window.owner == "WindowManager" && window.layer > 0 {

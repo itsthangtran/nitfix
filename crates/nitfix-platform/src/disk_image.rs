@@ -1,9 +1,12 @@
 //! Mounted disk images and the license window macOS shows before mounting one.
 
-use crate::{ax::Element, apps, process};
+use crate::{apps, ax::Element, process};
 use anyhow::{Context, Result, anyhow, bail};
 use objc2_foundation::{NSFileManager, NSURL};
-use std::{path::{Path, PathBuf}, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 const HDIUTIL: &str = "/usr/bin/hdiutil";
 const LICENSE_AGENT: &str = "com.apple.frameworks.diskimages.diuiagent";

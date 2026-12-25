@@ -1,6 +1,9 @@
 //! Feature states that show every row and every option control.
 
-use nitfix_app::{hotkey, ui::{Page, State}};
+use nitfix_app::{
+    hotkey,
+    ui::{Page, State},
+};
 use nitfix_core::{
     CATALOG, FeatureId, Permission,
     ipc::FeatureState,
@@ -24,9 +27,16 @@ fn specs() -> Vec<OptionSpec> {
         spec(
             "mode",
             "When an app has its own appearance",
-            Control::Choice { default: "follow".into(), choices: choices.map(|(value, label)| (value.into(), label.into())).into() },
+            Control::Choice {
+                default: "follow".into(),
+                choices: choices.map(|(value, label)| (value.into(), label.into())).into(),
+            },
         ),
-        spec("delay", "Wait before switching", Control::Number { default: 1.5, min: 0.0, max: 10.0, step: 0.5, unit: "s".into() }),
+        spec(
+            "delay",
+            "Wait before switching",
+            Control::Number { default: 1.5, min: 0.0, max: 10.0, step: 0.5, unit: "s".into() },
+        ),
         spec("label", "Text to show", Control::Text { default: "Dark mode".into() }),
         spec("folder", "Wallpaper folder", Control::Folder),
         spec("folders", "Folders to skip", Control::FolderList),

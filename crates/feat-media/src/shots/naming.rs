@@ -1,10 +1,17 @@
 //! Names new screenshots after what they show.
 
-use super::{copy, intake::{self, FileKey, Intake, Shot}, move_numbered};
+use super::{
+    copy,
+    intake::{self, FileKey, Intake, Shot},
+    move_numbered,
+};
 use crate::options;
 use anyhow::{Context, Result, bail};
 use nitfix_core::{Feature, FeatureId, Host, Signal, settings::OptionSpec};
-use nitfix_platform::{ai::{self, Description, NameStyle}, apps, file_meta, log, result_panel, spotlight_meta};
+use nitfix_platform::{
+    ai::{self, Description, NameStyle},
+    apps, file_meta, log, result_panel, spotlight_meta,
+};
 use std::{
     collections::VecDeque,
     fs,
@@ -140,8 +147,11 @@ fn name(shot: &Shot, alive: &AtomicBool, style: &str, date: &str, app: Option<&s
 
 /// The file name without its extension.
 fn compose(answer: &Description, style: &str, date: &str, day: &str) -> Result<String> {
-    let clean: String =
-        answer.name.chars().map(|part| if part == '/' || part == ':' || part.is_control() { ' ' } else { part }).collect();
+    let clean: String = answer
+        .name
+        .chars()
+        .map(|part| if part == '/' || part == ':' || part.is_control() { ' ' } else { part })
+        .collect();
     let separator = if style == "kebab" { "-" } else { " " };
     let words: Vec<_> = clean.split_whitespace().collect();
     let name = words.join(separator);

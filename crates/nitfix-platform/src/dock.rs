@@ -6,14 +6,24 @@ use nitfix_core::{Mods, MouseButton, Synth};
 use objc2_core_foundation::{CFBoolean, CFURL};
 use objc2_core_graphics::{CGEvent, CGEventTapLocation};
 use objc2_foundation::NSURL;
-use std::{collections::HashMap, path::{Path, PathBuf}, sync::Mutex, time::Duration};
+use std::{
+    collections::HashMap,
+    path::{Path, PathBuf},
+    sync::Mutex,
+    time::Duration,
+};
 
 const DOCK: &str = "com.apple.dock";
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Tile {
-    App { bundle: String, running: bool },
-    Folder { path: PathBuf },
+    App {
+        bundle: String,
+        running: bool,
+    },
+    Folder {
+        path: PathBuf,
+    },
     /// Files, minimized windows, separators and the Trash.
     Other,
 }
@@ -46,7 +56,8 @@ impl Item {
 pub fn items() -> Vec<Item> {
     let Some(dock) = apps::find(DOCK).into_iter().next() else { return Vec::new() };
     let lists = mission_control::children(&mission_control::app(dock.pid));
-    let Some(list) = lists.iter().find(|list| mission_control::text(list, "AXRole").as_deref() == Some("AXList")) else {
+    let Some(list) = lists.iter().find(|list| mission_control::text(list, "AXRole").as_deref() == Some("AXList"))
+    else {
         return Vec::new();
     };
     mission_control::children(list).into_iter().filter_map(read).collect()
