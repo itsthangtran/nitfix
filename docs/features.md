@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means someone watched the feature work in the running app and recorded evidence.
 
-259 of 296 verified.
+258 of 296 verified.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -140,7 +140,7 @@ Written by `cargo xtask status`. Verified means someone watched the feature work
 | Eject all disks | From a shortcut or menu, ejects every ejectable disk except excluded ones, coping with Time Machine. | files | action | [Verified](../verification/evidence/eject-all-disks.json) |
 | Empty the Trash | From a shortcut or menu, empties the Trash at once, or after confirmation if that option is on. | files | action | [Verified](../verification/evidence/empty-trash.json) |
 | Toggle dark mode | Switches between light and dark appearance from a shortcut or menu. | toggles | action | [Verified](../verification/evidence/dark-mode-toggle.json) |
-| Toggle Night Shift | Turns Night Shift on or off from a shortcut or menu. | toggles | action | [Verified](../verification/evidence/night-shift-toggle.json) |
+| Toggle Night Shift | Turns Night Shift on or off from a shortcut or menu. | toggles | action | Not verified |
 | Toggle True Tone | Turns True Tone on or off; beeps when the display lacks support. | toggles | action | Not verified |
 | Toggle Low Power Mode | Shortcut or menu item (showing state) toggles low power for battery and adapter after an admin prompt. Only on Macs with a battery. | toggles | action | Not verified |
 | Toggle grayscale | Turns the grayscale color filter on or off from a shortcut or menu. | toggles | action | [Verified](../verification/evidence/grayscale-toggle.json) |

@@ -36,3 +36,7 @@ verification/scripts/system/evidence.py toggles verification/scripts/toggles/run
 - `system/crash-restore.sh` kills Nitfix with SIGKILL while `block-text-drag` holds a macOS setting, starts it again without Accessibility and checks that the setting is back.
 - `system/hidden-app.sh` times the system call behind `App::hidden`. The slowest of 12 changes took 0.034 s.
 - A tap port that macOS closes is covered by unit tests only.
+
+## Night Shift
+
+- On a Mac Studio, `nitfixctl run night-shift-toggle` turned Night Shift on and off, read by a separate program, and kept the schedule. The screen was locked, so nobody saw the color change and the menu was not used. The row stays unverified until someone picks it from the menu and sees the display change.
