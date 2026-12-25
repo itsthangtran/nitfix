@@ -293,7 +293,7 @@ fn run() -> anyhow::Result<()> {
         .accessory()
         .standard_menus()
         .windowless()
-        .release_gpu_when_closed()
+        // `release_gpu_when_closed` corrupts the hidden view of this Rune version at the next update.
         .chrome(Chrome { full_size_content: true, traffic_lights: Some(TRAFFIC_LIGHTS), drag_regions: true })
         .on_close(|state, _| state.leave())
         .on_quit(|state, _| state.leave())
