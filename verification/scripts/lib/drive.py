@@ -204,6 +204,17 @@ def clear_alerts():
         time.sleep(0.4)
 
 
+def prepare():
+    """Clears what would cover the targets: banners, password prompts, other windows."""
+    for args in (["launchctl", "bootout", f"gui/{os.getuid()}/com.apple.notificationcenterui.agent"], ["killall", "SecurityAgent", "sfltool"], ["killall", "System Settings", "Terminal"]):
+        subprocess.run(args, capture_output=True)
+
+
+def start_app():
+    sh("open", "-g", "/Applications/Nitfix.app")
+    until("the app to answer", lambda: ctl("ping"))
+
+
 def shot(name):
     sh("screencapture", "-x", RUNS / f"{name}.png")
 
@@ -256,6 +267,8 @@ def run_cases(cases, artifact):
     results = RUNS / "results"
     results.mkdir(exist_ok=True)
     failed = 0
+    prepare()
+    start_app()
     for slug, case in cases.items():
         if only and slug not in only:
             continue

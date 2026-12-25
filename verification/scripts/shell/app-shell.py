@@ -80,18 +80,24 @@ def extension_off_is_explained():
 
 def login_registers():
     def state():
-        return d.sh("bash", "-c", "sudo sfltool dumpbtm | grep -A9 -E 'Name: +Nitfix' | grep -m1 Disposition", check=False)
+        text = d.sh("bash", "-c", "sudo sfltool dumpbtm | grep -A9 -E 'Name: +Nitfix' | grep -m1 Disposition", check=False)
+        return "on" if "[enabled" in text else "off" if "[disabled" in text else "never registered" if not text else text
 
-    before = state()
+    def switch():
+        d.sh("open", "nitfix://")
+        return d.until("the switch", lambda: d.ui("value", APP, "switch-launch-at-login"))
+
+    if switch() == "1":
+        d.ui("press", APP, "switch-launch-at-login")
+    d.until("launch at login to be off", lambda: state() != "on" and switch() == "0")
     d.ui("tray", APP, "Launch at login")
-    d.until(f"an enabled login item (before: {before})", lambda: "[enabled" in state())
-    after = state()
-    d.sh("open", "nitfix://")
-    d.until("the switch", lambda: d.ui("value", APP, "switch-launch-at-login") == "1")
+    d.until("an enabled login item after the menu click", lambda: state() == "on")
+    d.until("the switch to follow", lambda: switch() == "1")
     d.shot("shell-general")
     d.ui("press", APP, "switch-launch-at-login")
-    d.until("a disabled login item", lambda: "[enabled" not in state())
-    return f"{after.strip()} after the menu click; the Settings switch removed it"
+    d.until("a disabled login item after the switch click", lambda: state() == "off")
+    d.same("switch", switch(), "0")
+    return "the menu click registered the login item and the Settings switch disabled it again"
 
 
 def quit_works():
@@ -99,12 +105,13 @@ def quit_works():
     d.ui("tray", APP, "Quit Nitfix")
     d.until("the app to quit", lambda: not pid())
     d.expect("Finder still shows Nitfix rows", "Copy Path" not in d.titles(d.finder_menu(container=d.fresh("quit"))))
-    d.sh("open", "/Applications/Nitfix.app")
-    d.until("the app to answer again", lambda: d.ctl("ping"))
+    d.start_app()
     return f"pid {old} ended, then the app started again as {pid()}"
 
 
 failed = 0
+d.prepare()
+d.start_app()
 for check in (menu_opens, settings_reopens, link_opens, switch_clicks, extension_off_is_explained, login_registers, quit_works):
     if sys.argv[1:] and check.__name__ not in sys.argv[1:]:
         continue
