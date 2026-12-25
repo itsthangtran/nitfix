@@ -9,9 +9,9 @@ panel() { windows nitfix | grep -q "Quick Look"; }
 gone() { ! panel; }
 check $L "no panel before" gone
 nitfixctl set $L '{"open-in":"quick-look"}'; press 37
-check $L "Quick Look opens" until_true 6 panel; sleep 1.5; shot latest-quick-look; axdump nitfix 5 | cut -c1-130 | head -60
+check $L "Quick Look opens" until_true 6 panel; sleep 1.5; shot latest-quick-look
 drive key 53; check $L "Escape closes it" until_true 4 gone
-nitfixctl set $L '{"open-in":"markup"}'; press 37; until_true 6 panel; sleep 5; shot latest-markup; echo ---; axdump nitfix 5 | cut -c1-130 | head -60
+nitfixctl set $L '{"open-in":"markup"}'; press 37; until_true 6 panel; sleep 5; shot latest-markup; echo ---
 drive key 53; sleep 1; drive key 53; sleep 1; panel && nitfixctl ping; shot latest-closed
 nitfixctl set $L '{"open-in":"app","app":"com.apple.Preview"}'; press 37
 preview() { windows Preview | grep -qF "$name"; }
