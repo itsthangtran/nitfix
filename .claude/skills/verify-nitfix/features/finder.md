@@ -17,7 +17,8 @@ Six scripts prove the group: `keys.sh`, `actions.sh`, `transfer.sh`, `volume.sh`
 - `show-hidden-files` and `auto-column-width` restart Finder when switched on and off. Wait four seconds.
 - Finder reports an object instead of an alias for `insertion location`. Ask that object for its `URL`.
 
+ForkLift: `forklift.sh` downloads the official app into the VM and uses its trial. After each `open` it adds a tab, so quit it before a check that needs a clean list.
+
 ## Not provable here
 
-- ForkLift support needs ForkLift.
 - Names from Apple Intelligence need a Mac that has it.

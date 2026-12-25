@@ -64,6 +64,13 @@ files() { ls "$1" | tr '\n' ',' | sed 's/,$//'; }
 # Compares without printing, because the clipboard may hold text this script did not set.
 same() { [ "$1" = "$2" ] && echo yes || echo no; }
 finish() { finder 'close every Finder window' >/dev/null; rm -rf "$W"; exit "$FAILED"; }
+# ui <command>: the accessibility driver of lib/ui.swift, built once per VM.
+ui() {
+  local source=$HERE/../lib/ui.swift
+  mkdir -p ~/v
+  cmp -s "$source" ~/v/ui.swift && [ -x ~/v/ui ] || { swiftc -swift-version 5 -suppress-warnings -o ~/v/ui "$source" && cp "$source" ~/v/ui.swift; }
+  ~/v/ui "$@"
+}
 # Another run may have left the display asleep, alerts on screen, or Mission Control open.
 caffeinate -u -t 1
 caffeinate -d -w $$ >/dev/null 2>&1 &

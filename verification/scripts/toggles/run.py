@@ -150,6 +150,64 @@ if wanted("block-text-drag"):
             time.sleep(0.5)
             return osa('tell application "System Events" to tell process "TextEdit" to get value of attribute "AXSelectedText" of text area 1 of scroll area 1 of window 1')
 
+        def choose_word():
+            """Selects the first word and returns a point on it."""
+            left, top = [float(n) for n in re.findall(r"-?[\d.]+", osa('tell application "System Events" to tell process "TextEdit" to get value of attribute "AXPosition" of text area 1 of scroll area 1 of window 1'))][:2]
+            click(left + 25, top + 8)
+            sh("osascript", "-e", 'tell application "System Events" to key code 126 using command down')
+            sh("osascript", "-e", 'tell application "System Events" to key code 124 using {option down, shift down}')
+            time.sleep(0.8)
+            return left + 25, top + 8
+
+        def menu_by_dragging():
+            """Presses with Control on the selected word, drags to Cut in the menu and lets go there."""
+            x, y = choose_word()
+            mouse(5, x, y)
+            mouse(1, x, y, "ctrl")
+            time.sleep(1.5)
+            case.shot("menu")
+            # Where the screenshot shows Cut. System Events cannot read a menu held open.
+            to = x + 25, y + 105
+            for step in range(1, 16):
+                mouse(6, x + (to[0] - x) * step / 15, y + (to[1] - y) * step / 15, "ctrl")
+            time.sleep(0.3)
+            mouse(2, *to, "ctrl")
+            time.sleep(1)
+            return osa('tell application "TextEdit" to get text of document 1')
+
+        def command_click():
+            """Holds a Command-click on the selected word and returns the releases that apps get, with their delay."""
+            x, y = choose_word()
+            heard = []
+            began = [0.0]
+            Callback = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_void_p)
+            CG.CGEventGetFlags.restype, CG.CGEventGetFlags.argtypes = ctypes.c_uint64, [ctypes.c_void_p]
+            CG.CGEventTapCreate.restype = ctypes.c_void_p
+            CG.CGEventTapCreate.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint64, Callback, ctypes.c_void_p]
+
+            def hear(_proxy, kind, event, _info):
+                if kind == 2: heard.append((time.time() - began[0], CG.CGEventGetFlags(event)))
+                return event
+
+            callback = Callback(hear)
+            # At the end of the session's listeners, after Nitfix, and only listening.
+            tap = CG.CGEventTapCreate(2, 1, 1, 1 << 2, callback, None)
+            if not tap: return "no listener"
+            core = ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+            core.CFMachPortCreateRunLoopSource.restype = core.CFRunLoopGetCurrent.restype = ctypes.c_void_p
+            core.CFMachPortCreateRunLoopSource.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_long]
+            core.CFRunLoopAddSource.argtypes = [ctypes.c_void_p] * 3
+            core.CFRunLoopRunInMode.argtypes = [ctypes.c_void_p, ctypes.c_double, ctypes.c_bool]
+            mode = ctypes.c_void_p.in_dll(core, "kCFRunLoopDefaultMode")
+            core.CFRunLoopAddSource(core.CFRunLoopGetCurrent(), core.CFMachPortCreateRunLoopSource(None, tap, 0), mode)
+            mouse(5, x, y)
+            began[0] = time.time()
+            mouse(1, x, y, "cmd")
+            core.CFRunLoopRunInMode(mode, 0.6, False)
+            mouse(2, x, y, "cmd")
+            core.CFRunLoopRunInMode(mode, 0.6, False)
+            return [(delay < 0.4, bool(flags & FLAGS["cmd"])) for delay, flags in heard]
+
         dropped = []
         plain = "alphabet soup is served here"
         before = dragged()
@@ -159,8 +217,13 @@ if wanted("block-text-drag"):
         time.sleep(0.5)
         case.equal("the text after the same drag", dragged(), plain)
         case.check("the pointer stays where the drag ended", spot() == dropped[-1], (spot(), dropped))
+        case.step("hold a Command-click on the selected word for 0.6 seconds")
+        case.equal("TextEdit gets one early release, with Command", command_click(), [(True, True)])
+        case.step("press with Control on the selected word, drag to Cut in the menu and let go")
+        cut = menu_by_dragging()
+        case.check("the menu item is used: the word is cut", cut.strip() == "soup is served here", cut)
         chosen = selects()
-        case.check("dragging over text still selects it", 2 < len(chosen) < 20 and chosen in plain, chosen)
+        case.check("dragging over text still selects it", 2 < len(chosen) < 20 and chosen in plain.replace("alphabet ", ""), chosen)
         case.shot()
         ctl("disable", "block-text-drag")
         after = dragged()
