@@ -1,0 +1,14 @@
+{
+  "commit": "3d7d3f4d84c4ebc08dafc5153cb790ffd142199e",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "tools/vm.sh lease b verification/scripts/pointer/run.sh hide-idle-pointer"
+  ],
+  "observed": "The pointer was visible one second after moving. It was hidden after two seconds. Moving showed it. It hid again. Releasing a button showed it. Turning it off while hidden showed it. Once off, it stayed visible.",
+  "artifacts": [
+    "verification/scripts/pointer/run.sh",
+    "verification/scripts/input/lib.sh",
+    "verification/scripts/input/ui.m"
+  ]
+}

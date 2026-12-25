@@ -1,0 +1,14 @@
+{
+  "commit": "3d7d3f4d84c4ebc08dafc5153cb790ffd142199e",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "tools/vm.sh lease b verification/scripts/pointer/run.sh toggle-pointer"
+  ],
+  "observed": "The pointer was visible. The shortcut hid it. The shortcut showed it again. The shortcut hid it a second time. Moving the mouse showed it. Turning it off while hidden showed it.",
+  "artifacts": [
+    "verification/scripts/pointer/run.sh",
+    "verification/scripts/input/lib.sh",
+    "verification/scripts/input/ui.m"
+  ]
+}
