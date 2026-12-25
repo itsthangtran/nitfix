@@ -72,7 +72,7 @@ def mission_arrows(slug):
     keys(RIGHT if two[0] > one[0] + 30 else LEFT if two[0] < one[0] - 30 else DOWN); step("hover doc1 and press the arrow toward doc2")
     until("the pointer reaches another window", lambda: not inside(read("pointer"), one), 3)
     at = read("pointer")
-    titles = {title: in_mission(title)["frame"] for title in ("doc2", "doc3")}
+    titles = {title: in_mission(title)["frame"] for title in ("doc2", "doc3") if in_mission(title)}
     found = [title for title, frame in titles.items() if inside(at, frame)]
     expect(f"the pointer is over a window ({at}, {titles})", found)
     time.sleep(0.4); shot(slug)
