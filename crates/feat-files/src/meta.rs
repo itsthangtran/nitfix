@@ -83,12 +83,18 @@ fn make_executable(path: &Path) -> Result<()> {
     Ok(fs::set_permissions(path, permissions)?)
 }
 
+fn parse_hex(text: &str) -> Option<(f64, f64, f64)> {
+    let digits = text.strip_prefix('#').filter(|digits| digits.len() == 6 && digits.bytes().all(|digit| digit.is_ascii_hexdigit()))?;
+    let part = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).ok().map(|value| f64::from(value) / 255.0);
+    Some((part(0)?, part(2)?, part(4)?))
+}
+
 fn color_run(task: &Task) -> Result<Output> {
     let wanted = task.arg("color").context("Choose a color from the menu")?;
     let color = match COLORS.iter().find(|(name, _)| name.eq_ignore_ascii_case(wanted)) {
         Some((_, color)) => Some(*color),
         None if wanted.eq_ignore_ascii_case("none") => None,
-        None => bail!("{wanted} is not one of the folder colors"),
+        None => Some(parse_hex(wanted).with_context(|| format!("{wanted} is not a folder color or #RRGGBB"))?),
     };
     each(task, |path| if path.is_dir() { file_meta::set_folder_color(path, color) } else { bail!("not a folder") })
 }
@@ -203,6 +209,14 @@ mod tests {
         assert_eq!(fs::metadata(&file)?.permissions().mode() & 0o777, 0o750);
         assert!(make_executable(&scratch.0).is_err());
         Ok(())
+    }
+
+    #[test]
+    fn hex_colors_need_exactly_six_digits() {
+        assert_eq!(parse_hex("#ff0033"), Some((1.0, 0.0, 0.2)));
+        for text in ["ff0033", "#fff", "#ff00333", "#+f0033", "#é0033"] {
+            assert_eq!(parse_hex(text), None, "{text}");
+        }
     }
 
     #[test]

@@ -4,6 +4,7 @@ use crate::{
     files,
     jobs,
     settling::{self, Settling, cloud_downloads, is_partial, items, local_downloads, top_item},
+    tickets,
     tool::{extension, flag, name, number, option, said, switch, text},
 };
 use anyhow::{Context, Result, bail};
@@ -127,8 +128,11 @@ impl Feature for Archive {
         if let Some(reply) = state_reply(invocation) {
             return reply;
         }
+        if let Some(answer) = tickets::poll(&invocation.args) {
+            return answer;
+        }
         let plan = ArchivePlan::new(host)?;
-        jobs::run(ARCHIVE.descriptor().title, move || plan.run(SystemTime::now()).map(crate::tool::made))
+        jobs::run(ARCHIVE.descriptor().title, &invocation.args, move || plan.run(SystemTime::now()).map(crate::tool::made))
     }
 
     fn option_specs(&self) -> Vec<OptionSpec> {
