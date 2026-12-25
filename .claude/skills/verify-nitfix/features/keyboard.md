@@ -13,10 +13,10 @@ Run `verification/scripts/input/verify.sh b keyboard [slug...]`.
 
 Seen by the owner. "Logged" means a separate program read the value.
 
-- `volume-key-steps`: quarter steps and the full step with Option, logged. Half steps not tried.
-- `trackpad-volume`, `trackpad-brightness`: one-finger slides on both sides, logged. Shift and slides with more fingers not tried.
-- `brightness-key-steps`: seen, but the first log shows no change of the brightness. Read the log of the second try.
-- `keyboard-brightness-up` and `-down`: the light changes, but with the option on no indicator shows. Bug.
-- `trackpad-middle-click`: a tap with three and with four fingers does nothing. Bug. "Drag with three fingers" was on in macOS.
+- `volume-key-steps`, `brightness-key-steps`: quarter steps (1/64) and the full step with Option (1/16), logged. Half steps not confirmed.
+- `trackpad-volume`: slides on both sides, and only with Shift when that option is on.
+- `trackpad-brightness`: slides on both sides. A five-finger swipe changes it, but macOS reacts to the same swipe.
+- `keyboard-brightness-up` and `-down`: 10% steps, and native steps of 1/16 with the option on, logged. macOS shows no indicator for the native step. Open.
+- `trackpad-middle-click`: with "drag with three fingers" on in macOS, a left click follows about half a second after every tap and collides with the middle click (12 of 12 taps logged). Nitfix now drops that click; try it again on the MacBook.
 - `caps-lock-delay`: every quick tap changes the light. Not tried after sleep.
 - `function-keys-toggle`: F1 changes the brightness in one state only, and the check mark follows.

@@ -20,7 +20,7 @@ use std::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 const TAP_TIME: f64 = 0.35;
@@ -114,15 +114,66 @@ impl InputFilter for ClickSwap {
     }
 }
 
-/// Notes physical clicks, which are not taps.
-struct NoteClicks(Arc<AtomicBool>);
+/// How long after a tap macOS may still press the left button for it.
+const ECHO: Duration = Duration::from_millis(700);
 
-impl InputFilter for NoteClicks {
-    fn on_input(&mut self, input: &Input, _: Option<&str>) -> Verdict {
-        if matches!(input, Input::MouseDown { .. }) {
-            self.0.store(true, Ordering::Release);
+/// What the trackpad and the mouse filter know about the current tap.
+#[derive(Default)]
+struct TapState {
+    fingers: AtomicUsize,
+    /// A press while fingers are down is a physical click, which is not a tap.
+    clicked: AtomicBool,
+    /// Set by a tap, until a finger lands again.
+    echo: Mutex<Option<Instant>>,
+}
+
+impl TapState {
+    /// Returns true when the tap that just ended counts.
+    fn frame(&self, fingers: usize, tapped: bool, now: Instant) -> bool {
+        self.fingers.store(fingers, Ordering::Release);
+        let counts = tapped && !self.clicked.load(Ordering::Acquire);
+        if fingers == 0 {
+            self.clicked.store(false, Ordering::Release);
         }
-        Verdict::Pass
+        if (fingers > 0 || counts)
+            && let Ok(mut echo) = self.echo.lock()
+        {
+            *echo = counts.then_some(now);
+        }
+        counts
+    }
+
+    /// With "drag with three fingers" on, macOS also presses the left button for a tap, after the fingers are up. A
+    /// press of the person needs a finger on the trackpad first.
+    fn is_echo(&self, now: Instant) -> bool {
+        let tapped = self.echo.lock().ok().and_then(|mut echo| echo.take());
+        tapped.is_some_and(|tapped| now.duration_since(tapped) < ECHO)
+    }
+}
+
+/// Notes physical clicks, and drops the left click that macOS adds to a tap.
+struct TapClicks {
+    state: Arc<TapState>,
+    dropping: bool,
+}
+
+impl InputFilter for TapClicks {
+    fn on_input(&mut self, input: &Input, _: Option<&str>) -> Verdict {
+        match input {
+            Input::MouseDown { button, .. } => {
+                self.dropping = *button == MouseButton::Left && self.state.is_echo(Instant::now());
+                if self.dropping {
+                    return Verdict::Consume;
+                }
+                if self.state.fingers.load(Ordering::Acquire) > 0 {
+                    self.state.clicked.store(true, Ordering::Release);
+                }
+                Verdict::Pass
+            }
+            Input::MouseDragged { button: MouseButton::Left, .. } if self.dropping => Verdict::Consume,
+            Input::MouseUp { button: MouseButton::Left, .. } if std::mem::take(&mut self.dropping) => Verdict::Consume,
+            _ => Verdict::Pass,
+        }
     }
 }
 
@@ -140,11 +191,10 @@ impl Feature for MiddleClick {
         self.watch = None;
         let options = host.options(self.id());
         let wanted = util::text(&options, "fingers", "3").parse().unwrap_or(3).clamp(3, 5);
-        let clicked = Arc::new(AtomicBool::new(false));
         let post = host.poster(self.id());
         let filter: Box<dyn InputFilter>;
         if util::text(&options, "gesture", "tap") == "click" {
-            let fingers = Arc::new(AtomicUsize::new(0));
+            let (clicked, fingers) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicUsize::new(0)));
             filter =
                 Box::new(ClickSwap { wanted, used: clicked.clone(), fingers: fingers.clone(), held: Vec::new(), post });
             self.watch = Some(multitouch::watch(move |frame| {
@@ -154,12 +204,12 @@ impl Feature for MiddleClick {
                 }
             })?);
         } else {
-            filter = Box::new(NoteClicks(clicked.clone()));
+            let state = Arc::new(TapState::default());
+            filter = Box::new(TapClicks { state: state.clone(), dropping: false });
             let tap = Mutex::new(Tap::new(wanted));
             self.watch = Some(multitouch::watch(move |frame| {
                 let tapped = !lock::is_active() && tap.lock().is_ok_and(|mut tap| tap.frame(frame.time, frame.fingers));
-                let clicked = frame.fingers.is_empty() && clicked.swap(false, Ordering::AcqRel);
-                if tapped && !clicked {
+                if state.frame(frame.fingers.len(), tapped, Instant::now()) {
                     let (x, y) = synth::pointer();
                     post("click", json!([x, y]));
                 }
@@ -432,6 +482,52 @@ mod tests {
         assert!(!tap.frame(2.1, &[]));
         tap.frame(3.0, &three(0.5)[..2]);
         assert!(!tap.frame(3.1, &[]));
+    }
+
+    fn left(down: bool) -> Input {
+        let (button, at, mods) = (MouseButton::Left, (1.0, 1.0), nitfix_core::Mods::default());
+        if down { Input::MouseDown { button, at, mods, clicks: 1 } } else { Input::MouseUp { button, at, mods } }
+    }
+
+    #[test]
+    fn the_left_click_that_macos_adds_to_a_tap_is_dropped_once() {
+        let state = Arc::new(TapState::default());
+        let mut filter = TapClicks { state: state.clone(), dropping: false };
+        let now = Instant::now();
+        state.frame(3, false, now);
+        assert!(state.frame(0, true, now));
+        assert_eq!(filter.on_input(&left(true), None), Verdict::Consume);
+        assert_eq!(filter.on_input(&left(false), None), Verdict::Consume);
+        assert_eq!(filter.on_input(&left(true), None), Verdict::Pass);
+        assert_eq!(filter.on_input(&left(false), None), Verdict::Pass);
+    }
+
+    #[test]
+    fn a_click_of_the_person_after_a_tap_passes() {
+        let state = Arc::new(TapState::default());
+        let mut filter = TapClicks { state: state.clone(), dropping: false };
+        let now = Instant::now();
+        state.frame(3, false, now);
+        assert!(state.frame(0, true, now));
+        state.frame(1, false, now);
+        assert_eq!(filter.on_input(&left(true), None), Verdict::Pass);
+        state.frame(0, false, now);
+        // Too late to belong to the tap.
+        assert!(state.frame(0, true, now) && !state.is_echo(now + ECHO));
+    }
+
+    #[test]
+    fn only_a_press_with_fingers_down_spoils_a_tap() {
+        let state = Arc::new(TapState::default());
+        let mut filter = TapClicks { state: state.clone(), dropping: false };
+        let now = Instant::now();
+        // Tap to click presses the button once the finger is up.
+        filter.on_input(&left(true), None);
+        state.frame(3, false, now);
+        assert!(state.frame(0, true, now));
+        state.frame(3, false, now);
+        filter.on_input(&left(true), None);
+        assert!(!state.frame(0, true, now));
     }
 
     #[test]
