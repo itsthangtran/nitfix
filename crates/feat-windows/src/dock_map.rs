@@ -61,6 +61,12 @@ impl DockMap {
         map
     }
 
+    /// A map that stays empty.
+    #[cfg(test)]
+    pub fn fixed() -> Arc<Self> {
+        Arc::new(Self { tiles: Arc::default(), wake: mpsc::channel().0, last_move: Mutex::new(None) })
+    }
+
     pub fn tiles(&self) -> Arc<Tiles> {
         self.tiles.lock().map(|tiles| tiles.clone()).unwrap_or_default()
     }
