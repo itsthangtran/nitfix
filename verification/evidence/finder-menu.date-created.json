@@ -1,0 +1,19 @@
+{
+  "commit": "4d5ba7a5f8e0a9223e2d32d483fe2bf05d3d8bde",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on finder-menu.date-created",
+    "right click a.txt in Finder and click Created: Mar 4, 2021 at 5:17:00 AM",
+    "read the clipboard",
+    "right click a.txt, b.txt: no Created:  row",
+    "right click a.txt: no Created:  row",
+    "turned finder-menu.date-created off first, so Finder's menu is back to normal"
+  ],
+  "observed": "the row read 'Created: Mar 4, 2021 at 5:17:00\\u202fAM' for a file dated 2021-03-04 05:17:00 and a click copied the date",
+  "artifacts": [
+    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

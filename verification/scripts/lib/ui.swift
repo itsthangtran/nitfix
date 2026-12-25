@@ -2,6 +2,8 @@
 // clicks and types through the window server. Runs inside the VM only.
 import AppKit
 import ApplicationServices
+import CoreImage
+import ImageIO
 
 func fail(_ text: String) -> Never {
     FileHandle.standardError.write(Data("ui: \(text)\n".utf8))
@@ -88,10 +90,13 @@ func move(_ to: CGPoint) {
         post(.mouseMoved, CGPoint(x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part))
     }
 }
+/// How long a person holds the button.
+let hold = UInt32(ProcessInfo.processInfo.environment["HOLD_MS"] ?? "80")! * 1000
 func click(_ at: CGPoint, right: Bool = false, count: Int64 = 1, flags: CGEventFlags = []) {
     post(.mouseMoved, at)
     for number in 1...count {
         post(right ? .rightMouseDown : .leftMouseDown, at, right ? .right : .left, clicks: number, flags: flags)
+        usleep(hold)
         post(right ? .rightMouseUp : .leftMouseUp, at, right ? .right : .left, clicks: number, flags: flags)
     }
 }
@@ -238,7 +243,7 @@ case "type":
 case "context": // context <app> <x> <y> <mods> [title...]: right click there, then list the menu or click through it
     let root = app(word(1))
     click(CGPoint(x: number(2), y: number(3)), right: true)
-    guard let menu = wait(4, { openMenu(root).flatMap { children($0).isEmpty ? nil : $0 } }) else { fail("no context menu opened") }
+    guard let menu = wait(12, { openMenu(root).flatMap { children($0).isEmpty ? nil : $0 } }) else { fail("no context menu opened") }
     usleep(500_000)
     if words.count > 5 {
         choose(root, menu, Array(words[5...]), flags(word(4)))
@@ -270,6 +275,33 @@ case "copyfiles":
     NSPasteboard.general.writeObjects(words[1...].map { URL(filePath: $0) as NSURL })
 case "front":
     print(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "")
+case "image": // image <path> <width> <height> [gps]: a photo with camera data, and a place when asked
+    let (path, width, height) = (word(1), Int(number(2)), Int(number(3)))
+    let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    context.setFillColor(CGColor(red: 0.2, green: 0.5, blue: 0.9, alpha: 1))
+    context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+    let types = ["jpg": "public.jpeg", "heic": "public.heic", "png": "public.png", "tiff": "public.tiff"]
+    guard let type = types[URL(filePath: path).pathExtension], let out = CGImageDestinationCreateWithURL(URL(filePath: path) as CFURL, type as CFString, 1, nil) else { fail("cannot write \(path)") }
+    var facts: [CFString: Any] = [
+        kCGImagePropertyOrientation: 6,
+        kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFMake: "NitfixCam", kCGImagePropertyTIFFOrientation: 6] as [CFString: Any],
+        kCGImagePropertyExifDictionary: [kCGImagePropertyExifUserComment: "private note"] as [CFString: Any],
+    ]
+    if words.contains("gps") {
+        facts[kCGImagePropertyGPSDictionary] = [kCGImagePropertyGPSLatitude: 10.5, kCGImagePropertyGPSLatitudeRef: "N", kCGImagePropertyGPSLongitude: 106.5, kCGImagePropertyGPSLongitudeRef: "E"] as [CFString: Any]
+    }
+    CGImageDestinationAddImage(out, context.makeImage()!, facts as CFDictionary)
+    if !CGImageDestinationFinalize(out) { fail("cannot write \(path)") }
+case "imageinfo": // imageinfo <path>
+    guard let source = CGImageSourceCreateWithURL(URL(filePath: word(1)) as CFURL, nil), let facts = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else { fail("not an image") }
+    let tiff = facts[kCGImagePropertyTIFFDictionary] as? [CFString: Any], exif = facts[kCGImagePropertyExifDictionary] as? [CFString: Any]
+    show(["gps": facts[kCGImagePropertyGPSDictionary] != nil, "make": tiff?[kCGImagePropertyTIFFMake] ?? "", "comment": exif?[kCGImagePropertyExifUserComment] ?? "", "orientation": facts[kCGImagePropertyOrientation] ?? 1, "width": facts[kCGImagePropertyPixelWidth] ?? 0])
+case "qr": // qr <path.png> <text>
+    let filter = CIFilter(name: "CIQRCodeGenerator")!
+    filter.setValue(Data(word(2).utf8), forKey: "inputMessage")
+    let big = filter.outputImage!.transformed(by: CGAffineTransform(scaleX: 12, y: 12))
+    let padded = big.composited(over: CIImage(color: .white).cropped(to: big.extent.insetBy(dx: -60, dy: -60)))
+    try! CIContext().writePNGRepresentation(of: padded, to: URL(filePath: word(1)), format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!)
 default:
     fail("unknown command \(command)")
 }

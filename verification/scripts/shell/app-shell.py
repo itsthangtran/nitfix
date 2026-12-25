@@ -30,6 +30,25 @@ def menu_opens():
     return ", ".join(rows)
 
 
+def menu_opens_every_time():
+    """A click must open the menu whatever Nitfix was doing just before."""
+    missed = {}
+    link_opens()
+    for hold in ("30", "80", "150"):
+        for pause in (0.3, 1):
+            key = f"{hold} ms press after {pause} s"
+            missed[key] = 0
+            for _ in range(8):
+                d.ui("press", APP, "switch-finder-menu.copy-path")
+                d.time.sleep(pause)
+                done = subprocess.run([d.UI, "tray", APP], capture_output=True, env={**d.os.environ, "HOLD_MS": hold})
+                if done.returncode:
+                    missed[key] += 1
+                    d.shot("tray-missed")
+    d.expect(f"missed clicks: {missed}", not any(missed.values()))
+    return "48 of 48 clicks opened the menu"
+
+
 def settings_reopens():
     for _ in range(3):
         d.ui("tray", APP, "Settings…")
@@ -112,7 +131,7 @@ def quit_works():
 failed = 0
 d.prepare()
 d.start_app()
-for check in (menu_opens, settings_reopens, link_opens, switch_clicks, extension_off_is_explained, login_registers, quit_works):
+for check in (menu_opens, menu_opens_every_time, settings_reopens, link_opens, switch_clicks, extension_off_is_explained, login_registers, quit_works):
     if sys.argv[1:] and check.__name__ not in sys.argv[1:]:
         continue
     try:
