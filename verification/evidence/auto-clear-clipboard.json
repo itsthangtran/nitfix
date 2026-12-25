@@ -1,0 +1,20 @@
+{
+  "commit": "0ba9b36c65dbe925da1a1685f4e14f8214d2cd64",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "Run clipboard/clipboard.sh in the VM through tools/vm.sh lease",
+    "off: locking keeps the clipboard",
+    "on: locking clears the clipboard",
+    "off again: locking keeps the clipboard",
+    "a new copy starts a new minute",
+    "still there after 57 seconds",
+    "gone after a minute",
+    "off again: it stays"
+  ],
+  "observed": "PASS. A copy vanished a minute after the last copy, and at once when the screen locked. Turned off, copies stay in both cases.",
+  "artifacts": [
+    "verification/scripts/clipboard/clipboard.sh",
+    "verification/scripts/audio/lock.sh"
+  ]
+}

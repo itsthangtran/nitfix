@@ -55,7 +55,21 @@ case "second-output": // a second device that plays through the first
     let parts = [[kAudioSubDeviceUIDKey: audio(output, kAudioDevicePropertyDeviceUID, "" as CFString)]]
     let about: [String: Any] = [kAudioAggregateDeviceNameKey: "Second Output", kAudioAggregateDeviceUIDKey: "nitfix-second-\(getpid())", kAudioAggregateDeviceSubDeviceListKey: parts]
     print(AudioHardwareCreateAggregateDevice(about as CFDictionary, &made), made)
-case "remove-output": print(AudioHardwareDestroyAggregateDevice(AudioObjectID(numbers[0])))
+    sleep(1)
+case "remove-output":
+    print(AudioHardwareDestroyAggregateDevice(AudioObjectID(numbers[0])))
+    sleep(1)
+case "outputs": // every device as "id name", and the default first
+    var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal, mElement: 0)
+    var ids = [AudioObjectID](repeating: 0, count: 32), size = UInt32(128)
+    AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &ids)
+    print("default \(output)")
+    for id in ids.prefix(Int(size) / 4) { print(id, audio(id, kAudioObjectPropertyName, "" as CFString)) }
+case "set-output":
+    var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: 0)
+    var id = AudioObjectID(numbers[0])
+    print(AudioObjectSetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, 4, &id))
+    sleep(1)
 case "click": click()
 case "optclick": click(.maskAlternate)
 case "move": mouse(.mouseMoved, numbers[0], numbers[1])
