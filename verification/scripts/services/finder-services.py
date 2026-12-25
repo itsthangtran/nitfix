@@ -22,7 +22,7 @@ def click(title, paths):
 
 
 def refuses(slug, title, paths, unchanged):
-    """Turned off, the service must do nothing."""
+    """Turned off, the service must only say so."""
     d.ctl("disable", slug)
     before = unchanged()
     try:
@@ -33,7 +33,7 @@ def refuses(slug, title, paths, unchanged):
     time.sleep(1)
     d.clear_alerts()
     d.same("state with the service off", unchanged(), before)
-    d.step(f"turn {slug} off: the service no longer does anything")
+    d.step(f"turn {slug} off and click it: nothing changes")
 
 
 def copies(title, wanted, make, options=None):
