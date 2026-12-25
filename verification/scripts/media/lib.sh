@@ -45,3 +45,5 @@ $(readlink -f /opt/homebrew/bin/tart-guest-agent) 1
 CLIENTS
   sudo killall tccd; sleep 1
 }
+# Compares the clipboard without printing what it holds.
+clip_is() { [ "$(pbpaste)" = "$1" ] || { echo "       the clipboard holds something else than '$1'"; return 1; }; }
