@@ -1,5 +1,5 @@
 """mail-copy-link with messages from the VM's own mail server. Run through lib/guest.sh."""
-import pathlib, subprocess, time
+import os, pathlib, subprocess, time
 
 import drive as d
 import mail_account
@@ -47,6 +47,8 @@ def press():
 
 
 def copy_link(slug):
+    if os.environ.get("WITHOUT_ACCESSIBILITY"):
+        d.step("deny Nitfix Accessibility and start it again")
     mail_account.account()
     if FIRST not in mail("subject of every message of inbox"):
         deliver()

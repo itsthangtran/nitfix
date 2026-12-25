@@ -85,7 +85,6 @@ group = "finder"
 title = "Fit column view widths automatically"
 detail = "Keeps Finder column view columns wide enough for the longest filename as folders are browsed. Best effort in synced folders and narrow windows."
 kind = "behavior"
-needs = ["accessibility"]
 lane = "vm"
 
 [[feature]]
@@ -1260,6 +1259,7 @@ group = "toggles"
 title = "Toggle iPhone notifications"
 detail = "Menu item with checkmark turns mirrored iPhone notifications off or on; needs a Mac that supports them."
 kind = "action"
+needs = ["accessibility"]
 lane = "hardware"
 
 [[feature]]
@@ -1268,7 +1268,7 @@ group = "apple-apps"
 title = "Copy a link to a Mail message"
 detail = "With Mail frontmost, a shortcut or menu item copies message:// links, titled by subject, for the selected messages. Messages without a message ID cannot be linked."
 kind = "action"
-needs = ["accessibility", "automation"]
+needs = ["automation"]
 lane = "vm"
 
 [[feature]]
@@ -1277,7 +1277,7 @@ group = "apple-apps"
 title = "Copy a link to a note"
 detail = "With Notes frontmost, a shortcut or menu item copies applenotes:note links, titled by note name, for the selected notes."
 kind = "action"
-needs = ["accessibility", "automation", "full-disk-access"]
+needs = ["automation", "full-disk-access"]
 lane = "vm"
 
 [[feature]]
