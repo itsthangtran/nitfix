@@ -190,6 +190,8 @@ fn progress(windows: &[u32], closed: Option<u32>, asking: bool, waited: Duration
 
 fn last_window_closed(closing: &Closing) -> bool {
     let start = Instant::now();
+    // The next tab takes a moment to appear after its neighbor closed, so none must be seen twice.
+    let mut none_before = false;
     loop {
         std::thread::sleep(Duration::from_millis(250));
         let windows = desktop::real_windows(closing.pid);
@@ -201,9 +203,10 @@ fn last_window_closed(closing: &Closing) -> bool {
                 .any(|child| child.string("AXRole").is_ok_and(|role| role == "AXSheet"))
         });
         match progress(&windows, closing.window, asking, start.elapsed()) {
-            Progress::Quit => return true,
+            Progress::Quit if none_before => return true,
+            Progress::Quit => none_before = true,
             Progress::Keep => return false,
-            Progress::Wait => {}
+            Progress::Wait => none_before = false,
         }
     }
 }

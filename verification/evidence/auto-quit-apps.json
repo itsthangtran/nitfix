@@ -7,7 +7,7 @@
     "turn auto-quit-apps off",
     "open Calculator again, leave it and turn the feature off"
   ],
-  "observed": "TextEdit hid 60 s after leaving it. Calculator waited for the screen recording, which ended after 85 s, and quit after 98 s. Once off it kept running for 70 s",
+  "observed": "TextEdit hid 60 s after leaving it. Calculator waited for the screen recording, which ended after 85 s, and quit after 98 s. Once off it kept running for 70 s. The pauses for the camera and the microphone need hardware and are on docs/hardware-session.md",
   "artifacts": [
     "verification/scripts/apps/run.py",
     "verification/scripts/lib/desk.py",

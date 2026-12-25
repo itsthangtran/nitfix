@@ -1,17 +1,20 @@
 {
-  "commit": "58749644e6b3ce15065af053c3a5dc87336ad265",
+  "commit": "765d4e6b2d13dfe5c28c19f349c514886eafd111",
   "macos": "27.3",
   "env": "vm",
   "steps": [
+    "take Accessibility away from Nitfix with verification/scripts/lib/without-accessibility.sh",
     "turn it on and hold the pointer at the bottom edge for three seconds",
+    "the same over a fullscreen window",
     "kill the app and start it again",
     "turn dock-block-edge-reveal off"
   ],
-  "observed": "The Dock stayed hidden for three seconds at the edge, also after a crash; the settings went back to (None, None)",
+  "observed": "The Dock stayed hidden for three seconds at the edge, also after a crash, and still appeared over a fullscreen window; the settings went back to (None, None). Nitfix had no Accessibility during the whole run",
   "artifacts": [
     "verification/scripts/dock/run.py",
     "verification/scripts/lib/desk.py",
     "verification/scripts/lib/desk.swift",
-    "verification/scripts/lib/drive.py"
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/without-accessibility.sh"
   ]
 }

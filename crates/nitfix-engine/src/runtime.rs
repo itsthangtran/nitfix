@@ -60,6 +60,9 @@ struct Slot {
     id: FeatureId,
     feature: Box<dyn Feature>,
     run: Run,
+    /// `enable` may have changed the Mac, in this session or in one that ended in a crash, and
+    /// no `disable` has succeeded since.
+    dirty: bool,
     hotkey_problem: Option<String>,
 }
 
@@ -125,7 +128,7 @@ impl Runtime {
         features.dedup_by_key(|feature| feature.id());
         let slots = features
             .into_iter()
-            .map(|feature| Slot { id: feature.id(), feature, run: Run::Off, hotkey_problem: None })
+            .map(|feature| Slot { id: feature.id(), feature, run: Run::Off, dirty: false, hotkey_problem: None })
             .collect();
         let mut runtime = Self {
             slots,
@@ -155,6 +158,7 @@ impl Runtime {
     pub fn serve(mut self) {
         for index in 0..self.slots.len() {
             if self.is_enabled(index) {
+                self.slots[index].dirty = true;
                 self.start(index);
             }
         }
@@ -284,13 +288,15 @@ impl Runtime {
         let id = self.slots[index].id;
         let missing = self.missing(id);
         if !missing.is_empty() {
-            if self.slots[index].run == Run::Running {
+            // Once: a feature that already waits had its chance, and quitting tries again.
+            if self.slots[index].dirty && !matches!(self.slots[index].run, Run::Waiting(_)) {
                 self.log_restore(index);
             }
             self.set_run(index, Run::Waiting(missing));
             return;
         }
         self.host.release(id);
+        self.slots[index].dirty = true;
         let problem = match self.call(index, |feature, host| feature.enable(host)) {
             Ok(Ok(())) => self.host.take_failure(id),
             Ok(Err(error)) => Some(format!("{error:#}")),
@@ -313,7 +319,10 @@ impl Runtime {
         let result = self.call(index, |feature, host| feature.disable(host));
         self.host.release(id);
         match result {
-            Ok(result) => result,
+            Ok(result) => {
+                self.slots[index].dirty = result.is_err();
+                result
+            }
             Err(panic) => Err(anyhow!("Turning it off failed: {panic}")),
         }
     }
@@ -696,7 +705,7 @@ impl Runtime {
         self.workspace = None;
         self.pasteboard = None;
         for index in (0..self.slots.len()).rev() {
-            if self.slots[index].run == Run::Running {
+            if self.slots[index].dirty {
                 self.log_restore(index);
             }
         }
