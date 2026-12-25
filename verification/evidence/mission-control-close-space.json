@@ -1,0 +1,17 @@
+{
+  "commit": "58749644e6b3ce15065af053c3a5dc87336ad265",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "add a Space, open Mission Control and right click its thumbnail",
+    "right click the last Space",
+    "turn mission-control-close-space off"
+  ],
+  "observed": "A right click removed the added Space and left the last one; before turning it on it removed nothing",
+  "artifacts": [
+    "verification/scripts/windows/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}

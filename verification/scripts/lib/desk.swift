@@ -37,6 +37,10 @@ func window(_ bundle: String, _ title: String) -> AXUIElement {
     return found
 }
 
+func labels(_ element: AXUIElement, _ depth: Int) -> [String] {
+    children(element).flatMap { [text($0, "AXRole") + ":" + text($0, "AXTitle")] + (depth > 0 ? labels($0, depth - 1) : []) }
+}
+
 let words = Array(CommandLine.arguments.dropFirst())
 func word(_ index: Int) -> String { words.count > index ? words[index] : { fail("more arguments, please") }() }
 func number(_ index: Int) -> Double { Double(word(index)) ?? { fail("\(word(index)) is not a number") }() }
@@ -111,7 +115,7 @@ case "button": // button <bundle> <title> <Close|Minimize|Zoom>: its center
 case "dock":
     let lists = children(root("com.apple.dock")).filter { text($0, "AXRole") == "AXList" }
     show(lists.flatMap(children).map { item -> [String: Any] in
-        ["title": text(item, "AXTitle"), "kind": text(item, "AXSubrole"), "frame": list(frame(item)), "running": flag(item, "AXIsApplicationRunning"), "menu": !children(item).isEmpty]
+        ["title": text(item, "AXTitle"), "kind": text(item, "AXSubrole"), "frame": list(frame(item)), "running": flag(item, "AXIsApplicationRunning"), "menu": children(item).contains { text($0, "AXRole") == "AXMenu" }, "inside": labels(item, 4)]
     })
 case "mission": // windows and Spaces of Mission Control, or null
     var shown: [[String: Any]] = [], spaces: [[String: Any]] = [], kind = ""

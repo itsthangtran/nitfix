@@ -4,7 +4,9 @@ use crate::log;
 use anyhow::{Result, anyhow};
 use dispatch2::DispatchQueue;
 use objc2::MainThreadMarker;
+use objc2_app_kit::{NSApplication, NSEventMask, NSEventSubtype};
 use objc2_core_foundation::{CFRunLoop, kCFRunLoopDefaultMode};
+use objc2_foundation::{NSDate, NSDefaultRunLoopMode};
 use std::{
     panic::{AssertUnwindSafe, catch_unwind},
     sync::{
@@ -69,6 +71,31 @@ pub fn wait<T>(rx: &Receiver<T>, timeout: Duration) -> Option<T> {
                 CFRunLoop::run_in_mode(unsafe { kCFRunLoopDefaultMode }, 0.01, true);
             }
         }
+    }
+}
+
+/// Lets the app give up its focus first, for at most `limit`. A click on its menu bar icon takes
+/// the focus away, and AppKit closes a menu that is already open when that news arrives. Every
+/// other event stays queued in its place.
+pub fn finish_deactivating(limit: Duration) {
+    let Some(main) = MainThreadMarker::new() else { return };
+    let app = NSApplication::sharedApplication(main);
+    if !app.isActive() {
+        return;
+    }
+    let deadline = NSDate::dateWithTimeIntervalSinceNow(limit.as_secs_f64());
+    let next = |take| {
+        app.nextEventMatchingMask_untilDate_inMode_dequeue(
+            NSEventMask::AppKitDefined,
+            Some(&deadline),
+            unsafe { NSDefaultRunLoopMode },
+            take,
+        )
+    };
+    if next(false).is_some_and(|event| event.subtype() == NSEventSubtype::ApplicationDeactivated)
+        && let Some(event) = next(true)
+    {
+        app.sendEvent(&event);
     }
 }
 

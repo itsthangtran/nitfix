@@ -1,5 +1,5 @@
 {
-  "commit": "a34ee7a",
+  "commit": "3dd2f6b",
   "macos": "27.3",
   "env": "vm",
   "steps": [
@@ -7,10 +7,13 @@
     "arrived with a number",
     "package whole",
     "original",
-    "Option+Shift+Command+M and the picker"
+    "Option+Shift+Command+M and the picker",
+    "copy arrives on the other volume, numbered",
+    "original stays"
   ],
-  "observed": "nothing replaced [old]; arrived with a number [a]; package whole [yes]; original [yes]; Option+Shift+Command+M and the picker [b.txt,deep yes]",
+  "observed": "nothing replaced [old]; arrived with a number [a]; package whole [yes]; original [yes]; Option+Shift+Command+M and the picker [b.txt,deep yes]; copy arrives on the other volume, numbered [old new]; original stays [new]. The other volume was a disk image",
   "artifacts": [
-    "verification/scripts/finder/transfer.sh"
+    "verification/scripts/finder/transfer.sh",
+    "verification/scripts/finder/volume.sh"
   ]
 }

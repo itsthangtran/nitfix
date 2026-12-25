@@ -22,7 +22,7 @@ check $P "setting removed" [ -z "$(defaults read com.apple.screencapture showsCu
 verdict $P
 
 C=screenshot-copy
-echo before | pbcopy; take; sleep 1; check $C "off: clipboard untouched" eq "$(pbpaste)" before
+echo before | pbcopy; take; sleep 1; check $C "off: clipboard untouched" clip_is before
 nitfixctl enable $C; sleep 1; take
 copied() { osascript -e 'clipboard info' | grep -q PNGf; }
 check $C "on: an image is copied" until_true 6 copied; osascript -e 'clipboard info'

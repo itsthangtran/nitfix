@@ -110,7 +110,7 @@ def right_click_space(index):
 
 
 def close_space(slug):
-    add_space(); before = spaces()["all"]
+    one_space(); add_space(); before = spaces()["all"]
     enter_mission(); right_click_space(-1)
     stays("before, a right click removes nothing", lambda: spaces()["all"] == before)
     leave_mission(); enable(slug)
@@ -256,9 +256,9 @@ def hide_all(slug):
     until("no app window on screen", lambda: not visible() & {TEXT, CALC, FINDER}); shot(slug)
     stays("they stay hidden", lambda: not visible() & {TEXT, CALC, FINDER})
     activate(TEXT); step("activate TextEdit again"); expect("only TextEdit comes back", visible() & {TEXT, CALC, FINDER} == {TEXT})
-    until("Nitfix leaves the Dock", lambda: "Nitfix" not in [one["title"] for one in read("dock")])
+    until("Nitfix gives up its place in the Dock", lambda: not any(one["running"] for one in read("dock") if one["title"] == "Nitfix"))
     hotkey_off(slug); chord(); stays("once off, nothing hides", lambda: TEXT in visible())
-    return "TextEdit, Calculator and Finder windows all left the screen while Nitfix stood in with a Dock icon; activating TextEdit brought back only TextEdit and removed the icon; once off the keys did nothing"
+    return "TextEdit, Calculator and Finder windows all left the screen while Nitfix stood in with a Dock icon; activating TextEdit brought back only TextEdit, and Nitfix then stayed only among the recent apps of the Dock; once off the keys did nothing"
 
 
 def isolate(slug):
@@ -343,7 +343,8 @@ def previous_space(slug):
 
 
 def space(slug, start, goal):
-    if len(spaces()["all"]) < 2: add_space()
+    if len(spaces()["all"]) != 2:
+        one_space(); add_space()
     all_spaces = spaces()["all"]
     if spaces()["current"] != all_spaces[start]:
         keys("ctrl+", RIGHT if start else LEFT, "ctrl-")

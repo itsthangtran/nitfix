@@ -81,7 +81,7 @@ case "${1:-}" in
     lease=lease-$$-$(date +%s)
     rm -rf "$EXCHANGE/$lane"/lease-*
     swap=$EXCHANGE/$lane/$lease
-    if [ -n "${RELEASE:-}" ]; then ditto -xk "$ROOT"/build/dist/Nitfix-*.zip "$swap"; else ditto "$ROOT/build/Nitfix.app" "$swap/Nitfix.app"; fi
+    if [ -n "${RELEASE:-}" ]; then ditto -xk "$(ls -t "$ROOT"/build/dist/Nitfix-*.zip | head -1)" "$swap"; else ditto "$ROOT/build/Nitfix.app" "$swap/Nitfix.app"; fi
     ditto "$ROOT/verification/scripts" "$swap/scripts"
     mkdir "$swap/out"
     tart exec "$lane" bash -ec '

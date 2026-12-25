@@ -1,0 +1,19 @@
+{
+  "commit": "58749644e6b3ce15065af053c3a5dc87336ad265",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "set the hotkey cmd+ctrl+alt+k for reset-app-permissions",
+    "press it",
+    "choose Calculator in the panel",
+    "click Reset",
+    "remove the hotkey and turn the action off"
+  ],
+  "observed": "After choosing Calculator and confirming, its two grants were gone and it reopened",
+  "artifacts": [
+    "verification/scripts/apps/run.py",
+    "verification/scripts/lib/desk.py",
+    "verification/scripts/lib/desk.swift",
+    "verification/scripts/lib/drive.py"
+  ]
+}
