@@ -1,8 +1,8 @@
-//! Feature states that show every row and every option control.
+//! A window with everything turned on and allowed, and an option of each type.
 
 use nitfix_app::{
     hotkey,
-    ui::{Page, State},
+    ui::{Command, State},
 };
 use nitfix_core::{
     CATALOG, FeatureId, Permission,
@@ -12,106 +12,52 @@ use nitfix_core::{
 use serde_json::{Value, json};
 use std::sync::Arc;
 
-pub const OPTIONS: FeatureId = FeatureId::DarkModeToggle;
-/// On, but stopped by a missing permission.
-pub const BLOCKED: FeatureId = FeatureId::FinderCutPaste;
-
-fn spec(key: &str, label: &str, control: Control) -> OptionSpec {
-    OptionSpec { key: key.into(), label: label.into(), control }
-}
-
-fn specs() -> Vec<OptionSpec> {
-    let choices = [("ask", "Ask every time"), ("follow", "Follow the system"), ("never", "Never")];
-    vec![
-        spec("sound", "Play a sound", Control::Switch { default: true }),
-        spec(
-            "mode",
-            "When an app has its own appearance",
-            Control::Choice {
-                default: "follow".into(),
-                choices: choices.map(|(value, label)| (value.into(), label.into())).into(),
-            },
-        ),
-        spec(
-            "delay",
-            "Wait before switching",
-            Control::Number { default: 1.5, min: 0.0, max: 10.0, step: 0.5, unit: "s".into() },
-        ),
-        spec("label", "Text to show", Control::Text { default: "Dark mode".into() }),
-        spec("folder", "Wallpaper folder", Control::Folder),
-        spec("folders", "Folders to skip", Control::FolderList),
-        spec("app", "Open afterwards", Control::App),
-        spec("apps", "Apps that stay light", Control::AppList),
-        spec("undo", "Hotkey to switch back", Control::Hotkey),
-    ]
-}
-
-pub fn features() -> Vec<FeatureState> {
-    CATALOG
+pub fn features(enabled: bool) -> Arc<Vec<FeatureState>> {
+    let mut features: Vec<_> = CATALOG
         .iter()
-        .enumerate()
-        .map(|(index, entry)| {
-            let mut state = FeatureState {
-                id: entry.id,
-                enabled: index % 5 == 0,
-                hotkey: None,
-                options: Value::Null,
-                specs: Vec::new(),
-                problem: None,
-            };
-            if entry.id == OPTIONS {
-                state.enabled = true;
-                state.hotkey = hotkey::parse("cmd+alt+d").ok();
-                state.specs = specs();
-                state.options = json!({
-                    "folders": ["/Users/Shared/Projects", "/Library/Desktop Pictures"],
-                    "app": "com.apple.TextEdit",
-                    "apps": ["com.apple.Preview", "com.apple.iWork.Keynote"],
-                });
-            }
-            if entry.id == FeatureId::ShortcutInspector {
-                state.enabled = true;
-            }
-            if entry.id == BLOCKED {
-                state.enabled = true;
-                state.problem = Some("Nitfix needs the Accessibility permission to do this.".into());
-            }
-            state
+        .map(|entry| FeatureState {
+            id: entry.id,
+            enabled,
+            hotkey: None,
+            options: Value::Null,
+            specs: Vec::new(),
+            problem: None,
         })
-        .collect()
+        .collect();
+    let formats = [("hex", "Hex"), ("rgb", "RGB"), ("oklch", "OKLCH")];
+    let color = &mut features[FeatureId::PickColor as usize];
+    color.hotkey = hotkey::parse("cmd+alt+c").ok();
+    color.options = json!({"kept": 1});
+    color.specs = vec![OptionSpec {
+        key: "format".into(),
+        label: "Copy as".into(),
+        control: Control::Choice {
+            default: "hex".into(),
+            choices: formats.map(|(value, label)| (value.into(), label.into())).into(),
+        },
+    }];
+    let quit = &mut features[FeatureId::QuitOnLastWindow as usize];
+    quit.options = json!({"excluded-apps": ["com.apple.TextEdit"]});
+    quit.specs = vec![OptionSpec {
+        key: "excluded-apps".into(),
+        label: "Never quit these apps".into(),
+        control: Control::AppList,
+    }];
+    Arc::new(features)
 }
 
-/// What the inspector answers for a combination that several parties react to.
-pub const FINDING: &str = r#"{
-    "combo": "⇧⌘4",
-    "system": ["Save picture of selected area as a file"],
-    "apps": [
-        {"name": "Karabiner", "bundle": "org.pqrs.Karabiner", "path": "/Applications/Karabiner.app", "evidence": "tap"},
-        {"name": "helper", "bundle": "", "path": "/usr/local/libexec/helper", "evidence": "likely"}
-    ],
-    "front": {"name": "TextEdit", "bundle": "com.apple.TextEdit", "path": "/System/Applications/TextEdit.app", "evidence": "front"},
-    "own": true,
-    "notes": ["The active app gets every key, so its own shortcuts are not listed.", "Apps opened after Detect are not included. Wait a moment between presses."]
-}"#;
-
-pub fn inspect(state: &mut State) {
-    state.show(Page::ShortcutInspector);
-    state.set_inspection(true, FINDING);
+pub fn state(send: impl Fn(Command) + 'static) -> State {
+    let mut state = State::new(false, send);
+    state.set_features(features(true));
+    state.set_access(vec![Permission::Accessibility, Permission::ScreenRecording, Permission::Automation], true);
+    state.name_apps(vec![("com.apple.TextEdit".into(), "TextEdit".into())]);
+    state
 }
 
-pub fn fill(state: &mut State) {
-    state.set_features(Arc::new(features()));
-    state.set_permissions(vec![
-        (Permission::Accessibility, false),
-        (Permission::ScreenRecording, true),
-        (Permission::FullDiskAccess, false),
-        (Permission::Automation, true),
-        (Permission::Microphone, false),
-        (Permission::Notifications, false),
-    ]);
-    state.name_apps(vec![
-        ("com.apple.TextEdit".into(), "TextEdit".into()),
-        ("com.apple.Preview".into(), "Preview".into()),
-        ("com.apple.iWork.Keynote".into(), "Keynote".into()),
-    ]);
+/// Before the first choice, with nothing allowed yet.
+pub fn first_run(send: impl Fn(Command) + 'static) -> State {
+    let mut state = State::new(true, send);
+    state.set_features(features(false));
+    state.set_access(Vec::new(), false);
+    state
 }

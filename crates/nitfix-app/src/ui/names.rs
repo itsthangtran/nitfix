@@ -2,104 +2,48 @@
 
 use nitfix_core::{Group, Permission};
 
-/// Sidebar order. Places other apps show Nitfix items come last.
-pub const GROUPS: [Group; 21] = [
-    Group::Finder,
-    Group::Windows,
-    Group::Dock,
-    Group::Apps,
-    Group::Keyboard,
-    Group::Pointer,
-    Group::MenuBar,
-    Group::Audio,
-    Group::Clipboard,
-    Group::ScreenCapture,
-    Group::Screenshots,
-    Group::Notifications,
-    Group::Sharing,
-    Group::Files,
-    Group::Toggles,
-    Group::Utilities,
-    Group::AppleApps,
-    Group::System,
-    Group::FinderMenu,
-    Group::Services,
-    Group::Shortcuts,
-];
+pub const GROUPS: [Group; 4] = [Group::Fixes, Group::ScreenCapture, Group::MenuBar, Group::FinderMenu];
 
 pub fn group(group: Group) -> &'static str {
     match group {
-        Group::Finder => "Finder",
-        Group::Windows => "Windows",
-        Group::Dock => "Dock",
-        Group::Apps => "Apps",
-        Group::Keyboard => "Keyboard",
-        Group::ScreenCapture => "Screen capture",
-        Group::Screenshots => "Screenshots",
-        Group::Audio => "Audio",
-        Group::Clipboard => "Clipboard",
-        Group::Utilities => "Utilities",
-        Group::Pointer => "Mouse and trackpad",
+        Group::Fixes => "Fixes",
+        Group::ScreenCapture => "Screen",
         Group::MenuBar => "Menu bar",
-        Group::Notifications => "Notifications",
-        Group::Sharing => "Sharing",
-        Group::Files => "Files",
-        Group::Toggles => "Toggles",
-        Group::AppleApps => "Apple apps",
-        Group::System => "System",
         Group::FinderMenu => "Finder menu",
-        Group::Services => "Services",
-        Group::Shortcuts => "Shortcuts",
     }
 }
 
-/// What a group is for, where its place in macOS is not obvious.
-pub fn group_note(group: Group) -> Option<&'static str> {
+/// Where to find the items of a group.
+pub fn group_note(group: Group) -> &'static str {
     match group {
-        Group::FinderMenu => Some("These items appear when you right-click files or folders in Finder."),
-        Group::Services => Some("These items appear in the Services menu of any app that shares text or files."),
-        Group::Shortcuts => {
-            Some("These actions are always available in the Shortcuts app. There is nothing to turn on.")
+        Group::Fixes => "These work by themselves while they are on.",
+        Group::ScreenCapture | Group::MenuBar => {
+            "A switch puts the item in the menu of the Nitfix icon. Click it there to use it."
         }
-        _ => None,
+        Group::FinderMenu => "Right-click a file, a folder or an empty place in Finder to use these.",
     }
 }
 
-pub const PERMISSIONS: [Permission; 6] = [
-    Permission::Accessibility,
-    Permission::ScreenRecording,
-    Permission::FullDiskAccess,
-    Permission::Automation,
-    Permission::Microphone,
-    Permission::Notifications,
-];
+/// The most needed permission comes first.
+pub const PERMISSIONS: [Permission; 3] =
+    [Permission::Accessibility, Permission::ScreenRecording, Permission::Automation];
 
 pub fn permission(permission: Permission) -> &'static str {
     match permission {
         Permission::Accessibility => "Accessibility",
         Permission::ScreenRecording => "Screen recording",
-        Permission::FullDiskAccess => "Full disk access",
         Permission::Automation => "Automation",
-        Permission::Microphone => "Microphone",
-        Permission::Notifications => "Notifications",
     }
 }
 
-/// `text`, followed by the name that System Settings uses for the permission when it is another one.
-pub fn with_settings_name(text: &str, permission: Permission) -> String {
+pub fn permission_reason(permission: Permission) -> String {
+    let reason = match permission {
+        Permission::Accessibility => "Lets Nitfix react to keys and clicks, and change windows.",
+        Permission::ScreenRecording => "Lets Nitfix read text and codes on the screen.",
+        Permission::Automation => "Lets Nitfix ask Finder and your terminal to do things.",
+    };
     match nitfix_platform::permissions::settings_name(permission) {
-        Some(name) => format!("{}. System Settings calls it “{name}”.", text.trim_end_matches('.')),
-        None => text.to_owned(),
-    }
-}
-
-pub fn permission_reason(permission: Permission) -> &'static str {
-    match permission {
-        Permission::Accessibility => "Reads and moves windows, and reacts to keys, clicks and scrolling.",
-        Permission::ScreenRecording => "Reads what is on screen to capture it or pick out its text, codes and colors.",
-        Permission::FullDiskAccess => "Reads files and settings that macOS keeps private to other apps.",
-        Permission::Automation => "Asks other apps, such as Finder or Mail, to do something for you.",
-        Permission::Microphone => "Listens to the audio input for features that work with sound.",
-        Permission::Notifications => "Shows you a result or a warning when no window is open.",
+        Some(name) => format!("{reason} System Settings calls it “{name}”."),
+        None => reason.into(),
     }
 }

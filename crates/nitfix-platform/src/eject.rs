@@ -55,15 +55,12 @@ fn removable(url: &NSURL) -> bool {
     }
 }
 
-/// Unmounts a volume. `whole_disk` also unmounts its other partitions and ejects the disk.
-/// Blocks for up to a minute and never shows a dialog.
-pub fn unmount(volume: &Path, whole_disk: bool) -> Result<()> {
+/// Unmounts a volume and the other partitions of its disk, and ejects the disk. Blocks for up to
+/// a minute and never shows a dialog.
+pub fn unmount(volume: &Path) -> Result<()> {
     let url: Retained<NSURL> =
         NSURL::from_file_path(volume).ok_or_else(|| anyhow!("{} is not a valid path", volume.display()))?;
-    let mut options = NSFileManagerUnmountOptions::WithoutUI;
-    if whole_disk {
-        options |= NSFileManagerUnmountOptions::AllPartitionsAndEjectDisk;
-    }
+    let options = NSFileManagerUnmountOptions::WithoutUI | NSFileManagerUnmountOptions::AllPartitionsAndEjectDisk;
     let (tx, rx) = mpsc::channel();
     let done = RcBlock::new(move |error: *mut NSError| {
         let _ = tx.send(unsafe { error.as_ref() }.map(|error| error.localizedDescription().to_string()));
@@ -76,44 +73,12 @@ pub fn unmount(volume: &Path, whole_disk: bool) -> Result<()> {
     }
 }
 
-/// The physical disk that holds a volume, such as `disk4`. Volumes with the same one leave together.
-pub fn disk(volume: &Path) -> Result<String> {
-    let info = process::run("/usr/sbin/diskutil", &["info".as_ref(), volume.as_os_str()], Duration::from_secs(20))?;
-    parse_disk(&info).ok_or_else(|| anyhow!("The disk of {} is unknown", volume.display()))
-}
-
-fn parse_disk(info: &str) -> Option<String> {
-    let field = |name: &str| {
-        info.lines().find_map(|line| {
-            let (key, value) = line.split_once(':')?;
-            (key.trim() == name).then(|| value.trim().to_owned())
-        })
-    };
-    let device = field("APFS Physical Store").or_else(|| field("Part of Whole"))?;
-    let digits = device.strip_prefix("disk")?.find(|c: char| !c.is_ascii_digit()).map_or(device.len(), |at| at + 4);
-    Some(device[..digits].to_owned())
-}
-
-/// Stops a running Time Machine backup, which keeps its disk busy. Returns whether one ran.
-pub fn stop_backup() -> Result<bool> {
+/// Stops a running Time Machine backup, which keeps its disk busy.
+pub fn stop_backup() -> Result<()> {
     let limit = Duration::from_secs(20);
     let status = process::run("/usr/bin/tmutil", &["status"], limit)?;
-    if !status.contains("Running = 1") {
-        return Ok(false);
+    if status.contains("Running = 1") {
+        process::run("/usr/bin/tmutil", &["stopbackup"], limit)?;
     }
-    process::run("/usr/bin/tmutil", &["stopbackup"], limit)?;
-    Ok(true)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::parse_disk;
-
-    #[test]
-    fn volumes_of_one_apfs_container_share_the_physical_disk() {
-        let apfs = "   Device Identifier:         disk7s1\n   Part of Whole:             disk7\n   APFS Physical Store:       disk6s2\n";
-        assert_eq!(parse_disk(apfs).as_deref(), Some("disk6"));
-        assert_eq!(parse_disk("   Part of Whole:             disk12\n").as_deref(), Some("disk12"));
-        assert_eq!(parse_disk("no such disk"), None);
-    }
+    Ok(())
 }
