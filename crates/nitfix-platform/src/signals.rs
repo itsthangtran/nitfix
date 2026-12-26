@@ -1,7 +1,9 @@
-//! Sources of core `Signal`s. The engine owns one of each; every guard stops when dropped.
+//! Sources of core `Signal`s, and watching a folder. Every guard stops when dropped.
 
 use crate::{apps, main_thread::AssertSend};
+use anyhow::{Context, Result, bail};
 use block2::RcBlock;
+use dispatch2::{DispatchQueue, DispatchRetained};
 use nitfix_core::Signal;
 use objc2::{Message, rc::Retained, runtime::ProtocolObject};
 use objc2_app_kit::{
@@ -10,11 +12,24 @@ use objc2_app_kit::{
     NSWorkspaceDidLaunchApplicationNotification, NSWorkspaceDidTerminateApplicationNotification,
     NSWorkspaceDidWakeNotification,
 };
+use objc2_core_foundation::{CFArray, CFString};
+use objc2_core_services::{
+    ConstFSEventStreamRef, FSEventStreamContext, FSEventStreamCreate, FSEventStreamEventFlags, FSEventStreamEventId,
+    FSEventStreamInvalidate, FSEventStreamRef, FSEventStreamRelease, FSEventStreamSetDispatchQueue, FSEventStreamStart,
+    FSEventStreamStop, kFSEventStreamCreateFlagFileEvents, kFSEventStreamCreateFlagNoDefer,
+    kFSEventStreamEventIdSinceNow,
+};
 use objc2_foundation::{
     NSDistributedNotificationCenter, NSNotification, NSNotificationCenter, NSNotificationName, NSObjectProtocol,
     NSString,
 };
-use std::{ptr::NonNull, sync::Arc};
+use std::{
+    ffi::{CStr, OsStr, c_char, c_void},
+    os::unix::ffi::OsStrExt,
+    path::{Path, PathBuf},
+    ptr::{self, NonNull},
+    sync::Arc,
+};
 
 type Sink = Arc<dyn Fn(Signal) + Send + Sync>;
 type AppEvent = (&'static NSNotificationName, fn(String, i32) -> Signal);
@@ -84,5 +99,114 @@ impl Drop for Workspace {
         for (center, token) in self.tokens.get() {
             unsafe { center.removeObserver((**token).as_ref()) };
         }
+    }
+}
+
+struct WatchContext {
+    /// What the caller asked for, and the real folder the system reports paths under.
+    dir: PathBuf,
+    real: PathBuf,
+    sink: Box<dyn Fn(PathBuf) + Send>,
+}
+
+/// Reports changes anywhere under one folder.
+pub struct FolderWatch {
+    stream: FSEventStreamRef,
+    queue: DispatchRetained<DispatchQueue>,
+    context: *mut WatchContext,
+}
+
+// The stream is driven by its own serial queue and FSEvents calls are thread safe.
+unsafe impl Send for FolderWatch {}
+
+/// `sink` runs on a private queue. One change can be reported more than once.
+pub fn watch_folder(dir: &Path, sink: impl Fn(PathBuf) + Send + 'static) -> Result<FolderWatch> {
+    let real = dir.canonicalize().with_context(|| format!("{} cannot be watched", dir.display()))?;
+    let path = CFString::from_str(&real.to_string_lossy());
+    let context = Box::into_raw(Box::new(WatchContext { dir: dir.to_owned(), real, sink: Box::new(sink) }));
+    let mut stream_context =
+        FSEventStreamContext { version: 0, info: context.cast(), retain: None, release: None, copyDescription: None };
+    let queue = DispatchQueue::new("io.github.itsthangtran.nitfix.folder", None);
+    let stream = unsafe {
+        FSEventStreamCreate(
+            None,
+            Some(on_paths),
+            &mut stream_context,
+            CFArray::from_objects(&[&*path]).as_opaque(),
+            kFSEventStreamEventIdSinceNow,
+            0.2,
+            kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagNoDefer,
+        )
+    };
+    if stream.is_null() {
+        drop(unsafe { Box::from_raw(context) });
+        bail!("{} cannot be watched", dir.display());
+    }
+    let watch = FolderWatch { stream, queue, context };
+    unsafe { FSEventStreamSetDispatchQueue(stream, Some(&watch.queue)) };
+    if !unsafe { FSEventStreamStart(stream) } {
+        bail!("{} cannot be watched", dir.display());
+    }
+    Ok(watch)
+}
+
+impl Drop for FolderWatch {
+    fn drop(&mut self) {
+        unsafe {
+            FSEventStreamStop(self.stream);
+            FSEventStreamInvalidate(self.stream);
+            FSEventStreamRelease(self.stream);
+        }
+        // A callback may still be running, so free its context behind it on the same queue.
+        let context = unsafe { AssertSend::new(self.context) };
+        self.queue.exec_async(move || drop(unsafe { Box::from_raw(context.into_inner()) }));
+    }
+}
+
+unsafe extern "C-unwind" fn on_paths(
+    _stream: ConstFSEventStreamRef,
+    context: *mut c_void,
+    count: usize,
+    paths: NonNull<c_void>,
+    _flags: NonNull<FSEventStreamEventFlags>,
+    _ids: NonNull<FSEventStreamEventId>,
+) {
+    let context = unsafe { &*context.cast::<WatchContext>() };
+    let paths = unsafe { std::slice::from_raw_parts(paths.cast::<*const c_char>().as_ptr(), count) };
+    for path in paths.iter().filter(|path| !ptr::eq(**path, ptr::null())) {
+        let path = Path::new(OsStr::from_bytes(unsafe { CStr::from_ptr(*path) }.to_bytes()));
+        (context.sink)(match path.strip_prefix(&context.real) {
+            Ok(rest) if rest.as_os_str().is_empty() => context.dir.clone(),
+            Ok(rest) => context.dir.join(rest),
+            Err(_) => path.to_owned(),
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{sync::mpsc, time::Duration};
+
+    #[test]
+    fn folder_changes_use_the_path_the_caller_gave() -> Result<()> {
+        // /tmp is a link to /private/tmp, which is what the system reports.
+        let dir = PathBuf::from(format!("/tmp/nitfix-watch-{}", std::process::id()));
+        std::fs::create_dir_all(&dir)?;
+        let (tx, rx) = mpsc::channel();
+        let watch = watch_folder(&dir, move |path| {
+            let _ = tx.send(path);
+        })?;
+        let file = dir.join("new.txt");
+        std::fs::write(&file, "x")?;
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        let mut seen = false;
+        while !seen && std::time::Instant::now() < deadline {
+            seen = rx.recv_timeout(Duration::from_secs(1)).is_ok_and(|path| path == file);
+        }
+        drop(watch);
+        std::fs::remove_dir_all(&dir)?;
+        assert!(seen);
+        Ok(())
     }
 }
