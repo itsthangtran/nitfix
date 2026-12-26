@@ -174,6 +174,7 @@ func rows(_ menu: AXUIElement) -> [[String: Any]] {
         guard !title.isEmpty else { return nil }
         var row: [String: Any] = ["title": title]
         if text(item, "AXEnabled") == "0" { row["disabled"] = true }
+        if !text(item, "AXMenuItemMarkChar").isEmpty { row["checked"] = true }
         if let sub = children(item).first { row["children"] = rows(sub) }
         return row
     }

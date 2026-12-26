@@ -27,7 +27,7 @@ pub fn features() -> Vec<Box<dyn Feature>> {
     features.extend(admin::features());
     features.extend(system::features());
     features.push(Box::new(hot_corners::HotCorners));
-    features.push(Box::new(iphone::IphoneNotifications));
+    features.push(Box::new(iphone::IphoneNotifications::default()));
     features.push(Box::new(accent::HiddenAccent::default()));
     features.push(Box::new(recents::ClearRecents));
     features
