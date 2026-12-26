@@ -79,6 +79,10 @@ def moved(level, action, start=0.5):
     return round((level.get() - before) * 64, 1)
 
 
+def running(name):
+    return subprocess.run(["pgrep", "-x", name], capture_output=True).returncode == 0
+
+
 def near(found, wanted):
     return all(abs(one - other) <= 0.3 for one, other in zip(found, wanted))
 
@@ -257,24 +261,21 @@ def pane(case, titles):
     def shown():
         return any(place in ("title", "AXHeading", "AXHeading in sheet", "AXStaticText in sheet") for place in places())
 
-    def running():
-        return ask("running settings") == "yes"
-
-    if running():
+    if running("System Settings"):
         raise Skip("System Settings is open; quit it first")
     case.note(f"looking for {titles}")
     case.on()
     case.hotkey()
     try:
         case.press()
-        case.check("The shortcut opens System Settings", until(running, 10))
+        case.check("The shortcut opens System Settings", until(lambda: running("System Settings"), 10))
         case.check("It shows the heading of the pane", until(shown, 25), places())
         time.sleep(2)
         case.check("The pane stays", shown(), places())
     finally:
         case.off()
         ask("quit settings")
-        until(lambda: not running(), 8)
+        until(lambda: not running("System Settings"), 8)
 
 
 @row("open-hide-my-email")
@@ -290,16 +291,21 @@ def private_relay(case):
 @row("textedit-blank-document")
 def textedit(case):
     ask = case.harness.ask
-    if ask("running textedit") == "yes":
+    if running("TextEdit"):
         raise Skip("TextEdit is open; quit it first")
 
     def opened():
+        # Nitfix looks for a running TextEdit 1.2 seconds after a change, to offer a restart. Opening it earlier brings
+        # up that question.
+        time.sleep(2)
         sh("open", "-a", "TextEdit")
         until(lambda: ask("documents") != "documents 0 blank 0 other 0", 8)
         time.sleep(2)
         found = ask("documents")
         ask("quit textedit")
-        until(lambda: ask("running textedit") == "no", 8)
+        if not until(lambda: not running("TextEdit"), 8):
+            raise RuntimeError("TextEdit did not quit")
+        time.sleep(1)
         return found
 
     found = opened()

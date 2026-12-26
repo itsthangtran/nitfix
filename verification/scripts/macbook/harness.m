@@ -124,7 +124,6 @@ static NSString *answer(char *line) {
     if (!strncmp(line, "touch ", 6)) { frame(line + 6); return @"ok"; }
     if (sscanf(line, "find %31s %n", name, &start) == 1 && start && line[start]) return places(app(name), @(line + start));
     if (!strcmp(line, "documents")) return documents(app("textedit"));
-    if (sscanf(line, "running %31s", name) == 1) return app(name) ? @"yes" : @"no";
     if (sscanf(line, "quit %31s", name) == 1) return [app(name) terminate] ? @"ok" : @"no";
     return @"error: request";
 }

@@ -56,8 +56,10 @@ case "${1:-}" in
           ditto "$ROOT/tools/host.sh" "$stage/tools/host.sh"
           ditto "$ROOT/verification/scripts" "$stage/verification/scripts"
         fi
-        ssh "$host" 'rm -rf ~/.cache/nitfix-host && mkdir -p ~/.cache/nitfix-host'
-        tar -C "$stage" --no-xattrs -cf - build/Nitfix.app $([ "$1" = install ] || echo build/harness.dylib) tools/host.sh verification/scripts | ssh "$host" 'tar -C ~/.cache/nitfix-host -xf -'
+        # The old copy stays until the new one is complete, because only it can uninstall.
+        ssh "$host" 'rm -rf ~/.cache/nitfix-host.new && mkdir -p ~/.cache/nitfix-host.new'
+        tar -C "$stage" --no-xattrs -cf - build/Nitfix.app $([ "$1" = install ] || echo build/harness.dylib) tools/host.sh verification/scripts | ssh "$host" 'tar -C ~/.cache/nitfix-host.new -xf -'
+        ssh "$host" 'rm -rf ~/.cache/nitfix-host && mv ~/.cache/nitfix-host.new ~/.cache/nitfix-host'
         ;;
     esac
     code=0
