@@ -8,6 +8,7 @@ if not (os.path.exists(DESK) and os.path.exists(DESK + ".swift") and filecmp.cmp
     sh("swiftc", "-swift-version", "5", "-suppress-warnings", "-o", DESK, source, timeout=200)
     shutil.copy(source, DESK + ".swift")
 
+APP = "io.github.itsthangtran.nitfix"
 TEXT, CALC = "com.apple.TextEdit", "com.apple.calculator"
 W, Q, H = 13, 12, 4
 LEFT, RIGHT = 123, 124
@@ -195,6 +196,25 @@ def off(slug):
     time.sleep(0.4)
 
 
+def ended():
+    return subprocess.run(["pgrep", "-xq", "nitfix"]).returncode
+
+
+def ways_out(slug, check):
+    """`check` proves that macOS behaves as usual. It has to pass once the feature is off, and after Nitfix quit or crashed with it on."""
+    off(slug)
+    check()
+    for how, end in (("quit", lambda: ui("tray", APP, "Quit Nitfix")), ("kill -9", lambda: sh("pkill", "-9", "-x", "nitfix"))):
+        enable(slug)
+        end()
+        until(f"Nitfix to end after {how}", ended)
+        step(f"turn it on and end Nitfix: {how}")
+        try:
+            check()
+        finally:
+            start_app()
+
+
 def run_desk(cases, artifact, cleanup):
     """`run_cases` that leaves Mission Control and clears the options after each case."""
     def tidy(slug, case):
@@ -211,12 +231,10 @@ def run_desk(cases, artifact, cleanup):
                     except Exception as error:
                         print(f"  cleanup: {error}")
         return run
-    commit = pathlib.Path(__file__).resolve().parents[1] / "bundle-commit"
-    print("bundle", commit.read_text().strip() if commit.exists() else "unknown", flush=True)
-    # Settings opens on the first launch and would lie among the test windows.
+    # Without saved settings the welcome window opens and would lie among the test windows.
     sh("pkill", "-x", "nitfix", check=False)
-    until("the app to end", lambda: subprocess.run(["pgrep", "-xq", "nitfix"]).returncode)
-    write(HOME / "Library/Application Support/Nitfix/launched")
+    until("the app to end", ended)
+    write(HOME / "Library/Application Support/Nitfix/settings.json", '{"features": {}}')
     try:
         run_cases({slug: tidy(slug, case) for slug, case in cases.items()}, artifact)
     finally:
