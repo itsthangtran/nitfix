@@ -1,144 +1,199 @@
-"""The app shell: menu bar menu, Settings window, switches, links, launch at login and quit.
+"""The app itself: first screen, permission step, window, menu, launch at login and quit.
 
 These are not catalog features, so this prints PASS or FAIL and writes no evidence.
 """
-import json, subprocess, sys
+import os, subprocess, sys, time
 
 import drive as d
+import shell as s
 
-APP = "Nitfix"
-EXTENSION = "io.github.itsthangtran.nitfix.finder"
-
-
-def windows():
-    return json.loads(d.ui("windows", APP))
+COPY_PATH = "finder-menu.copy-path"
 
 
-def tray():
-    return d.titles(json.loads(d.ui("tray", APP)))
+def on():
+    return {slug for slug, state in d.states().items() if state["enabled"]}
 
 
-def pid():
-    return d.sh("pgrep", "-x", "nitfix", check=False)
+def confirm():
+    """A finished first run, for checks that need the normal window. Leaves it open."""
+    s.launch(clean=True)
+    s.first_screen()
+    s.press("turn-on")
+    d.until("the features", lambda: s.ON_CLICK <= on())
+    d.until("the next screen", lambda: {"One more step", "Fixes"} & set(s.texts()))
+    if s.has("finish"):
+        s.press("finish")
+    d.until("the normal window", lambda: "Fixes" in s.texts())
 
 
-def menu_opens():
-    d.ctl("enable", "dark-mode-toggle", check=False)
-    rows = tray()
-    for row in ("Settings…", "Launch at login", "Quit Nitfix"):
-        d.expect(f"{row} is missing from {rows}", row in rows)
-    return ", ".join(rows)
+def first_screen_changes_nothing():
+    s.launch(clean=True)
+    s.first_screen()
+    d.shot("shell-first-screen")
+    d.same("preselected", s.chosen(), s.RECOMMENDED)
+    d.expect("launch at login is not preselected", s.value("choose-launch-at-login"))
+    d.same("menu", d.titles(s.menu_rows()), s.APP_ROWS)
+    s.press("choose-finder-cut-paste")
+    s.close()
+    d.same("features on", on(), set())
+    d.expect("settings were written", not s.SETTINGS.exists())
+    d.expect("the login item was registered", not s.login_item())
+    s.launch()
+    s.first_screen()
+    return "closed without a choice: nothing on, no settings.json, no login item, and back after a relaunch"
 
 
-def menu_opens_every_time():
-    """A click must open the menu whatever Nitfix was doing just before."""
-    missed = {}
-    link_opens()
-    for hold in ("30", "80", "150"):
-        for pause in (0.3, 1):
-            key = f"{hold} ms press after {pause} s"
-            missed[key] = 0
-            for _ in range(8):
-                d.ui("press", APP, "switch-finder-menu.copy-path")
-                d.time.sleep(pause)
-                done = subprocess.run([d.UI, "tray", APP], capture_output=True, env={**d.os.environ, "HOLD_MS": hold})
-                if done.returncode:
-                    missed[key] += 1
-                    d.shot("tray-missed")
-    d.expect(f"missed clicks: {missed}", not any(missed.values()))
-    return "48 of 48 clicks opened the menu"
+def nitfixctl_works_behind_it():
+    s.launch(clean=True)
+    s.first_screen()
+    d.enable("pick-color", {"format": "rgb"})
+    d.same("features on", on(), {"pick-color"})
+    d.expect("the first screen went away", "Welcome to Nitfix" in s.texts())
+    d.expect("the menu lacks the action", "Pick a color" in d.titles(s.menu_rows()))
+    s.launch()
+    time.sleep(3)
+    d.expect("the first screen came back over saved settings", not s.window())
+    return "enable, set and list worked, the first screen stayed, and a relaunch opened no window"
 
 
-def settings_reopens():
-    for _ in range(3):
-        d.ui("tray", APP, "Settings…")
-        d.until("the Settings window", windows)
-        d.until("Settings in front", lambda: d.ui("front") == "io.github.itsthangtran.nitfix")
-        d.ui("key", 13, "cmd")
-        d.until("Settings to close", lambda: not windows())
-    return "opened from the menu and closed with Command+W three times"
+def turning_on_is_exact():
+    s.launch(clean=True)
+    s.first_screen()
+    s.press("choose-block-music-launch")
+    s.press("choose-screenshot-copy")
+    wanted = s.RECOMMENDED - {"block-music-launch"} | {"screenshot-copy"}
+    d.same("chosen", s.chosen(), wanted)
+    s.press("turn-on")
+    d.until("the features", lambda: on() == wanted | s.ON_CLICK)
+    d.until("the login item", s.login_item)
+    d.same("saved", s.saved(), wanted | s.ON_CLICK)
+    d.same("problems", {slug: state["problem"] for slug, state in d.states().items() if state["enabled"] and state.get("problem")}, {})
+    return f"{len(wanted)} chosen fixes, {len(s.ON_CLICK)} actions and Finder items, and the login item"
 
 
-def link_opens():
-    d.sh("open", "nitfix://feature/finder-menu.copy-path")
-    d.until("the Finder menu page", lambda: "Finder menu" in d.ui("texts", APP) and windows())
-    d.until("the row", lambda: "switch-finder-menu.copy-path" in d.ui("dump", APP))
-    return "nitfix://feature/finder-menu.copy-path opened its page"
-
-
-def switch_clicks():
-    slug = "finder-menu.copy-path"
-    d.ctl("disable", slug)
-    d.sh("pluginkit", "-e", "default", "-i", EXTENSION)
-    link_opens()
-    d.ui("press", APP, f"switch-{slug}")
-    d.until("the engine to turn it on", lambda: d.states()[slug]["enabled"])
-    d.same("switch", d.ui("value", APP, f"switch-{slug}"), "1")
-    d.expect("the Finder extension was not turned on", d.sh("pluginkit", "-m", "-i", EXTENSION).startswith("+"))
-    d.ui("press", APP, f"switch-{slug}")
-    d.until("the engine to turn it off", lambda: not d.states()[slug]["enabled"])
-    return "a click turned the feature and the Finder extension on, a second click turned the feature off"
-
-
-def extension_off_is_explained():
-    slug = "finder-menu.copy-path"
-    d.ctl("disable", slug)
-    d.sh("pluginkit", "-e", "ignore", "-i", EXTENSION)
-    d.time.sleep(5.5)
+def permission_step():
+    s.set_extension("ignore")
     try:
-        d.ctl("enable", slug)
-        problem = d.states()[slug].get("problem") or ""
-        d.expect(f"no hint in {problem!r}", "Finder extension is off" in problem)
-        link_opens()
-        d.shot("shell-extension-off")
+        s.launch(clean=True)
+        s.first_screen()
+        time.sleep(1)
+        s.press("turn-on")
+        d.until("the permission step", lambda: "One more step" in s.texts())
+        time.sleep(1)
+        d.shot("shell-permission-step")
+        d.expect("the extension is not offered", s.has("open-finder-extension"))
+        d.expect("a granted permission is asked for", not s.has("open-accessibility"))
+        s.press("open-finder-extension")
+        d.until("System Settings", lambda: d.ui("front") == "com.apple.systempreferences", 15)
+        time.sleep(3)
+        d.shot("shell-extension-settings")
     finally:
-        d.sh("pluginkit", "-e", "use", "-i", EXTENSION)
-        d.ctl("disable", slug)
-    return problem
+        s.set_extension("use")
+        subprocess.run(["killall", "System Settings"])
+    time.sleep(1)
+    d.sh("open", "/Applications/Nitfix.app")
+    d.until("the step to be done", lambda: "Everything is ready." in s.texts())
+    d.shot("shell-permission-done")
+    s.press("finish")
+    d.until("the normal window", lambda: "Fixes" in s.texts())
+    return "offered the Finder extension only, opened its place in System Settings, and finished once it was on"
 
 
-def login_registers():
-    def state():
-        text = d.sh("bash", "-c", "sudo sfltool dumpbtm | grep -A9 -E 'Name: +Nitfix' | grep -m1 Disposition", check=False)
-        return "on" if "[enabled" in text else "off" if "[disabled" in text else "never registered" if not text else text
-
-    def switch():
-        d.sh("open", "nitfix://")
-        return d.until("the switch", lambda: d.ui("value", APP, "switch-launch-at-login"))
-
-    if switch() == "1":
-        d.ui("press", APP, "switch-launch-at-login")
-    d.until("launch at login to be off", lambda: state() != "on" and switch() == "0")
-    d.ui("tray", APP, "Launch at login")
-    d.until("an enabled login item after the menu click", lambda: state() == "on")
-    d.until("the switch to follow", lambda: switch() == "1")
-    d.shot("shell-general")
-    d.ui("press", APP, "switch-launch-at-login")
-    d.until("a disabled login item after the switch click", lambda: state() == "off")
-    d.same("switch", switch(), "0")
-    return "the menu click registered the login item and the Settings switch disabled it again"
-
-
-def quit_works():
-    old = pid()
-    d.ui("tray", APP, "Quit Nitfix")
-    d.until("the app to quit", lambda: not pid())
-    d.expect("Finder still shows Nitfix rows", "Copy Path" not in d.titles(d.finder_menu(container=d.fresh("quit"))))
-    d.start_app()
-    return f"pid {old} ended, then the app started again as {pid()}"
+def one_window():
+    confirm()
+    texts = s.texts()
+    d.expect("something is reported missing", not s.has("open-accessibility") and not s.has("open-finder-extension"))
+    d.expect(f"a group is missing from {texts}", {"Fixes", "Screen", "Menu bar", "Finder menu"} <= set(texts))
+    d.expect("a feature is marked Experimental", "Experimental" not in texts)
+    d.shot("shell-window")
+    for wanted in (False, True):
+        s.press(f"switch-{COPY_PATH}")
+        d.until(f"the engine to follow {wanted}", lambda: (COPY_PATH in on()) == wanted)
+        d.same("switch", s.value(f"switch-{COPY_PATH}"), wanted)
+    s.press("options-pick-color")
+    s.reveal("hotkey-pick-color")
+    d.shot("shell-options")
+    for how in ("red button", "Command+W", "red button"):
+        s.close(how)
+        s.open_window()
+    s.close()
+    d.expect("Nitfix ended", s.pid())
+    return "four groups, a switch both ways, options, and closed and opened again three times"
 
 
-failed = 0
-d.prepare()
-d.start_app()
-for check in (menu_opens, menu_opens_every_time, settings_reopens, link_opens, switch_clicks, extension_off_is_explained, login_registers, quit_works):
-    if sys.argv[1:] and check.__name__ not in sys.argv[1:]:
-        continue
+def missing_extension_is_reported():
+    confirm()
+    s.set_extension("ignore")
     try:
-        print(f"PASS shell.{check.__name__}  {check()}", flush=True)
-    except (d.Failed, subprocess.TimeoutExpired) as error:
-        failed = 1
-        d.shot(f"fail-shell-{check.__name__}")
-        subprocess.run([d.UI, "key", str(d.ESCAPE)])
-        print(f"FAIL shell.{check.__name__}  {error}", flush=True)
-sys.exit(failed)
+        s.launch()
+        time.sleep(2)
+        s.open_window()
+        d.until("the line on top", lambda: s.has("open-finder-extension"))
+        d.shot("shell-missing")
+    finally:
+        s.set_extension("use")
+    s.close()
+    s.open_window()
+    d.until("the line to go away", lambda: not s.has("open-finder-extension"))
+    s.close()
+    return "a line on top while the Finder extension is off, gone once it is on"
+
+
+def awake():
+    """The mark in the menu, and whether macOS holds an assertion of Nitfix."""
+    row = next(row for row in s.menu_rows() if row["title"] == s.MENU[0])
+    return bool(row.get("checked")), f"pid {s.pid()}(" in d.sh("pmset", "-g", "assertions")
+
+
+def menu():
+    confirm()
+    s.close()
+    d.same("menu", d.titles(s.menu_rows()), s.MENU + s.APP_ROWS)
+    d.same("awake before", awake(), (False, False))
+    for wanted in (True, False):
+        d.tray(s.MENU[0])
+        d.until(f"awake to be {wanted}", lambda: awake() == (wanted, wanted))
+    missed = []
+    for turn in range(24):
+        if turn % 2:
+            s.open_window()
+        time.sleep((0.3, 1)[turn // 2 % 2])
+        done = subprocess.run([d.UI, "tray", s.APP], capture_output=True, text=True, env={**os.environ, "HOLD_MS": ("30", "80", "150")[turn % 3]})
+        if done.returncode or "Quit Nitfix" not in done.stdout:
+            missed.append(turn)
+    d.expect(f"missed clicks: {missed}", not missed)
+    return "nine actions in order, keep awake both ways with its mark, and 24 of 24 clicks opened the menu"
+
+
+def launch_at_login():
+    confirm()
+    d.until("the login item", s.login_item)
+    s.close()
+    d.tray("Launch at login")
+    d.until("the login item to go", lambda: not s.login_item())
+    s.open_window()
+    d.same("switch", s.value("switch-launch-at-login"), False)
+    s.press("switch-launch-at-login")
+    d.until("the login item to return", s.login_item)
+    s.press("switch-launch-at-login")
+    d.until("the login item to go again", lambda: not s.login_item())
+    return "Turn on registered it, the menu removed it, and the window switch did both"
+
+
+def quits():
+    confirm()
+    old = s.pid()
+    d.tray("Quit Nitfix")
+    d.until("the app to quit", lambda: not s.pid())
+    s.launch()
+    d.until("the features again", lambda: s.ON_CLICK <= on())
+    time.sleep(2)
+    d.expect("a window opened by itself", not s.window())
+    return f"pid {old} ended, and a new start kept the choice and opened no window"
+
+
+d.prepare()
+try:
+    s.main([first_screen_changes_nothing, nitfixctl_works_behind_it, turning_on_is_exact, permission_step, one_window, missing_extension_is_reported, menu, launch_at_login, quits], sys.argv[1:])
+finally:
+    s.set_extension("use")
