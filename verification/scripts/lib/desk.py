@@ -87,7 +87,7 @@ def stop(*bundles):
 PLACES = {"doc1": (30, 60, 380, 260), "doc2": (440, 60, 380, 260), "doc3": (230, 350, 380, 240)}
 
 
-def docs(count=1):
+def docs(count=1, settle=True):
     """TextEdit with that many saved, untouched documents."""
     stop(TEXT)
     # Unsaved text of an earlier case would come back.
@@ -100,6 +100,8 @@ def docs(count=1):
         write(folder / f"{name}.txt", f"{name}\n" + "line\n" * 60)
     sh("open", "-a", "TextEdit", *[folder / f"{name}.txt" for name in names], "--args", "-ApplePersistenceIgnoreState", "YES")
     until("the documents", lambda: opened(TEXT) == names, 20)
+    if not settle:
+        return names
     for name in names:
         desk("place", TEXT, name, *PLACES[name])
     in_front(TEXT)
