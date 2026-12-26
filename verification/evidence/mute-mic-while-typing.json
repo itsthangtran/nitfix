@@ -1,0 +1,20 @@
+{
+  "commit": "925002a",
+  "macos": "27.3",
+  "env": "simulated",
+  "steps": [
+    "The microphone is a stand-in: the virtual BlackHole 2ch input, kept in use by a small recorder. The keys are posted events.",
+    "Run verification/scripts/audio/typing.sh in the VM through tools/vm.sh lease",
+    "off: typing leaves it on",
+    "on: typing mutes",
+    "stays muted between keys",
+    "back on shortly after the last key",
+    "turning it off unmutes at once",
+    "off again: typing leaves it on",
+    "an unused microphone is left alone"
+  ],
+  "observed": "Core Audio, read by a separate program, reported the input muted 67 ms after the first key, muted without a gap between ten keys, and unmuted 909 ms after the last one. An input that nothing recorded from stayed unmuted.",
+  "artifacts": [
+    "verification/scripts/audio/typing.sh"
+  ]
+}
