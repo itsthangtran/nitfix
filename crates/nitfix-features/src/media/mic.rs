@@ -1,6 +1,6 @@
 //! Mutes the microphone and turns it on again.
 
-use crate::state::StateFile;
+use crate::media::state::StateFile;
 use anyhow::{Context, Result};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output};
 use nitfix_platform::{

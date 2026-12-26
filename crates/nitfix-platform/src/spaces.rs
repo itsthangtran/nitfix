@@ -98,7 +98,8 @@ mod tests {
 
     #[test]
     fn every_display_tells_its_current_space() {
-        let display = |id| json!({"Current Space": {"ManagedSpaceID": id, "type": 0}, "Spaces": [{"ManagedSpaceID": 1}]});
+        let display =
+            |id| json!({"Current Space": {"ManagedSpaceID": id, "type": 0}, "Spaces": [{"ManagedSpaceID": 1}]});
         assert_eq!(parse_current(&json!([display(17), display(4)])), Some(vec![17, 4]));
         assert_eq!(parse_current(&json!([{"Spaces": []}])), None);
     }

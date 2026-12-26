@@ -1,11 +1,11 @@
 //! The green button fills the screen instead of making a fullscreen Space.
 
-use crate::{
+use crate::windows::{
     common::background,
     window_map::{Button, Window, WindowMap},
 };
 use anyhow::{Result, anyhow};
-use nitfix_core::{Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Mods, MouseButton, Signal, Verdict};
+use nitfix_core::{Feature, FeatureId, Host, Input, InputFilter, Mods, MouseButton, Signal, Verdict};
 use nitfix_platform::{Rect, ax::Element, log, screens};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -91,7 +91,7 @@ impl Feature for GreenButtonFill {
 
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
         let map = self.map.get_or_insert_with(WindowMap::shared).clone();
-        host.add_filter(ID, FilterSlot::Normal, Box::new(GreenFilter { map, post: host.poster(ID), pressed: None }));
+        host.add_filter(ID, Box::new(GreenFilter { map, post: host.poster(ID), pressed: None }));
         Ok(())
     }
 
@@ -194,7 +194,7 @@ fn next_size(frame: Rect, area: Rect, known: Option<(Rect, Rect)>) -> Next {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::window_map::{Layer, Scene, sample};
+    use crate::windows::window_map::{Layer, Scene, sample};
     use std::sync::mpsc;
 
     const FRAME: Rect = Rect { x: 100.0, y: 100.0, width: 500.0, height: 400.0 };

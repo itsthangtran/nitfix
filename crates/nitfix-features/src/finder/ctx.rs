@@ -1,7 +1,7 @@
 //! What the Finder features share: the cached keyboard focus that input filters read, the
 //! keyboard layout, and the last check before a key gets a new meaning.
 
-use crate::view::{self, Focus};
+use crate::finder::view::{self, Focus};
 use anyhow::Result;
 use nitfix_core::{FeatureId, Input, Key, Mods, MouseButton, Signal, Synth};
 use nitfix_platform::{apps, ax::Observer, finder_events, log, synth};

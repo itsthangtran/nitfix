@@ -1,7 +1,7 @@
 //! Reads Finder's windows through Accessibility. Identifiers such as `FinderWindow` and
 //! `ListView` are the same in every language; titles and descriptions are not.
 
-use crate::ctx::FINDER;
+use crate::finder::ctx::FINDER;
 use nitfix_platform::{
     apps,
     ax::{Element, Error},

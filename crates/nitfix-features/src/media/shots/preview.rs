@@ -1,7 +1,7 @@
 //! Opens each new screenshot from its floating thumbnail and shows the markup tools.
 
 use super::{Prefs, domain};
-use crate::state::{Setting, StateFile};
+use crate::media::state::{Setting, StateFile};
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, Host};
 use nitfix_platform::{apps, ax::Element, defaults, log, process};

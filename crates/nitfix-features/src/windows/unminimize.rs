@@ -1,6 +1,6 @@
 //! Restores the windows of an app that becomes active while all of them are minimized.
 
-use crate::common::{FINDER, background, open_windows};
+use crate::windows::common::{FINDER, background, open_windows};
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, Host, Signal};
 use nitfix_platform::{ax::Element, log, spaces};
@@ -56,8 +56,7 @@ fn restore(pid: i32) {
     background(ID, move || {
         std::thread::sleep(SETTLE);
         let listed = Element::app(pid).windows()?;
-        let minimized: Vec<_> =
-            listed.iter().filter(|window| window.flag("AXMinimized").unwrap_or(false)).collect();
+        let minimized: Vec<_> = listed.iter().filter(|window| window.flag("AXMinimized").unwrap_or(false)).collect();
         let ids: Vec<u32> = minimized.iter().filter_map(|window| window.window_id().ok()).collect();
         // Looks at other Spaces and fullscreen too, which accessibility leaves out.
         if minimized.is_empty() || open_windows(pid, Some(&listed)).iter().any(|id| !ids.contains(id)) {

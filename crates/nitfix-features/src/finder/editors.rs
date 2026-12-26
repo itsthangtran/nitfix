@@ -1,6 +1,6 @@
 //! Opens files and folders in the code editors on this Mac, or in the apps the user chose.
 
-use crate::{
+use crate::finder::{
     in_background,
     menu::{self, Item, entry, is_folder, targets},
 };
@@ -133,7 +133,7 @@ fn run(invocation: &Invocation) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tests::Scratch;
+    use crate::finder::tests::Scratch;
 
     #[test]
     fn code_editors_are_offered_until_apps_are_chosen() {

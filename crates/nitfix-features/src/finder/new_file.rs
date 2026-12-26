@@ -1,6 +1,6 @@
 //! Makes an empty text file and starts renaming it, from Option+N and from the Finder menu.
 
-use crate::{
+use crate::finder::{
     ctx::{Ctx, FINDER, lock, tap},
     in_background,
     keys::{KeyFilter, Rule, give_back},
@@ -8,7 +8,7 @@ use crate::{
     view::{self, Focus},
 };
 use anyhow::{Context, Result, bail};
-use nitfix_core::{Feature, FeatureId, FilterSlot, Host, Key, Mods, Signal};
+use nitfix_core::{Feature, FeatureId, Host, Key, Mods, Signal};
 use nitfix_platform::{apps, finder_events as events};
 use std::{
     fs::{self, File},
@@ -53,7 +53,7 @@ impl Feature for NewFile {
         self.ctx.acquire(self.id())?;
         let rule = Rule { letter: 'n', mods: Mods { option: true, ..Mods::default() }, name: "new" };
         let filter = KeyFilter::new(&self.ctx, vec![rule], host.poster(self.id()));
-        host.add_filter(self.id(), FilterSlot::Normal, Box::new(filter));
+        host.add_filter(self.id(), Box::new(filter));
         Ok(())
     }
 
@@ -150,7 +150,7 @@ fn poll<T>(limit: Duration, mut ready: impl FnMut() -> Option<T>) -> Option<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tests::Scratch;
+    use crate::finder::tests::Scratch;
 
     #[test]
     fn taken_names_are_counted_up_and_kept() {

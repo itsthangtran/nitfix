@@ -1,12 +1,12 @@
 //! Quits an app once its last window is closed with the red button or Command+W.
 
-use crate::{
+use crate::windows::{
     common::{FINDER, background, open_windows},
     window_map::{Button, Window, WindowMap},
 };
 use anyhow::Result;
 use nitfix_core::{
-    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, MouseButton, Signal, Verdict,
+    Feature, FeatureId, Host, Input, InputFilter, MouseButton, Signal, Verdict,
     settings::{Control, OptionSpec},
 };
 use nitfix_platform::{apps, ax::Element, keymap, log};
@@ -79,7 +79,7 @@ impl Feature for QuitOnLastWindow {
         let map = self.map.get_or_insert_with(WindowMap::shared).clone();
         let excluded = serde_json::from_value(host.options(ID)["excluded-apps"].take()).unwrap_or_default();
         let filter = CloseFilter { map, excluded, post: host.poster(ID), pressed: None };
-        host.add_filter(ID, FilterSlot::Normal, Box::new(filter));
+        host.add_filter(ID, Box::new(filter));
         keymap::refresh();
         Ok(())
     }
@@ -161,7 +161,7 @@ fn last_window_closed(pid: i32, closed: Option<u32>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::window_map::{Layer, Scene, sample};
+    use crate::windows::window_map::{Layer, Scene, sample};
     use nitfix_core::{KeyEvent, Mods};
     use nitfix_platform::Rect;
     use std::sync::mpsc;

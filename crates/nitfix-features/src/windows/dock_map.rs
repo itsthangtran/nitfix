@@ -58,7 +58,11 @@ impl DockMap {
     #[cfg(test)]
     pub fn fixed(tile: Tile) -> Arc<Self> {
         let tiles = Tiles { apps: vec![tile], calm: Vec::new() };
-        Arc::new(Self { tiles: Arc::new(Mutex::new(Arc::new(tiles))), wake: mpsc::channel().0, last_move: Mutex::new(None) })
+        Arc::new(Self {
+            tiles: Arc::new(Mutex::new(Arc::new(tiles))),
+            wake: mpsc::channel().0,
+            last_move: Mutex::new(None),
+        })
     }
 
     pub fn tiles(&self) -> Arc<Tiles> {

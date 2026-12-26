@@ -1,6 +1,6 @@
 //! Opens folders in the terminal app in use.
 
-use crate::{
+use crate::finder::{
     in_background,
     menu::{self, Item, entry, is_folder, targets},
 };

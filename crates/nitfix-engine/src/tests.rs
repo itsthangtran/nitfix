@@ -8,8 +8,8 @@ use crate::{
 };
 use anyhow::{Context, Result, bail};
 use nitfix_core::{
-    CATALOG, Feature, FeatureId, Host, Input, InputFilter, Invocation, Key, Kind, Mods, Output, Permission,
-    Signal, Verdict,
+    CATALOG, Feature, FeatureId, Host, Input, InputFilter, Invocation, Key, Kind, Mods, Output, Permission, Signal,
+    Verdict,
     ipc::{FeatureState, MenuEntry, Request, Response},
     settings::Hotkey,
 };

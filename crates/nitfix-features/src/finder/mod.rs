@@ -46,7 +46,6 @@ fn in_background(id: FeatureId, work: impl FnOnce() -> Result<()> + Send + 'stat
 
 #[cfg(test)]
 mod tests {
-    use nitfix_core::{CATALOG, Group};
     use std::{
         fs,
         path::PathBuf,
@@ -70,16 +69,5 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
-    }
-
-    #[test]
-    fn every_finder_row_of_the_catalog_is_built_once() {
-        let mut built: Vec<_> = super::features().iter().map(|feature| feature.id().slug()).collect();
-        let mut expected: Vec<_> =
-            CATALOG.iter().filter(|row| row.group == Group::FinderMenu).map(|row| row.slug).collect();
-        expected.extend(["finder-cut-paste", "option-n-new-file", "eject-all-disks"]);
-        built.sort_unstable();
-        expected.sort_unstable();
-        assert_eq!(built, expected);
     }
 }
