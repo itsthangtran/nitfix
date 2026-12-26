@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means the feature was watched working in the running app and the evidence was recorded. Simulated means the same, but a stand-in took the place of a device, such as a posted key for a real one.
 
-267 of 296 verified, 5 of them simulated.
+272 of 296 verified, 10 of them simulated.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -96,15 +96,15 @@ Written by `cargo xtask status`. Verified means the feature was watched working 
 | Show the pointer in screenshots | Sets whether system screenshots include the mouse pointer. | screenshots | behavior | [Verified](../verification/evidence/screenshot-pointer.json) |
 | Archive old screenshots | Moves screenshots older than N days since being added (default 30) to a chosen folder. Includes third-party tools saving there; files tagged Nitfix Ignore stay. | screenshots | behavior | [Verified](../verification/evidence/screenshot-archive.json) |
 | Open the latest screenshot | From a shortcut or the menu, opens the newest screenshot in markup, Quick Look, or a chosen app. | screenshots | action | [Verified](../verification/evidence/open-latest-screenshot.json) |
-| Stop Music from opening | Quits Music as it launches, by default only when a media key caused it; otherwise always, except when Shift is held. Can launch another app instead. | audio | behavior | Not verified |
-| Send media keys to one app | Play/pause and track keys always control Music, Podcasts, or Spotify (only installed ones listed), opening it in the background if needed. | audio | behavior | Not verified |
+| Stop Music from opening | Quits Music as it launches, by default only when a media key caused it; otherwise always, except when Shift is held. Can launch another app instead. | audio | behavior | [Verified, simulated](../verification/evidence/block-music-launch.json) |
+| Send media keys to one app | Play/pause and track keys always control Music, Podcasts, or Spotify (only installed ones listed), opening it in the background if needed. | audio | behavior | [Verified, simulated](../verification/evidence/media-keys-target.json) |
 | Mute Quick Look videos | Videos previewed with Space in Finder play muted while other Mac audio is unchanged. | audio | behavior | [Verified](../verification/evidence/quicklook-mute.json) |
 | Limit volume after wake | On wake and unlock, lowers output volume to a chosen maximum if higher. Never raises or unmutes. | audio | behavior | [Verified](../verification/evidence/volume-limit-wake.json) |
 | Show inputs in the Sound menu | The menu bar Sound menu lists input devices along with outputs. | audio | behavior | [Verified](../verification/evidence/sound-menu-inputs.json) |
 | Show the Sound icon by mute state | The menu bar Sound icon appears only while muted, or only while unmuted (option). | audio | behavior | [Verified](../verification/evidence/sound-icon-by-mute.json) |
-| Mute the mic while typing | While the microphone is in use, typing mutes input and it unmutes shortly after typing stops. | audio | behavior | Not verified |
+| Mute the mic while typing | While the microphone is in use, typing mutes input and it unmutes shortly after typing stops. | audio | behavior | [Verified, simulated](../verification/evidence/mute-mic-while-typing.json) |
 | Toggle sound mute | Mutes or unmutes output from a shortcut or the menu. | audio | action | [Verified](../verification/evidence/toggle-sound-mute.json) |
-| Toggle microphone mute | Mutes or unmutes the default input from a shortcut or menu; a new request replaces a pending one. Options: menu bar state icon, sound effects, on-screen indicator. | audio | action | Not verified |
+| Toggle microphone mute | Mutes or unmutes the default input from a shortcut or menu; a new request replaces a pending one. Options: menu bar state icon, sound effects, on-screen indicator. | audio | action | [Verified, simulated](../verification/evidence/toggle-mic-mute.json) |
 | Next audio output | Switches the default output to the next device, wrapping around, from a shortcut. | audio | action | [Verified](../verification/evidence/cycle-audio-output.json) |
 | Next audio input | Switches the default input to the next device, wrapping around, from a shortcut. | audio | action | [Verified](../verification/evidence/cycle-audio-input.json) |
 | Clear the clipboard automatically | Clears about one minute after the last copy (each copy restarts the timer) and whenever the Mac sleeps or locks. | clipboard | behavior | [Verified](../verification/evidence/auto-clear-clipboard.json) |
@@ -290,7 +290,7 @@ Written by `cargo xtask status`. Verified means the feature was watched working 
 | Toggle Hot Corners | Disables hot corners or restores them. | shortcuts | intent | [Verified](../verification/evidence/intent.toggle-hot-corners.json) |
 | Show Poof Animation | Plays the poof cloud animation on screen. | shortcuts | intent | [Verified](../verification/evidence/intent.show-poof-animation.json) |
 | Get Media Keys App Control Target | Returns which app media keys are sent to. | shortcuts | intent | [Verified](../verification/evidence/intent.get-media-keys-target.json) |
-| Set Media Keys App Control Target | Sets media keys to Music, Podcasts, Spotify, or system default. | shortcuts | intent | Not verified |
+| Set Media Keys App Control Target | Sets media keys to Music, Podcasts, Spotify, or system default. | shortcuts | intent | [Verified, simulated](../verification/evidence/intent.set-media-keys-target.json) |
 | Get Latest Screenshots | Returns the most recent screenshot files. | shortcuts | intent | [Verified](../verification/evidence/intent.get-latest-screenshots.json) |
 | Cycle Audio Output | Switches to the next output device. | shortcuts | intent | [Verified](../verification/evidence/intent.cycle-audio-output.json) |
 | Cycle Audio Input | Switches to the next input device. | shortcuts | intent | [Verified](../verification/evidence/intent.cycle-audio-input.json) |
