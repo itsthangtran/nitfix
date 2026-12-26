@@ -1,0 +1,18 @@
+{
+  "commit": "003a34c4d6ec7460b37bdb82e2bec0a378ac57e8",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "tools/vm.sh lease b verification/scripts/screen-capture/capture.sh",
+    "Hex without any setup",
+    "rgb",
+    "oklch",
+    "Escape keeps the clipboard",
+    "started from the menu",
+    "off: the shortcut does nothing"
+  ],
+  "observed": "A click on an sRGB square copied #336699 without any setup, rgb(51, 102, 153) and an oklch value with the options, from the shortcut and the menu. Escape kept the clipboard. Off, the shortcut did nothing.",
+  "artifacts": [
+    "verification/scripts/screen-capture/capture.sh"
+  ]
+}

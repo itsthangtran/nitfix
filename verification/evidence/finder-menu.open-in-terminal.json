@@ -1,0 +1,29 @@
+{
+  "commit": "30091f244c52dc8cd9562278756182f89b40fab3",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "right click my box: no Open in Terminal row",
+    "turn on finder-menu.open-in-terminal",
+    "right click my box, other in Finder and click Open in Terminal",
+    "a new shell runs in each folder",
+    "right click the empty area of finder-menu.open-in-terminal in Finder and click Open in Terminal",
+    "a new shell runs in the open folder",
+    "right click note.txt: no Open in row",
+    "install a stand-in with the identifier of Warp: Terminal stays the choice while it runs",
+    "right click my box in Finder and click Open in Warp",
+    "quit Terminal: the stand-in for Warp gets the folder",
+    "kill Nitfix as in a crash",
+    "right click my box: no Open in Terminal row",
+    "quit Nitfix from its menu",
+    "right click my box: no Open in Terminal row",
+    "turn off finder-menu.open-in-terminal",
+    "right click my box: no Open in Terminal row"
+  ],
+  "observed": "Terminal opened a shell in each clicked folder and in the open folder; with Terminal closed, an app with Warp's identifier got the folder",
+  "artifacts": [
+    "verification/scripts/finder/run.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

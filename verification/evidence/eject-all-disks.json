@@ -1,0 +1,17 @@
+{
+  "commit": "30091f244c52dc8cd9562278756182f89b40fab3",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "turn on eject-all-disks",
+    "attach two disk images and click Eject all disks in the menu: both are gone",
+    "click it again with no disk: an alert says that no external disk is connected",
+    "turn it off: the row is gone"
+  ],
+  "observed": "both disk images were ejected at once, and without a disk the app said so",
+  "artifacts": [
+    "verification/scripts/finder/run.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

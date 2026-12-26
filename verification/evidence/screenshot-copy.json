@@ -1,0 +1,23 @@
+{
+  "commit": "003a34c4d6ec7460b37bdb82e2bec0a378ac57e8",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "tools/vm.sh lease b verification/scripts/screenshots/files.sh",
+    "off: clipboard untouched",
+    "on: an image is copied",
+    "the copied bytes are the file",
+    "pastes as a file in Finder",
+    "a rename copies nothing",
+    "a custom name works",
+    "another picture is not copied",
+    "off again: nothing copied",
+    "Nitfix quit: nothing copied",
+    "older screenshots are not copied at launch",
+    "started again: the next one is"
+  ],
+  "observed": "The clipboard held the exact bytes of the new file and pasted into Finder as a file. Renames, other pictures and older screenshots copied nothing, and neither did new ones once it was off or Nitfix had quit.",
+  "artifacts": [
+    "verification/scripts/screenshots/files.sh"
+  ]
+}
