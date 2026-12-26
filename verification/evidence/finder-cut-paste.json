@@ -1,0 +1,26 @@
+{
+  "commit": "30091f244c52dc8cd9562278756182f89b40fab3",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "off: Command+X on a file changes nothing",
+    "turn on finder-cut-paste",
+    "select one.txt and two.txt and press Command+X: both stay where they are",
+    "open box and press Command+V: both files moved there with their contents",
+    "press Command+Z: both are back",
+    "cut one.txt, then copy two.txt and paste: two.txt is copied and one.txt stays",
+    "press Command+X while typing a name: it cuts the text",
+    "kill Nitfix as in a crash",
+    "Command+X on a file changes nothing, and a copied file still pastes as a copy",
+    "quit Nitfix from its menu",
+    "Command+X on a file changes nothing, and a copied file still pastes as a copy",
+    "turn it off",
+    "Command+X on a file changes nothing, and a copied file still pastes as a copy"
+  ],
+  "observed": "cut files stayed until Command+V moved them; undo, a later copy and cutting text in a name worked as usual",
+  "artifacts": [
+    "verification/scripts/finder/run.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}
