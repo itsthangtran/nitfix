@@ -15,7 +15,7 @@ use nitfix_core::{
     ipc::{FeatureState, Request, Response},
     settings::Hotkey,
 };
-use nitfix_platform::{apps, log, main_thread, paths, permissions};
+use nitfix_platform::{log, main_thread, paths, permissions};
 use serde_json::Value;
 use std::{
     fmt,
@@ -110,6 +110,11 @@ struct Inner {
     server: Mutex<Option<Server>>,
 }
 
+/// Whether nobody has chosen features of this version yet. Settings of 0.1 can hold only features that are gone.
+pub fn is_first_run() -> bool {
+    Store::load(paths::support_dir().join("settings.json")).is_ok_and(|store| store.is_new())
+}
+
 /// Cheap to clone. Calls return at once unless noted; results show up in the next snapshot.
 #[derive(Clone)]
 pub struct EngineHandle(Arc<Inner>);
@@ -122,6 +127,12 @@ impl EngineHandle {
 
     pub fn set_enabled(&self, id: FeatureId, on: bool) {
         self.change(id, Request::Enable { id, on });
+    }
+
+    /// Turns on everything chosen on the first screen.
+    pub fn turn_on(&self, ids: Vec<FeatureId>) {
+        // Fails only while the app quits.
+        let _ = self.0.commands.send(Command::TurnOn(ids));
     }
 
     /// Replaces the whole options object; `Null` goes back to the defaults.
@@ -160,11 +171,6 @@ impl EngineHandle {
         if let Err(error) = permissions::open_settings(permission) {
             log::error(format_args!("settings did not open: {error:#}"));
         }
-    }
-
-    /// Bundle id of the active app.
-    pub fn frontmost(&self) -> Option<String> {
-        apps::frontmost().map(|app| app.bundle).filter(|bundle| !bundle.is_empty())
     }
 
     /// Disables every feature so the Mac is as before, keeps saved settings, and blocks until

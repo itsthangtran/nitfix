@@ -39,7 +39,7 @@ impl Feature for Item {
 }
 
 pub fn entry(id: FeatureId, title: impl Into<String>, symbol: &str) -> MenuEntry {
-    MenuEntry { id, title: title.into(), arg: Value::Null, symbol: Some(symbol.into()), children: Vec::new() }
+    MenuEntry { id, title: title.into(), arg: Value::Null, symbol: Some(symbol.into()) }
 }
 
 /// The selected items, or the folder whose empty area was clicked.

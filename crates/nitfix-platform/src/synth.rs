@@ -26,8 +26,6 @@ pub(crate) fn build(event: &Synth) -> Vec<CFRetained<CGEvent>> {
         Synth::KeyTap { key, mods } => {
             key_event(*key, *mods, true).into_iter().chain(key_event(*key, *mods, false)).collect()
         }
-        Synth::KeyDown { key, mods } => key_event(*key, *mods, true).into_iter().collect(),
-        Synth::KeyUp { key, mods } => key_event(*key, *mods, false).into_iter().collect(),
         Synth::Click { button, at, mods } => {
             [true, false].iter().filter_map(|down| mouse_event(*button, *at, *mods, *down)).collect()
         }
