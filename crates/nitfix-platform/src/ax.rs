@@ -5,10 +5,11 @@ use crate::{Rect, main_thread, main_thread::AssertSend, private};
 use nitfix_core::Permission;
 use objc2_application_services::{AXError, AXObserver, AXUIElement, AXValue, AXValueType};
 use objc2_core_foundation::{
-    CFArray, CFBoolean, CFNumber, CFRange, CFRetained, CFRunLoop, CFString, CFType, CGPoint, CGRect, CGSize,
+    CFArray, CFBoolean, CFNumber, CFRange, CFRetained, CFRunLoop, CFString, CFType, CFURL, CGPoint, CGRect, CGSize,
     kCFRunLoopCommonModes,
 };
-use std::{ffi::c_void, fmt, mem::MaybeUninit, ptr, ptr::NonNull, sync::OnceLock, time::Duration};
+use objc2_foundation::NSURL;
+use std::{ffi::c_void, fmt, mem::MaybeUninit, path::PathBuf, ptr, ptr::NonNull, sync::OnceLock, time::Duration};
 
 const DEFAULT_TIMEOUT: Duration = Duration::from_millis(500);
 
@@ -153,6 +154,12 @@ impl Element {
 
     pub fn flag(&self, name: &str) -> Result<bool> {
         self.get(name)?.downcast_ref::<CFBoolean>().map(CFBoolean::as_bool).ok_or(Error::WrongType)
+    }
+
+    pub fn path(&self, name: &str) -> Result<PathBuf> {
+        let url = self.get(name)?.downcast::<CFURL>().map_err(|_| Error::WrongType)?;
+        let url: &NSURL = url.as_ref();
+        url.to_file_path().ok_or(Error::WrongType)
     }
 
     pub fn number(&self, name: &str) -> Result<f64> {
