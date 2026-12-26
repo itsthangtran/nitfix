@@ -23,6 +23,7 @@ pub mod eject;
 pub mod file_meta;
 pub mod finder;
 pub mod finder_events;
+pub mod finder_extension;
 pub mod function_keys;
 pub mod hid;
 pub mod hotkeys;
