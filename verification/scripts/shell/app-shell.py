@@ -90,8 +90,6 @@ def permission_step():
     finally:
         s.set_extension("use")
         subprocess.run(["killall", "System Settings"])
-    time.sleep(1)
-    d.sh("open", "/Applications/Nitfix.app")
     d.until("the step to be done", lambda: "Everything is ready." in s.texts())
     d.shot("shell-permission-done")
     s.press("finish")
