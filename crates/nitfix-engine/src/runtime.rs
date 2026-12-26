@@ -623,14 +623,21 @@ impl Runtime {
     }
 
     fn sync_hotkeys(&mut self) {
-        for index in 0..self.slots.len() {
-            let id = self.slots[index].id;
-            let wanted = self.hotkey(index).filter(|_| self.wants_hotkey(index));
-            if self.hotkeys.get(&id).map(|(hotkey, _)| *hotkey) == wanted {
-                continue;
+        let wanted: Vec<_> =
+            (0..self.slots.len()).map(|index| self.hotkey(index).filter(|_| self.wants_hotkey(index))).collect();
+        let before = self.hotkeys.len();
+        for (slot, wanted) in self.slots.iter().zip(&wanted) {
+            if self.hotkeys.get(&slot.id).is_some_and(|(hotkey, _)| Some(*hotkey) != *wanted) {
+                self.hotkeys.remove(&slot.id);
             }
-            self.hotkeys.remove(&id);
-            let Some(hotkey) = wanted else { continue };
+        }
+        if self.hotkeys.len() < before {
+            // One that macOS refused may have wanted a key that is free now.
+            self.hotkeys.retain(|_, (_, guard)| guard.is_some());
+        }
+        for (index, wanted) in wanted.into_iter().enumerate() {
+            let id = self.slots[index].id;
+            let Some(hotkey) = wanted.filter(|_| !self.hotkeys.contains_key(&id)) else { continue };
             let result = self.register(id, hotkey);
             self.slots[index].hotkey_problem = result.as_ref().err().map(|error| format!("{error:#}"));
             self.hotkeys.insert(id, (hotkey, result.ok()));

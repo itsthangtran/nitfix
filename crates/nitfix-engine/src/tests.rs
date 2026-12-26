@@ -603,7 +603,37 @@ fn the_first_choice_is_saved_at_once() -> Result<()> {
     for id in ids {
         assert!(setup.state(id)?.enabled);
     }
-    assert!(!Store::load(path)?.is_new());
+    assert!(!Store::load(path.clone())?.is_new());
     assert_eq!(setup.fake.log(), ["enable", "enable"]);
+    for id in ids {
+        setup.ask(&Request::Enable { id, on: false })?;
+    }
+    assert!(!Store::load(path.clone())?.is_new(), "everything off is a choice too");
+    // What 0.1 leaves behind when a person turns its features off before the update.
+    fs::write(&path, json!({ "features": { ids[0].slug(): { "enabled": false } } }).to_string())?;
+    assert!(Store::load(path.clone())?.is_new());
+    fs::write(&path, enabled(ids[0], json!({})).to_string())?;
+    assert!(!Store::load(path)?.is_new());
+    Ok(())
+}
+
+#[test]
+fn a_refused_shortcut_works_once_its_key_is_free() -> Result<()> {
+    let (first, second) = (pick(Kind::Action, &[], 0), pick(Kind::Action, &[], 1));
+    let key = Hotkey { key: Key(1), mods: Mods { command: true, ..Mods::default() } };
+    let other = Hotkey { key: Key(2), ..key };
+    let on = |hotkey: Hotkey| json!({ "enabled": true, "hotkey": hotkey });
+    let setup =
+        Setup::new(&[first, second], json!({ "features": { first.slug(): on(other), second.slug(): on(key) } }))?;
+    setup.state(first)?;
+    // macOS refuses the key while the second action holds it.
+    setup.ask(&Request::Enable { id: first, on: false })?;
+    setup.fake.world().refused = Some(other);
+    setup.ask(&Request::Enable { id: first, on: true })?;
+    assert_eq!(setup.state(first)?.problem.as_deref(), Some("refused"));
+    setup.fake.world().refused = None;
+    setup.ask(&Request::Enable { id: second, on: false })?;
+    assert_eq!(setup.state(first)?.problem, None);
+    assert_eq!(setup.fake.world().hotkeys.iter().map(|(hotkey, _)| *hotkey).collect::<Vec<_>>(), [other]);
     Ok(())
 }

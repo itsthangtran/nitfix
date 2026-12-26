@@ -18,13 +18,15 @@ use std::{
 pub(crate) struct Store {
     path: PathBuf,
     settings: Settings,
+    /// Something was chosen in 0.2 or later. Version 0.1 never wrote this.
+    chosen: bool,
     /// Entries of features this version does not know, kept for the version that does.
     unknown: Map<String, Value>,
 }
 
 impl Store {
     pub fn load(path: PathBuf) -> Result<Self> {
-        let mut store = Self { path, settings: Settings::default(), unknown: Map::new() };
+        let mut store = Self { path, settings: Settings::default(), chosen: false, unknown: Map::new() };
         let bytes = match fs::read(&store.path) {
             Ok(bytes) => bytes,
             Err(error) if error.kind() == ErrorKind::NotFound => return Ok(store),
@@ -42,6 +44,7 @@ impl Store {
     /// Reads every entry it can. Returns false when something had to be left out.
     fn parse(&mut self, bytes: &[u8]) -> bool {
         let Ok(Value::Object(mut root)) = serde_json::from_slice(bytes) else { return false };
+        self.chosen = root.get("chosen") == Some(&Value::Bool(true));
         let entries = match root.remove("features") {
             None => return true,
             Some(Value::Object(entries)) => entries,
@@ -66,9 +69,9 @@ impl Store {
         self.settings.features.get(&id)
     }
 
-    /// No feature of this version was ever changed.
+    /// Nobody chose anything yet. Someone who turned everything off in 0.1 before the update counts as new.
     pub fn is_new(&self) -> bool {
-        self.settings.features.is_empty()
+        !self.chosen && !self.settings.features.values().any(|entry| entry.enabled)
     }
 
     /// Turns features on with a single write.
@@ -105,6 +108,7 @@ impl Store {
 
     fn save(&self) -> Result<()> {
         let mut root = serde_json::to_value(&self.settings)?;
+        root["chosen"] = true.into();
         if let Some(Value::Object(features)) = root.get_mut("features") {
             features.extend(self.unknown.clone());
         }

@@ -102,7 +102,7 @@ case "${1:-}" in
       ctl=/Applications/Nitfix.app/Contents/MacOS/nitfixctl
       # One saved entry keeps the first screen away from scripts that test features. A release starts like new.
       data="$HOME/Library/Application Support/Nitfix"
-      [ ! -x "$ctl" ] || { mkdir -p "$data" && echo "{\"features\":{\"pick-color\":{}}}" >"$data/settings.json"; }
+      [ ! -x "$ctl" ] || { mkdir -p "$data" && echo "{\"chosen\":true}" >"$data/settings.json"; }
       for _ in $(seq 5); do open /Applications/Nitfix.app 2>/dev/null && break; sleep 1; done
       [ -x "$ctl" ] || { sleep 3; pgrep -x nitfix >/dev/null && exit 0; } # A release has no nitfixctl.
       for _ in $(seq 40); do "$ctl" ping >/dev/null 2>&1 && exit 0; sleep 0.25; done
