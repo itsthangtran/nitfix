@@ -1,5 +1,5 @@
 {
-  "commit": "003a34c4d6ec7460b37bdb82e2bec0a378ac57e8",
+  "commit": "e154f82c78789d38665143a8a22bfd9bbfd9149c",
   "macos": "27.3",
   "env": "vm",
   "steps": [
@@ -27,7 +27,7 @@
     "off after a crash: puts it back",
     "quit after a crash: puts it back"
   ],
-  "observed": "Two screenshots in a row opened by themselves with the drawing tools; pictures show it. Off, a screenshot showed only the thumbnail, and a click opened the preview without the tools. The thumbnail setting returned to the user's value when turned off, after quitting, and after a crash.",
+  "observed": "Two screenshots in a row opened by themselves with the drawing tools; pictures show it. Off, a screenshot showed only the thumbnail, and a click opened the preview without the tools. The thumbnail setting returned to the user's value when turned off, after quitting, and after a crash. Three runs in a row passed.",
   "artifacts": [
     "verification/scripts/screenshots/preview.sh"
   ]
