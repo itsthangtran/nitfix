@@ -1,0 +1,36 @@
+{
+  "commit": "145aa1925a7332f5b7f7a3a5c5ed15b712d2a14d",
+  "macos": "27.3",
+  "env": "simulated",
+  "steps": [
+    "The media keys are posted events, not presses on a keyboard. Music plays two made-up songs.",
+    "tools/vm.sh lease a verification/scripts/audio/players.sh",
+    "tools/vm.sh lease a verification/scripts/audio/music.sh",
+    "Spotify is not listed before it is installed",
+    "all three players are listed when installed",
+    "before: TextEdit is in front",
+    "before: the video plays",
+    "play opens Podcasts",
+    "Podcasts opens in the background",
+    "with Podcasts as the target the video goes on",
+    "and Music stays closed",
+    "play opens Spotify",
+    "Spotify opens in the background",
+    "with Spotify as the target the video goes on",
+    "and Music stays closed",
+    "the next key also opens Podcasts in the background",
+    "off: the key no longer opens Spotify",
+    "play starts Music in the background",
+    "TextEdit stays in front",
+    "next goes to the other song",
+    "previous goes to the start of the song",
+    "previous again goes to the song before",
+    "play again pauses",
+    "opens Music when it is closed"
+  ],
+  "observed": "Music started playing in the background, went to the next and previous song and paused, read from Music itself. Podcasts and Spotify opened behind TextEdit while a video kept playing and Music stayed closed. Each app's own log shows the play command arriving: Spotify received it, and in Podcasts the button turned to pause and back. Playback was not shown for Podcasts and Spotify, because the VM has no account for them. Spotify was listed only after it was installed.",
+  "artifacts": [
+    "verification/scripts/audio/players.sh",
+    "verification/scripts/audio/music.sh"
+  ]
+}
