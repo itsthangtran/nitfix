@@ -1,0 +1,20 @@
+{
+  "commit": "003a34c4d6ec7460b37bdb82e2bec0a378ac57e8",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "tools/vm.sh lease b verification/scripts/audio/cycle.sh",
+    "the hotkey selects the next output",
+    "and wraps around",
+    "returns the name",
+    "one device stays selected",
+    "the menu item selects the next output",
+    "quit: the choice stays",
+    "off: the shortcut does nothing",
+    "off: not in the menu"
+  ],
+  "observed": "Core Audio showed the next output selected by the shortcut and the menu, and wrapping around. The second output was an aggregate device made for the test. The choice stayed after quitting. Off, the shortcut did nothing.",
+  "artifacts": [
+    "verification/scripts/audio/cycle.sh"
+  ]
+}

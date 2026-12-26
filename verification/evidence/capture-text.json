@@ -1,0 +1,16 @@
+{
+  "commit": "003a34c4d6ec7460b37bdb82e2bec0a378ac57e8",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "tools/vm.sh lease b verification/scripts/screen-capture/text.sh",
+    "Escape keeps the clipboard",
+    "the text is copied",
+    "started from the menu",
+    "off: the shortcut does nothing"
+  ],
+  "observed": "A drag over Preview put the line of text on the clipboard, from the shortcut and from the menu. Escape kept the old clipboard. Off, the shortcut started no selection.",
+  "artifacts": [
+    "verification/scripts/screen-capture/text.sh"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "commit": "30091f244c52dc8cd9562278756182f89b40fab3",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "off: Option+N in an empty folder makes nothing",
+    "turn on option-n-new-file",
+    "press Option+N, type note and press Return: the folder has an empty note.txt",
+    "press Option+N twice more: untitled.txt and untitled 2.txt, nothing is replaced",
+    "press Option+N while typing a name: no other file",
+    "close every window and press Option+N: the file is on the desktop",
+    "kill Nitfix as in a crash",
+    "Option+N makes nothing",
+    "quit Nitfix from its menu",
+    "Option+N makes nothing",
+    "turn it off",
+    "Option+N makes nothing"
+  ],
+  "observed": "Option+N made an empty numbered .txt file in the open folder or on the desktop, with its name ready to type",
+  "artifacts": [
+    "verification/scripts/finder/run.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

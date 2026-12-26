@@ -11,4 +11,6 @@ drive media 16; until_true 8 running && echo "  Music started"; check $B "on: Mu
 sleep 2; drive media 16; until_true 8 running; until_true 8 stopped; sleep 1; drive click 700 400; open -a Music
 check $B "on: opening it by hand right after the key works" until_true 10 running; sleep 5; check $B "on: and it stays open" running; stop
 nitfixctl disable $B; sleep 11; drive media 16; check $B "off again: the play key opens Music" until_true 12 running; sleep 4; check $B "and it stays open" running
+nitfixctl enable $B; sleep 1; quit_nitfix; stop; sleep 11; drive media 16; check $B "Nitfix quit: the play key opens Music" until_true 12 running; sleep 4; check $B "and Music stays" running
+stop; start_nitfix; sleep 10; drive media 16; until_true 8 running; check $B "started again: Music quits" until_true 8 stopped
 stop; verdict $B; log_tail; exit $FAILED

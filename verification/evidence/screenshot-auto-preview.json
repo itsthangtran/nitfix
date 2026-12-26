@@ -1,0 +1,34 @@
+{
+  "commit": "003a34c4d6ec7460b37bdb82e2bec0a378ac57e8",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "tools/vm.sh lease b verification/scripts/screenshots/preview.sh",
+    "off: the thumbnail shows",
+    "off: no preview opens by itself",
+    "off: a click opens the preview",
+    "off: without the tools",
+    "first: the preview opens by itself",
+    "first: the markup tools show",
+    "first: and stay",
+    "second: the preview opens by itself",
+    "second: the markup tools show",
+    "second: and stay",
+    "both files are saved",
+    "a clipboard capture opens nothing",
+    "off again: the thumbnail shows",
+    "off again: no preview opens by itself",
+    "off again: a click opens the preview",
+    "off again: without the tools",
+    "turns the thumbnail on",
+    "off: puts it back",
+    "quit: puts it back",
+    "started again: on",
+    "off after a crash: puts it back",
+    "quit after a crash: puts it back"
+  ],
+  "observed": "Two screenshots in a row opened by themselves with the drawing tools; pictures show it. Off, a screenshot showed only the thumbnail, and a click opened the preview without the tools. The thumbnail setting returned to the user's value when turned off, after quitting, and after a crash.",
+  "artifacts": [
+    "verification/scripts/screenshots/preview.sh"
+  ]
+}
