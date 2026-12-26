@@ -6,8 +6,10 @@ Run `verification/scripts/input/verify.sh b keyboard [slug...]`.
 - An action keeps answering its hotkey while its menu row is off. Clear the hotkey too before checking that nothing happens.
 - Spotlight runs as `com.apple.campo` ("Siri AI") or `com.apple.Spotlight`, window layer 23. The search field's placeholder names the tab. On a fresh Mac the clipboard tab first asks for permission.
 - The inspector infers owners from message counts, so it needs about two seconds between Detect and the press.
-- `hyper-key`: the VM proves the remap, the added modifiers and the repair after a crash with posted F18 events. Real Caps Lock presses need hardware.
-- Hardware only: `hyper-key`, `caps-lock-delay`, `volume-key-steps`, `brightness-key-steps`, `keyboard-brightness-up`, `keyboard-brightness-down`.
+- `hyper-key`: the VM proves the remap, the added modifiers and the repair after a crash with posted F18 events. A real Caps Lock press needs hardware.
+- `volume-key-steps`: `ui media <code> [alt]` posts the key and `ui volume` reads CoreAudio in 64ths. The VM's sound device has a real volume.
+- `caps-lock-delay` gets no evidence. `caps-lock-setting` proves the macOS setting after enable, the wake notice, a relaunch and disable; after a guest restart, `caps-lock-restarted` proves it is gone. The guest cannot sleep, so the wake notice is posted inside the app. That Caps Lock then engages at once needs a real keyboard.
+- Hardware only: `caps-lock-delay`, `brightness-key-steps`, `keyboard-brightness-up`, `keyboard-brightness-down`. The guest has no display that accepts a brightness and no keyboard backlight.
 
 ## Hardware session, 25 December, MacBook Air M2, macOS 27.2.1
 

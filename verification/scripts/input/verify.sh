@@ -14,8 +14,8 @@ stand_in() {
   case $1 in
     hyper-key) echo "Caps Lock is a posted F18 key, which is what the remap turns it into" ;;
     volume-key-steps) echo "The volume keys are posted key events" ;;
-    trackpad-middle-click) echo "The trackpad is a library in the guest that sends made-up finger frames, timed like taps recorded on a MacBook; presses are posted mouse events" ;;
-    trackpad-volume) echo "The trackpad is a library in the guest that sends made-up finger frames; Shift is a posted key" ;;
+    trackpad-middle-click) echo "The trackpad is a library loaded into Nitfix in the guest, whose copy is signed again for it, that sends made-up finger frames, timed like taps recorded on a MacBook; presses, and the left click macOS adds to a tap, are posted mouse events" ;;
+    trackpad-volume) echo "The trackpad is a library loaded into Nitfix in the guest, whose copy is signed again for it, that sends made-up finger frames; Shift is a posted key" ;;
   esac
 }
 while IFS='|' read -r slug observed; do

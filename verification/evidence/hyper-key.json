@@ -1,0 +1,15 @@
+{
+  "commit": "925002abb03db714ed3bc5df77de5e2bf61a1095",
+  "macos": "27.3",
+  "env": "simulated",
+  "steps": [
+    "Caps Lock is a posted F18 key, which is what the remap turns it into",
+    "tools/vm.sh lease b verification/scripts/keyboard/run.sh hyper-key"
+  ],
+  "observed": "Caps Lock was not remapped. Caps Lock became F18. Two taps alone reached no app. Typing after a tap stayed lower case: no Caps Lock and no modifier. T got all four modifiers while held and none after. After a crash and turning it off, Caps Lock was not remapped.",
+  "artifacts": [
+    "verification/scripts/keyboard/run.sh",
+    "verification/scripts/input/lib.sh",
+    "verification/scripts/input/ui.m"
+  ]
+}

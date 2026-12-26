@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means the feature was watched working in the running app and the evidence was recorded. Simulated means the same, but a stand-in took the place of a device, such as a posted key for a real one.
 
-262 of 296 verified, 0 of them simulated.
+266 of 296 verified, 4 of them simulated.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -71,11 +71,11 @@ Written by `cargo xtask status`. Verified means the feature was watched working 
 | Quit all apps | Menu action and shortcut that quits regular apps normally (unsaved prompts appear) and closes Finder windows. Menu bar apps and excluded apps stay. | apps | action | [Verified](../verification/evidence/quit-all-apps.json) |
 | Quit all apps but the front one | Menu action and shortcut that quits all regular apps except the frontmost, keeping excluded and menu bar apps. | apps | action | [Verified](../verification/evidence/quit-all-except-front.json) |
 | Reset an app's privacy permissions | Choose an app and reset all its TCC permissions (not Local Network); a running app is quit and reopened. | apps | action | [Verified](../verification/evidence/reset-app-permissions.json) |
-| Caps Lock as Hyper key | Holding Caps Lock acts as Control+Option+Shift+Command. A tap does nothing, and Caps Lock cannot be used normally while enabled. | keyboard | behavior | Not verified |
+| Caps Lock as Hyper key | Holding Caps Lock acts as Control+Option+Shift+Command. A tap does nothing, and Caps Lock cannot be used normally while enabled. | keyboard | behavior | [Verified, simulated](../verification/evidence/hyper-key.json) |
 | Play sounds for shortcuts | Plays a chosen sound when a configured key combination is pressed, without consuming it. Settings can preview and stop each sound. | keyboard | behavior | [Verified](../verification/evidence/shortcut-sounds.json) |
 | Disable the app switcher | Command+Tab no longer opens the macOS app switcher. | keyboard | behavior | [Verified](../verification/evidence/disable-command-tab.json) |
 | Remove the Caps Lock delay | Caps Lock engages immediately. Reapplied at launch and after wake; the normal delay returns after a restart once disabled. | keyboard | behavior | Not verified |
-| Finer volume key steps | Volume keys move in half or quarter steps; Option gives a full step. Some third-party keyboards may not work. | keyboard | behavior | Not verified |
+| Finer volume key steps | Volume keys move in half or quarter steps; Option gives a full step. Some third-party keyboards may not work. | keyboard | behavior | [Verified, simulated](../verification/evidence/volume-key-steps.json) |
 | Finer brightness key steps | Brightness keys move in half or quarter steps; Option gives a full step. Some third-party keyboards may not work. | keyboard | behavior | Not verified |
 | Open Spotlight on Apps | A custom shortcut opens Spotlight directly on the Apps tab. | keyboard | action | [Verified](../verification/evidence/spotlight-apps.json) |
 | Open Spotlight on Files | A custom shortcut opens Spotlight directly on the Files tab. | keyboard | action | [Verified](../verification/evidence/spotlight-files.json) |
@@ -115,8 +115,8 @@ Written by `cargo xtask status`. Verified means the feature was watched working 
 | Run shortcuts from the menu | Favorite Shortcuts appear in the menu or a submenu, optionally only while certain apps are frontmost. | utilities | action | [Verified](../verification/evidence/run-shortcuts-menu.json) |
 | Keep the Mac awake | Toggle from the menu to block sleep, optionally keeping the display on; hold Option to use the opposite display choice once. Menu shows the mode; optional active icon. Lid close still sleeps. | utilities | action | [Verified](../verification/evidence/keep-awake.json) |
 | Change the default browser | Sets the default browser from the menu without the system prompt; with browsers listed, Option+click opens one instead. Posts a distributed notification on change. | utilities | action | [Verified](../verification/evidence/default-browser.json) |
-| Trackpad gesture for middle click | A 3, 4, or 5 finger tap or physical click (option) sends a middle click; all fingers must lift before the next one. | pointer | behavior | Not verified |
-| Change volume with trackpad gestures | Slide on a trackpad side or swipe with 3 to 5 fingers to change volume, with adjustable sensitivity; side slides can require Shift. | pointer | behavior | Not verified |
+| Trackpad gesture for middle click | A 3, 4, or 5 finger tap or physical click (option) sends a middle click; all fingers must lift before the next one. | pointer | behavior | [Verified, simulated](../verification/evidence/trackpad-middle-click.json) |
+| Change volume with trackpad gestures | Slide on a trackpad side or swipe with 3 to 5 fingers to change volume, with adjustable sensitivity; side slides can require Shift. | pointer | behavior | [Verified, simulated](../verification/evidence/trackpad-volume.json) |
 | Change brightness with trackpad gestures | Slide on a trackpad side or swipe with 3 to 5 fingers to change display brightness, with adjustable sensitivity; side slides can require Shift. | pointer | behavior | Not verified |
 | Center the pointer after wake | On wake and unlock, moves the pointer to the middle of the primary display. | pointer | behavior | [Verified](../verification/evidence/center-pointer-on-wake.json) |
 | Hide the idle pointer | Hides the pointer after 1 to 30 s without movement; moving, dragging, or releasing a button shows it. | pointer | behavior | [Verified](../verification/evidence/hide-idle-pointer.json) |
