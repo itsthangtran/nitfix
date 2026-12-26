@@ -1,0 +1,23 @@
+{
+  "commit": "003a34c4d6ec7460b37bdb82e2bec0a378ac57e8",
+  "macos": "27.3",
+  "env": "simulated",
+  "steps": [
+    "The play key is a posted media key, not a press on a keyboard.",
+    "tools/vm.sh lease b verification/scripts/audio/music.sh",
+    "off: the play key opens Music",
+    "on: Music quits again",
+    "on: and stays closed",
+    "on: opening it by hand right after the key works",
+    "on: and it stays open",
+    "off again: the play key opens Music",
+    "and it stays open",
+    "Nitfix quit: the play key opens Music",
+    "and Music stays",
+    "started again: Music quits"
+  ],
+  "observed": "The process list showed Music quitting after the play key opened it, and staying open when opened by hand right after the key. Off, and after quitting Nitfix, the play key opened Music as before.",
+  "artifacts": [
+    "verification/scripts/audio/music.sh"
+  ]
+}

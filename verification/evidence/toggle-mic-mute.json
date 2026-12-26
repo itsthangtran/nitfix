@@ -1,0 +1,31 @@
+{
+  "commit": "003a34c4d6ec7460b37bdb82e2bec0a378ac57e8",
+  "macos": "27.3",
+  "env": "simulated",
+  "steps": [
+    "The microphone is a stand-in: the virtual BlackHole input. Shortcuts are posted keys.",
+    "tools/vm.sh lease b verification/scripts/audio/microphone.sh",
+    "the microphone starts on",
+    "no check mark",
+    "the menu item mutes it",
+    "a message says so",
+    "check mark",
+    "the menu item turns it on",
+    "a message says so too",
+    "no check mark again",
+    "the shortcut mutes",
+    "and turns it on",
+    "five quick presses end muted",
+    "a mute by hand stays after a crash",
+    "and the menu shows it",
+    "and after quitting",
+    "the menu turns it on again",
+    "a microphone that is on stays on",
+    "off: not in the menu",
+    "off: the shortcut does nothing"
+  ],
+  "observed": "Core Audio, read by a separate program, showed the input muted and on again from the menu and the shortcut. The menu had a check mark while muted. A mute by hand lasted after a crash and after quitting, and the menu then turned it off.",
+  "artifacts": [
+    "verification/scripts/audio/microphone.sh"
+  ]
+}
