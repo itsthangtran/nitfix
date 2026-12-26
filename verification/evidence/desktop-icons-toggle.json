@@ -1,0 +1,16 @@
+{
+  "commit": "003a34c4d6ec7460b37bdb82e2bec0a378ac57e8",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "click Show desktop icons in the menu",
+    "click it again",
+    "hide the icons with Finder's own CreateDesktop setting, then click the row"
+  ],
+  "observed": "the setting of macOS and the checkmark followed each click, and icons hidden in Finder's own settings came back too",
+  "artifacts": [
+    "verification/scripts/menu-bar/actions.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

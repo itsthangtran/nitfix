@@ -222,10 +222,14 @@ def prepare():
         subprocess.run(args, capture_output=True)
     # The first capture on a fresh VM makes macOS ask about the tool that takes it.
     sh("screencapture", "-x", "/tmp/first.png")
-    time.sleep(1)
-    if '"Allow"' in subprocess.run([UI, "texts", ALERTS], capture_output=True, text=True).stdout:
-        ui("press", ALERTS, "Allow")
+    # On a fresh VM the question takes a few seconds to appear.
+    for _ in range(8):
         time.sleep(0.5)
+        if '"Allow"' in subprocess.run([UI, "texts", ALERTS], capture_output=True, text=True).stdout:
+            time.sleep(0.6)
+            ui("press", ALERTS, "Allow")
+            time.sleep(0.5)
+            break
 
 
 def start_app():

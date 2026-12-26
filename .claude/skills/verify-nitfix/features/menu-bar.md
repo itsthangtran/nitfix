@@ -11,3 +11,9 @@
 ## Settings that must come back
 
 `tools/vm.sh lease b verification/scripts/lib/guest.sh shell/closing.py [check...]` closes, quits and kills Nitfix. The only setting a feature changes for as long as it is on is `show-thumbnail` of `com.apple.screencapture`, for a person who had the thumbnail off. The kill is followed by a start without Accessibility, which macOS enforces in the VM.
+
+`verification/scripts/shell/session-end.sh a logout` (or `restart`) ends the session with every fix on. It deletes the lane afterwards.
+
+- Hidden desktop icons are the person's choice, so they stay hidden after a quit or a crash.
+- The first click on a menu bar icon right after Finder starts opens no menu. The next one does.
+- With the guard on, Shift+Command+Q quits the app in front, so it does not log out.
