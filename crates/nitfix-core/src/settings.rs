@@ -37,13 +37,6 @@ pub struct OptionSpec {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "kebab-case")]
 pub enum Control {
-    Switch { default: bool },
     Choice { default: String, choices: Vec<(String, String)> },
-    Number { default: f64, min: f64, max: f64, step: f64, unit: String },
-    Text { default: String },
-    Folder,
-    FolderList,
-    App,
     AppList,
-    Hotkey,
 }

@@ -1,6 +1,6 @@
 //! What the items in the Finder menu have in common, and Copy Path.
 
-use crate::extension;
+use crate::finder::extension;
 use anyhow::{Result, bail};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, ipc::MenuEntry, settings::OptionSpec};
 use nitfix_platform::{file_meta, pasteboard};

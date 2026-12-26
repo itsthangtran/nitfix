@@ -1,9 +1,7 @@
 //! Command+Q needs a deliberate gesture.
 
 use anyhow::Result;
-use nitfix_core::{
-    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Key, KeyEvent, Mods, Signal, Synth, Verdict,
-};
+use nitfix_core::{Feature, FeatureId, Host, Input, InputFilter, Key, KeyEvent, Mods, Signal, Synth, Verdict};
 use nitfix_platform::{apps, keymap, overlay, synth};
 use serde_json::{Value, json};
 use std::{
@@ -170,7 +168,7 @@ impl Feature for GuardCommandQ {
         self.gesture = Arc::default();
         keymap::refresh();
         let filter = GuardFilter { gesture: self.gesture.clone(), post: host.poster(ID) };
-        host.add_filter(ID, FilterSlot::Normal, Box::new(filter));
+        host.add_filter(ID, Box::new(filter));
         Ok(())
     }
 

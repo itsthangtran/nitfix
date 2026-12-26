@@ -1,7 +1,7 @@
 //! Keeps a media key from opening Music.
 
 use anyhow::Result;
-use nitfix_core::{Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Signal, Verdict};
+use nitfix_core::{Feature, FeatureId, Host, Input, InputFilter, Signal, Verdict};
 use nitfix_platform::{
     apps,
     audio::{self, Direction},
@@ -77,7 +77,7 @@ impl Feature for BlockMusic {
     }
 
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
-        host.add_filter(self.id(), FilterSlot::Normal, Box::new(Observer(self.recent.clone())));
+        host.add_filter(self.id(), Box::new(Observer(self.recent.clone())));
         Ok(())
     }
 

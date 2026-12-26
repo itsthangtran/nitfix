@@ -1,5 +1,5 @@
 [package]
-name = "feat-finder"
+name = "nitfix-features"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,6 +8,7 @@ license.workspace = true
 nitfix-core.workspace = true
 nitfix-platform.workspace = true
 anyhow.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 
 [lints]

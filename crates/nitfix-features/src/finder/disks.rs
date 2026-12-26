@@ -1,6 +1,6 @@
 //! Ejects every external disk.
 
-use crate::in_background;
+use crate::finder::in_background;
 use anyhow::{Result, bail};
 use nitfix_core::{Feature, FeatureId, Host, Invocation, Output};
 use nitfix_platform::eject;

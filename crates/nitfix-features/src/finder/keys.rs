@@ -1,6 +1,6 @@
 //! Gives a key press another meaning while files have the keyboard in Finder.
 
-use crate::ctx::{Ctx, FINDER, lock, tap};
+use crate::finder::ctx::{Ctx, FINDER, lock, tap};
 use anyhow::{Context, Result};
 use nitfix_core::{Input, InputFilter, Key, KeyEvent, Mods, Verdict, settings::Hotkey};
 use serde_json::Value;
@@ -88,7 +88,7 @@ pub fn give_back(data: &Value) -> Result<()> {
 #[cfg(test)]
 pub mod tests {
     use super::*;
-    use crate::{ctx::COMMAND, view::Focus};
+    use crate::finder::{ctx::COMMAND, view::Focus};
     use std::sync::Mutex;
 
     const NONE: Mods = Mods { command: false, shift: false, option: false, control: false, function: false };

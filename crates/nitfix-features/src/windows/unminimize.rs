@@ -1,6 +1,6 @@
 //! Restores minimized windows when their app becomes active.
 
-use crate::common::{FINDER, background, current_spaces};
+use crate::windows::common::{FINDER, background, current_spaces};
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, Host, Signal};
 use nitfix_platform::{ax::Element, log, spaces};

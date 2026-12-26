@@ -1,12 +1,12 @@
 //! Command+X copies and remembers it; the next Command+V becomes Finder's own
 //! Option+Command+V, so the files move with its progress window and undo.
 
-use crate::{
+use crate::finder::{
     ctx::{COMMAND, Ctx, lock},
     keys::{KeyFilter, Poster, Rule, give_back},
 };
 use anyhow::Result;
-use nitfix_core::{Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Mods, Signal, Verdict};
+use nitfix_core::{Feature, FeatureId, Host, Input, InputFilter, Mods, Signal, Verdict};
 use nitfix_platform::pasteboard;
 use std::{
     sync::{
@@ -127,7 +127,7 @@ impl Feature for CutPaste {
         self.stage = Stage::Idle;
         self.armed.store(false, Ordering::Relaxed);
         let filter = filter(&self.ctx, host.poster(self.id()), self.armed.clone());
-        host.add_filter(self.id(), FilterSlot::Normal, Box::new(filter));
+        host.add_filter(self.id(), Box::new(filter));
         Ok(())
     }
 
@@ -158,7 +158,7 @@ impl Feature for CutPaste {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
+    use crate::finder::{
         ctx::FINDER,
         keys::tests::{down, recorder, up},
         view::Focus,

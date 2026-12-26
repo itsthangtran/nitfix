@@ -1,10 +1,8 @@
 //! A click on the Dock tile of the active app hides it.
 
-use crate::{common::background, dock_map::DockMap};
+use crate::windows::{common::background, dock_map::DockMap};
 use anyhow::Result;
-use nitfix_core::{
-    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Mods, MouseButton, Signal, Synth, Verdict,
-};
+use nitfix_core::{Feature, FeatureId, Host, Input, InputFilter, Mods, MouseButton, Signal, Synth, Verdict};
 use nitfix_platform::{apps, ax::Element, dock::Tile, synth};
 use serde_json::{Value, json};
 use std::{
@@ -132,7 +130,7 @@ impl Feature for DockClick {
             post: host.poster(ID),
         };
         lock(&self.grip).press = None;
-        host.add_filter(ID, FilterSlot::Normal, Box::new(filter));
+        host.add_filter(ID, Box::new(filter));
         Ok(())
     }
 
