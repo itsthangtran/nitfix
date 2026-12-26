@@ -192,6 +192,11 @@ func scroll(to item: AXUIElement, in menu: AXUIElement) {
     FileHandle.standardError.write("row at \(center(item)), menu \(frame(menu) ?? .zero), bottom \(bottom)\n".data(using: .utf8)!)
 }
 
+/// A menu fades for about a quarter of a second. A click before it is gone can close the next menu as well.
+func waitUntilClosed(_ menu: AXUIElement) {
+    _ = wait(2) { (frame(menu)?.width ?? 0) == 0 ? true : nil }
+}
+
 func choose(_ start: AXUIElement, _ path: [String]) {
     var menu = start
     for (index, wanted) in path.enumerated() {
@@ -210,6 +215,7 @@ func choose(_ start: AXUIElement, _ path: [String]) {
         usleep(150_000)
         if index == path.count - 1 {
             click(spot)
+            waitUntilClosed(start)
         } else {
             guard let sub = wait(3, { children(item).first.flatMap { children($0).isEmpty || (frame($0)?.width ?? 0) == 0 ? nil : $0 } }) else {
                 key(53, []); fail("\(wanted) did not open")
@@ -269,6 +275,7 @@ case "context": // context <app> <x> <y> [title...]: right click there, then lis
     } else {
         show(rows(menu))
         key(53, [])
+        waitUntilClosed(menu)
     }
 case "item": // item <app> <id>: clicks a menu bar item of an app that has several
     guard let bar = attribute(app(word(1)), "AXExtrasMenuBar"), let found = find(bar as! AXUIElement, 4, { text($0, "AXIdentifier") == word(2) }) else { fail("no \(word(2)) in the menu bar") }
@@ -279,7 +286,7 @@ case "tray": // tray <app> [title...]
     click(center(top))
     guard let menu = wait(3, { children(top).first.flatMap { (frame($0)?.width ?? 0) == 0 ? nil : $0 } }) else { fail("the menu did not open") }
     usleep(300_000)
-    if words.count > 2 { choose(menu, Array(words[2...])) } else { show(rows(menu)); key(53, []) }
+    if words.count > 2 { choose(menu, Array(words[2...])) } else { show(rows(menu)); key(53, []); waitUntilClosed(menu) }
 case "scroll": // scroll <x> <y> <points>: positive shows what is further down
     move(CGPoint(x: number(1), y: number(2)))
     usleep(100_000)

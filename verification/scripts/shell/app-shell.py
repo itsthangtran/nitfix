@@ -193,7 +193,9 @@ def quits():
 
 
 d.prepare()
+s.remove_login_item()
 try:
     s.main([first_screen_changes_nothing, nitfixctl_works_behind_it, turning_on_is_exact, permission_step, one_window, missing_extension_is_reported, menu, launch_at_login, quits], sys.argv[1:])
 finally:
     s.set_extension("use")
+    s.remove_login_item()

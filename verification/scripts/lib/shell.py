@@ -133,6 +133,15 @@ def login_item():
     return "[enabled" in text
 
 
+def remove_login_item():
+    """The login item outlives the app and the lease, so leave none for the next script."""
+    if login_item():
+        if not pid():
+            launch()
+        d.tray("Launch at login")
+        d.until("the login item to go", lambda: not login_item())
+
+
 def set_extension(election):
     d.sh("pluginkit", "-e", election, "-i", EXTENSION)
     time.sleep(1)

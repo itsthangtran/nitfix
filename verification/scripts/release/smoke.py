@@ -99,8 +99,7 @@ def nothing_is_experimental():
 
 def menu():
     d.same("menu", d.titles(s.menu_rows()), s.MENU + s.APP_ROWS)
-    d.tray("Launch at login")
-    d.until("the login item to go", lambda: not s.login_item())
+    s.remove_login_item()
 
 
 def strangers_are_refused():
@@ -120,5 +119,5 @@ def quits():
 
 d.prepare()
 if "downloads" in sys.argv:
-    s.main([runs_from_downloads, turning_on_is_exact, permission_step_ends, finder_menu_works, quits])
+    s.main([runs_from_downloads, turning_on_is_exact, permission_step_ends, finder_menu_works, menu, quits])
 s.main([contents, first_screen_changes_nothing, turning_on_is_exact, permission_step_ends, login_item_is_registered, finder_menu_works, switches_survive_closing, nothing_is_experimental, menu, strangers_are_refused, quits])
