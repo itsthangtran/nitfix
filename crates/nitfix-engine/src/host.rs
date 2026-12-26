@@ -1,11 +1,6 @@
 //! The `Host` that features see. Lives on the engine thread.
 
-use crate::{
-    router::Change,
-    runtime::Command,
-    store::Store,
-    system::System,
-};
+use crate::{router::Change, runtime::Command, store::Store, system::System};
 use nitfix_core::{FeatureId, Host, InputFilter, Signal};
 use nitfix_platform::log;
 use serde_json::Value;
@@ -134,5 +129,4 @@ impl Host for EngineHost {
             Err(error) => log::error(format_args!("{}: {error:#}", id.slug())),
         }
     }
-
 }
