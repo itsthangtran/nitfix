@@ -7,7 +7,7 @@ CTL = "/Applications/Nitfix.app/Contents/MacOS/nitfixctl"
 RUNS = pathlib.Path(os.environ["OUT"])
 FINDER = "com.apple.finder"
 ALERTS = "UserNotificationCenter"
-RETURN, TAB, ESCAPE = 36, 48, 53
+RETURN, ESCAPE = 36, 53
 
 
 class Failed(Exception):
