@@ -66,6 +66,22 @@ def absent(title, paths=(), container=None):
     d.step(f"right click {place(paths, container)}: no {title} row")
 
 
+def without_app(as_before):
+    """Ends the app both ways while the feature is on. Each time macOS must behave as if it was never there."""
+    running = lambda: subprocess.run(["pgrep", "-x", "nitfix"], capture_output=True).returncode == 0
+    for how, end in (
+        ("kill Nitfix as in a crash", lambda: d.sh("pkill", "-KILL", "-x", "nitfix")),
+        ("quit Nitfix from its menu", lambda: d.tray("Quit Nitfix")),
+    ):
+        end()
+        d.until("Nitfix to end", lambda: not running())
+        time.sleep(1)
+        d.step(how)
+        as_before()
+        d.start_app()
+        time.sleep(1)
+
+
 def off(slug, title, paths=(), container=None):
     d.ctl("disable", slug)
     d.step(f"turn off {slug}")
@@ -126,11 +142,21 @@ def cut_paste(slug):
     d.expect("one.txt lost its name", one.exists())
     d.step("press Command+X while typing a name: it cuts the text")
 
+    def nothing_cut():
+        d.set_clipboard("untouched")
+        press(X, one)
+        d.same("clipboard", d.clipboard(), "untouched")
+        (box / "two.txt").unlink(missing_ok=True)
+        press(C, two)
+        paste()
+        d.until("a copy of two.txt", lambda: names(box) == ["two.txt"])
+        d.expect("two.txt moved instead of being copied", two.exists())
+        d.step("Command+X on a file changes nothing, and a copied file still pastes as a copy")
+
+    without_app(nothing_cut)
     d.ctl("disable", slug)
-    d.set_clipboard("untouched")
-    press(X, one)
-    d.same("clipboard with the feature off again", d.clipboard(), "untouched")
-    d.step("turn it off: Command+X on a file changes nothing")
+    d.step("turn it off")
+    nothing_cut()
     return "cut files stayed until Command+V moved them; undo, a later copy and cutting text in a name worked as usual"
 
 
@@ -185,11 +211,16 @@ def new_file(slug):
         (DESKTOP / name).unlink()
     d.step("close every window and press Option+N: the file is on the desktop")
 
+    def nothing_made():
+        press()
+        time.sleep(1.5)
+        d.same("files after Option+N", len(names(f)), 4)
+        d.step("Option+N makes nothing")
+
+    without_app(nothing_made)
     d.ctl("disable", slug)
-    press()
-    time.sleep(1.5)
-    d.same("files with the feature off again", len(names(f)), 4)
-    d.step("turn it off: Option+N makes nothing")
+    d.step("turn it off")
+    nothing_made()
     return "Option+N made an empty numbered .txt file in the open folder or on the desktop, with its name ready to type"
 
 
@@ -238,6 +269,7 @@ def new_text_file(slug):
 
     note = d.write(f / "note.txt")
     absent(title, [note])
+    without_app(lambda: absent(title, container=f))
     off(slug, title, container=f)
     return "the item made one empty .txt file in list view, column view, after a sidebar click and on the desktop, with its name ready to type"
 
@@ -258,8 +290,21 @@ def copy_path(slug):
     copied(f"{a}\n{b}", paths=[a, b])
     copied(str(f), container=f)
     d.step("read the clipboard after each")
+    without_app(lambda: absent(title, [a]))
     off(slug, title, [a])
-    return "two selected files gave two full paths, one per line; the empty area gave the path of the open folder"
+
+    extension = "io.github.itsthangtran.nitfix.finder"
+    try:
+        d.sh("pluginkit", "-e", "ignore", "-i", extension)
+        time.sleep(2)
+        d.step("turn the Finder extension off in macOS")
+        on(slug)
+        absent(title, [a])
+    finally:
+        d.sh("pluginkit", "-e", "use", "-i", extension)
+    d.until("the item after the extension is on", lambda: title in rows([a]), 25)
+    d.step("turn the extension on: the item shows without starting Nitfix again")
+    return "two selected files gave two full paths, one per line; the empty area gave the path of the open folder; the item waited for the Finder extension"
 
 
 def shells():
@@ -323,6 +368,7 @@ def terminal(slug):
     finally:
         quit("Warp", "main")
         d.sh("rm", "-rf", app)
+    without_app(lambda: absent(title, [box]))
     off(slug, title, [box])
     return "Terminal opened a shell in each clicked folder and in the open folder; with Terminal closed, an app with Warp's identifier got the folder"
 
@@ -367,6 +413,7 @@ def in_app(slug):
     d.ctl("set", slug, json.dumps({"apps": []}))
     d.expect("the editor is not back", editor in rows([note]))
     d.step("remove every chosen app: the code editor is back")
+    without_app(lambda: absent("Open in", [note]))
     off(slug, "Open in", [note])
     return "without any setup the installed code editor opened a text file and a folder; the chosen TextEdit then took its place"
 
