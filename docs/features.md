@@ -1,8 +1,8 @@
 # Features
 
-Written by `cargo xtask status`. Verified means someone watched the feature work in the running app and recorded evidence.
+Written by `cargo xtask status`. Verified means the feature was watched working in the running app and the evidence was recorded. Simulated means the same, but a stand-in took the place of a device, such as a posted key for a real one.
 
-262 of 296 verified.
+262 of 296 verified, 0 of them simulated.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
