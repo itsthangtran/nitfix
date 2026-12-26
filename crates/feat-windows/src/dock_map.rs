@@ -1,4 +1,4 @@
-//! Where the Dock's tiles are, kept fresh in the background for the click filters.
+//! Where the Dock's tiles are, kept fresh in the background for the click filter.
 
 use nitfix_core::{Input, Signal};
 use nitfix_platform::{
@@ -8,7 +8,7 @@ use nitfix_platform::{
 };
 use std::{
     sync::{
-        Arc, Mutex, Weak,
+        Arc, Mutex,
         mpsc::{self, Receiver, RecvTimeoutError, Sender},
     },
     time::{Duration, Instant},
@@ -40,13 +40,8 @@ pub struct DockMap {
 }
 
 impl DockMap {
-    /// All features share one. It stops with the last of them.
-    pub fn shared() -> Arc<Self> {
-        static SHARED: Mutex<Weak<DockMap>> = Mutex::new(Weak::new());
-        let mut shared = SHARED.lock().unwrap_or_else(|broken| broken.into_inner());
-        if let Some(map) = shared.upgrade() {
-            return map;
-        }
+    /// Follows the Dock until the last user drops it.
+    pub fn start() -> Arc<Self> {
         let (wake, woken) = mpsc::channel();
         let tiles = Arc::new(Mutex::new(Arc::default()));
         let state = tiles.clone();
@@ -57,7 +52,6 @@ impl DockMap {
         }
         let map = Arc::new(Self { tiles, wake, last_move: Mutex::new(None) });
         map.touch();
-        *shared = Arc::downgrade(&map);
         map
     }
 

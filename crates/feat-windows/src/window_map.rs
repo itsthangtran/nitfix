@@ -1,11 +1,10 @@
 //! Where every window and its title bar buttons are, kept fresh in the background so input
 //! filters can look without asking other apps.
 
-use crate::desktop;
 use nitfix_core::Signal;
 use nitfix_platform::{
     Rect,
-    apps::App,
+    apps::{self, App},
     ax::{Element, Observer},
     log, screens, windows,
 };
@@ -21,7 +20,6 @@ use std::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Button {
     Close,
-    Minimize,
     Zoom,
 }
 
@@ -34,8 +32,6 @@ pub struct Window {
     pub fullscreen: bool,
     /// Enabled buttons in global coordinates.
     pub buttons: Vec<(Button, Rect)>,
-    /// Standard windows of the app, with this one and minimized ones.
-    pub siblings: usize,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -52,7 +48,7 @@ pub struct Scene {
 }
 
 impl Scene {
-    pub fn window_at(&self, at: (f64, f64)) -> Option<&Window> {
+    fn window_at(&self, at: (f64, f64)) -> Option<&Window> {
         self.layers.iter().find_map(|layer| match layer {
             Layer::Window(window) if window.frame.contains(at) => Some(Some(window)),
             Layer::Cover(frame) if frame.contains(at) => Some(None),
@@ -152,7 +148,6 @@ struct Details {
     size: (f64, f64),
     buttons: Vec<(Button, Rect)>,
     fullscreen: bool,
-    standard: bool,
 }
 
 struct Watched {
@@ -221,7 +216,7 @@ impl Worker {
     }
 
     fn sync_apps(&mut self) {
-        let running = desktop::regular_apps();
+        let running = regular_apps();
         self.apps.retain(|pid, _| running.iter().any(|app| app.pid == *pid));
         for app in running {
             self.apps.entry(app.pid).or_insert_with(|| Watched {
@@ -275,13 +270,18 @@ impl Worker {
                 frame: window.bounds,
                 fullscreen: details.fullscreen,
                 buttons: details.buttons.iter().map(|(button, frame)| (*button, place(frame))).collect(),
-                siblings: app.windows.values().filter(|window| window.standard).count(),
             }));
         }
         if let Ok(mut scene) = self.scene.lock() {
             *scene = Arc::new(Scene { layers });
         }
     }
+}
+
+/// Apps with a Dock icon, without this one.
+fn regular_apps() -> Vec<App> {
+    let own = std::process::id() as i32;
+    apps::running().into_iter().filter(|app| app.regular && app.pid != own).collect()
 }
 
 fn covers(window: Rect, screen: Rect) -> bool {
@@ -329,16 +329,12 @@ fn read(window: &Element) -> Option<Details> {
         let place = button.frame().ok()?;
         button.flag("AXEnabled").unwrap_or(true).then_some(Rect { x: place.x - frame.x, y: place.y - frame.y, ..place })
     };
-    let buttons = [
-        (Button::Close, button(&["AXCloseButton"])),
-        (Button::Minimize, button(&["AXMinimizeButton"])),
-        (Button::Zoom, button(&["AXFullScreenButton", "AXZoomButton"])),
-    ];
+    let buttons =
+        [(Button::Close, button(&["AXCloseButton"])), (Button::Zoom, button(&["AXFullScreenButton", "AXZoomButton"]))];
     Some(Details {
         size: (frame.width, frame.height),
         buttons: buttons.into_iter().filter_map(|(button, frame)| Some((button, frame?))).collect(),
         fullscreen: window.flag("AXFullScreen").unwrap_or(false),
-        standard: desktop::is_standard(window),
     })
 }
 
@@ -346,7 +342,7 @@ fn read(window: &Element) -> Option<Details> {
 pub mod sample {
     use super::*;
 
-    /// A window with its three buttons at the top left.
+    /// A window with its buttons at the top left.
     pub fn window(id: u32, bundle: &str, frame: Rect) -> Window {
         let button = |index: f64| Rect { x: frame.x + 8.0 + index * 23.0, y: frame.y + 8.0, width: 16.0, height: 16.0 };
         Window {
@@ -355,8 +351,7 @@ pub mod sample {
             bundle: bundle.into(),
             frame,
             fullscreen: false,
-            buttons: vec![(Button::Close, button(0.0)), (Button::Minimize, button(1.0)), (Button::Zoom, button(2.0))],
-            siblings: 1,
+            buttons: vec![(Button::Close, button(0.0)), (Button::Zoom, button(1.0))],
         }
     }
 }

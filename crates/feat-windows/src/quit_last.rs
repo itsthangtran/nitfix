@@ -1,109 +1,73 @@
 //! Quits an app once its last window is closed with the red button or Command+W.
 
 use crate::{
-    common::{FINDER, Options, app_list, background, choice},
-    desktop,
+    common::{FINDER, background, current_spaces},
     window_map::{Button, Window, WindowMap},
 };
 use anyhow::Result;
 use nitfix_core::{
-    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, MouseButton, Signal, Verdict, settings::OptionSpec,
+    Feature, FeatureId, FilterSlot, Host, Input, InputFilter, MouseButton, Signal, Verdict,
+    settings::{Control, OptionSpec},
 };
-use nitfix_platform::{apps, keymap, log};
-use serde::Deserialize;
+use nitfix_platform::{apps, ax::Element, keymap, log, spaces, windows};
 use serde_json::{Value, json};
 use std::{
-    sync::{Arc, Mutex},
+    sync::Arc,
     time::{Duration, Instant},
 };
 
 const ID: FeatureId = FeatureId::QuitOnLastWindow;
-
-type Notice = Arc<dyn Fn(&str) + Send + Sync>;
-static ON_COMMAND_W: Mutex<Option<Notice>> = Mutex::new(None);
-
-/// The Command+W guard holds keys back and sends its own later, which no filter sees.
-pub fn command_w_sent(bundle: &str) {
-    let notice = ON_COMMAND_W.lock().ok().and_then(|notice| notice.clone());
-    if let Some(notice) = notice {
-        notice(bundle);
-    }
-}
 
 #[derive(Default)]
 pub struct QuitOnLastWindow {
     map: Option<Arc<WindowMap>>,
 }
 
-type Post = Arc<dyn Fn(&'static str, Value) + Send + Sync>;
-
 struct CloseFilter {
     map: Arc<WindowMap>,
-    excluded: Arc<[String]>,
-    right_click: bool,
-    post: Post,
-    pressed: Option<(MouseButton, u32)>,
-}
-
-fn exempt(excluded: &[String], bundle: &str) -> bool {
-    bundle == FINDER || excluded.iter().any(|app| app == bundle)
-}
-
-/// Reports Command+W only for apps that show a window, because it can only close one of those.
-fn command_w(map: &WindowMap, excluded: &[String], post: &Post, bundle: &str) {
-    if !exempt(excluded, bundle)
-        && let Some(window) = map.scene().front_window(bundle)
-    {
-        post("closing", json!({"pid": window.pid, "window": null}));
-    }
+    excluded: Vec<String>,
+    /// Gets the process and the window, or null after Command+W.
+    post: Box<dyn Fn(&'static str, Value) + Send + Sync>,
+    pressed: Option<u32>,
 }
 
 impl CloseFilter {
+    fn counts(&self, window: &Window) -> bool {
+        &*window.bundle != FINDER && !self.excluded.iter().any(|app| **app == *window.bundle)
+    }
+
     fn red_button(&self, at: (f64, f64)) -> Option<Window> {
         let scene = self.map.scene();
         let (button, window) = scene.button_at(at)?;
-        (button == Button::Close && !window.fullscreen && !exempt(&self.excluded, &window.bundle))
-            .then(|| window.clone())
-    }
-
-    /// In right-click mode the right button belongs to this feature.
-    fn verdict(&self, button: MouseButton) -> Verdict {
-        if button == MouseButton::Right { Verdict::Consume } else { Verdict::Pass }
+        (button == Button::Close && !window.fullscreen && self.counts(window)).then(|| window.clone())
     }
 }
 
 impl InputFilter for CloseFilter {
     fn on_input(&mut self, input: &Input, front: Option<&str>) -> Verdict {
-        let trigger = if self.right_click { MouseButton::Right } else { MouseButton::Left };
         match input {
             Input::KeyDown(event) if event.mods.command && !event.repeat && event.key == keymap::letter('w') => {
-                if let Some(front) = front {
-                    command_w(&self.map, &self.excluded, &self.post, front);
+                // Without a window there is nothing to close.
+                if let Some(window) = front.and_then(|front| self.map.scene().front_window(front).cloned())
+                    && self.counts(&window)
+                {
+                    (self.post)("closing", json!([window.pid, null]));
                 }
-                Verdict::Pass
             }
-            Input::MouseDown { button, at, .. } if *button == trigger => {
-                self.pressed = self.red_button(*at).map(|window| (*button, window.id));
-                self.pressed.map_or(Verdict::Pass, |(button, _)| self.verdict(button))
+            Input::MouseDown { button: MouseButton::Left, at, .. } => {
+                self.pressed = self.red_button(*at).map(|window| window.id);
             }
-            Input::MouseUp { button, at, .. } if *button == trigger => {
-                let Some((button, pressed)) = self.pressed.take() else { return Verdict::Pass };
-                if let Some(window) = self.red_button(*at).filter(|window| window.id == pressed) {
-                    let name = if self.right_click { "quit" } else { "closing" };
-                    (self.post)(name, json!({"pid": window.pid, "window": window.id}));
+            Input::MouseUp { button: MouseButton::Left, at, .. } => {
+                if let Some(pressed) = self.pressed.take()
+                    && let Some(window) = self.red_button(*at).filter(|window| window.id == pressed)
+                {
+                    (self.post)("closing", json!([window.pid, window.id]));
                 }
-                self.verdict(button)
             }
-            _ => Verdict::Pass,
+            _ => {}
         }
+        Verdict::Pass
     }
-}
-
-#[derive(Deserialize)]
-struct Closing {
-    pid: i32,
-    /// `None` for Command+W.
-    window: Option<u32>,
 }
 
 impl Feature for QuitOnLastWindow {
@@ -113,27 +77,14 @@ impl Feature for QuitOnLastWindow {
 
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
         let map = self.map.get_or_insert_with(WindowMap::shared).clone();
-        let options = Options::load(host, ID);
-        let excluded: Arc<[String]> = options.apps("excluded-apps").into();
-        let post: Post = host.poster(ID).into();
-        let right_click = options.text("quit-trigger", "close") == "right-click";
-        if let Ok(mut notice) = ON_COMMAND_W.lock() {
-            let (map, excluded, post) = (map.clone(), excluded.clone(), post.clone());
-            *notice = Some(Arc::new(move |bundle| command_w(&map, &excluded, &post, bundle)));
-        }
-        host.add_filter(
-            ID,
-            FilterSlot::Normal,
-            Box::new(CloseFilter { map, excluded, right_click, post, pressed: None }),
-        );
+        let excluded = serde_json::from_value(host.options(ID)["excluded-apps"].take()).unwrap_or_default();
+        let filter = CloseFilter { map, excluded, post: host.poster(ID), pressed: None };
+        host.add_filter(ID, FilterSlot::Normal, Box::new(filter));
         keymap::refresh();
         Ok(())
     }
 
     fn disable(&mut self, _host: &dyn Host) -> Result<()> {
-        if let Ok(mut notice) = ON_COMMAND_W.lock() {
-            *notice = None;
-        }
         self.map = None;
         Ok(())
     }
@@ -142,13 +93,12 @@ impl Feature for QuitOnLastWindow {
         if let Some(map) = &self.map {
             map.signal(signal);
         }
-        let Signal::Custom { name, data } = signal else { return Ok(()) };
-        let closing: Closing = serde_json::from_value(data.clone())?;
-        let quit = *name == "quit";
+        let Signal::Custom { data, .. } = signal else { return Ok(()) };
+        let (pid, window) = serde_json::from_value(data.clone())?;
         background(ID, move || {
-            if quit || last_window_closed(&closing) {
+            if last_window_closed(pid, window) {
                 // The app may have quit by itself.
-                if let Err(error) = apps::terminate(closing.pid, false) {
+                if let Err(error) = apps::terminate(pid, false) {
                     log::info(format_args!("{}: {error}", ID.slug()));
                 }
             }
@@ -158,15 +108,11 @@ impl Feature for QuitOnLastWindow {
     }
 
     fn option_specs(&self) -> Vec<OptionSpec> {
-        vec![
-            app_list("excluded-apps", "Never quit these apps"),
-            choice(
-                "quit-trigger",
-                "Quit trigger",
-                "close",
-                &[("close", "Closing the last window"), ("right-click", "Right-click on the red button")],
-            ),
-        ]
+        vec![OptionSpec {
+            key: "excluded-apps".into(),
+            label: "Never quit these apps".into(),
+            control: Control::AppList,
+        }]
     }
 }
 
@@ -177,7 +123,8 @@ enum Progress {
     Wait,
 }
 
-/// `asking` is true while a sheet, such as the save question, holds the window open.
+/// `closed` is `None` for Command+W. `asking` is true while a sheet, such as the save question,
+/// holds the window open.
 fn progress(windows: &[u32], closed: Option<u32>, asking: bool, waited: Duration) -> Progress {
     const CLOSE: Duration = Duration::from_secs(3);
     const DECIDE: Duration = Duration::from_secs(120);
@@ -188,27 +135,52 @@ fn progress(windows: &[u32], closed: Option<u32>, asking: bool, waited: Duration
     if gone || waited >= if asking { DECIDE } else { CLOSE } { Progress::Keep } else { Progress::Wait }
 }
 
-fn last_window_closed(closing: &Closing) -> bool {
+fn last_window_closed(pid: i32, closed: Option<u32>) -> bool {
     let start = Instant::now();
     // The next tab takes a moment to appear after its neighbor closed, so none must be seen twice.
     let mut none_before = false;
     loop {
         std::thread::sleep(Duration::from_millis(250));
-        let windows = desktop::real_windows(closing.pid);
-        let asking = desktop::standard_windows(closing.pid).iter().any(|window| {
+        let listed = Element::app(pid).windows().ok();
+        let asking = listed.iter().flatten().any(|window| {
             window
                 .elements("AXChildren")
                 .unwrap_or_default()
                 .iter()
                 .any(|child| child.string("AXRole").is_ok_and(|role| role == "AXSheet"))
         });
-        match progress(&windows, closing.window, asking, start.elapsed()) {
+        match progress(&open_windows(pid, listed.as_deref()), closed, asking, start.elapsed()) {
             Progress::Quit if none_before => return true,
             Progress::Quit => none_before = true,
             Progress::Keep => return false,
             Progress::Wait => none_before = false,
         }
     }
+}
+
+/// `listed` tells whether accessibility knows the window, which it only does for current Spaces.
+fn is_open(on_screen: bool, spaces: &[u64], current: &[u64], listed: bool) -> bool {
+    !spaces.is_empty() && (on_screen || listed || !spaces.iter().any(|space| current.contains(space)))
+}
+
+/// Windows on any Space, also minimized and hidden ones. Leaves out invisible helper windows and
+/// closed windows that their app keeps for later.
+fn open_windows(pid: i32, listed: Option<&[Element]>) -> Vec<u32> {
+    let current = current_spaces();
+    // Without an answer every window counts, because an app without windows quits.
+    let known: Option<Vec<u32>> = listed.map(|all| all.iter().filter_map(|window| window.window_id().ok()).collect());
+    windows::all()
+        .iter()
+        .filter(|window| {
+            window.pid == pid && window.layer == 0 && window.bounds.width >= 50.0 && window.bounds.height >= 50.0
+        })
+        .filter(|window| {
+            let spaces = spaces::of_window(window.id).unwrap_or_default();
+            let listed = known.as_ref().is_none_or(|known| known.contains(&window.id));
+            is_open(window.on_screen, &spaces, &current, listed)
+        })
+        .map(|window| window.id)
+        .collect()
 }
 
 #[cfg(test)]
@@ -222,57 +194,43 @@ mod tests {
     const FRAME: Rect = Rect { x: 0.0, y: 0.0, width: 500.0, height: 400.0 };
     const RED: (f64, f64) = (10.0, 10.0);
 
-    fn click(
-        bundle: &str,
-        fullscreen: bool,
-        right_click: bool,
-        button: MouseButton,
-    ) -> (Verdict, Option<&'static str>) {
+    fn filter(window: Window) -> (CloseFilter, mpsc::Receiver<Value>) {
         let (tx, rx) = mpsc::channel();
-        let window = Window { fullscreen, ..sample::window(3, bundle, FRAME) };
-        let mut filter = CloseFilter {
+        let filter = CloseFilter {
             map: WindowMap::fixed(Scene { layers: vec![Layer::Window(window)] }),
-            excluded: vec!["mail".to_owned()].into(),
-            right_click,
-            post: Arc::new(move |name, _| tx.send(name).expect("receiver")),
+            excluded: vec!["mail".into()],
+            post: Box::new(move |_, data| tx.send(data).expect("receiver")),
             pressed: None,
         };
-        filter.on_input(&Input::MouseDown { button, at: RED, mods: Mods::default(), clicks: 1 }, None);
-        let verdict = filter.on_input(&Input::MouseUp { button, at: RED, mods: Mods::default() }, None);
-        (verdict, rx.try_recv().ok())
+        (filter, rx)
     }
 
     #[test]
     fn the_red_button_closes_as_usual_and_starts_the_check() {
-        assert_eq!(click("notes", false, false, MouseButton::Left), (Verdict::Pass, Some("closing")));
-        assert_eq!(click("notes", true, false, MouseButton::Left), (Verdict::Pass, None));
-        assert_eq!(click("mail", false, false, MouseButton::Left), (Verdict::Pass, None));
-        assert_eq!(click(FINDER, false, false, MouseButton::Left), (Verdict::Pass, None));
-    }
-
-    #[test]
-    fn the_right_click_trigger_leaves_normal_closing_alone() {
-        assert_eq!(click("notes", false, true, MouseButton::Right), (Verdict::Consume, Some("quit")));
-        assert_eq!(click("notes", false, true, MouseButton::Left), (Verdict::Pass, None));
-        assert_eq!(click("mail", false, true, MouseButton::Right), (Verdict::Pass, None));
+        let click = |bundle, fullscreen, up| {
+            let (mut filter, rx) = filter(Window { fullscreen, ..sample::window(3, bundle, FRAME) });
+            let (button, mods) = (MouseButton::Left, Mods::default());
+            let down = filter.on_input(&Input::MouseDown { button, at: RED, mods, clicks: 1 }, None);
+            let up = filter.on_input(&Input::MouseUp { button, at: up, mods }, None);
+            assert_eq!((down, up), (Verdict::Pass, Verdict::Pass));
+            rx.try_recv().ok()
+        };
+        assert_eq!(click("notes", false, RED), Some(json!([3, 3])));
+        assert_eq!(click("notes", false, (300.0, 300.0)), None, "released elsewhere");
+        assert_eq!(click("notes", true, RED), None);
+        assert_eq!(click("mail", false, RED), None);
+        assert_eq!(click(FINDER, false, RED), None);
     }
 
     #[test]
     fn command_w_counts_only_with_a_window_to_close() {
-        let (tx, rx) = mpsc::channel();
-        let mut filter = CloseFilter {
-            map: WindowMap::fixed(Scene { layers: vec![Layer::Window(sample::window(3, "notes", FRAME))] }),
-            excluded: Vec::new().into(),
-            right_click: true,
-            post: Arc::new(move |name, _| tx.send(name).expect("receiver")),
-            pressed: None,
-        };
+        let (mut filter, rx) = filter(sample::window(3, "notes", FRAME));
         let key = KeyEvent { key: keymap::letter('w'), mods: Mods { command: true, ..Mods::default() }, repeat: false };
         filter.on_input(&Input::KeyDown(key), Some("music"));
         filter.on_input(&Input::KeyDown(KeyEvent { repeat: true, ..key }), Some("notes"));
         assert!(rx.try_recv().is_err());
         assert_eq!(filter.on_input(&Input::KeyDown(key), Some("notes")), Verdict::Pass);
-        assert_eq!(rx.try_recv(), Ok("closing"));
+        assert_eq!(rx.try_recv(), Ok(json!([3, null])));
     }
 
     #[test]
@@ -284,5 +242,14 @@ mod tests {
         assert_eq!(progress(&[3], Some(3), false, second * 4), Progress::Keep);
         assert_eq!(progress(&[3], Some(3), true, second * 4), Progress::Wait);
         assert_eq!(progress(&[3], None, false, second * 4), Progress::Keep);
+    }
+
+    #[test]
+    fn a_closed_window_that_its_app_keeps_is_not_open() {
+        assert!(is_open(true, &[1], &[1], false));
+        assert!(is_open(false, &[1], &[1], true), "minimized or hidden");
+        assert!(is_open(false, &[7], &[1], false), "on another Space");
+        assert!(!is_open(false, &[1], &[1], false), "closed and kept");
+        assert!(!is_open(false, &[], &[1], true), "a helper window");
     }
 }
