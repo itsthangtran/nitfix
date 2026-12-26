@@ -297,10 +297,11 @@ fn control(bundle: &str, command: Command) -> Result<()> {
     // A player that has just started refuses commands until its library is loaded.
     let deadline = Instant::now() + Duration::from_secs(if started { 12 } else { 1 });
     loop {
-        let done = if bundle == PODCASTS { podcasts(command) } else { script(bundle, command) };
+        let done = if bundle == PODCASTS { podcasts(command, started) } else { script(bundle, command) };
         let Err(error) = done else { return Ok(()) };
         let refused = error.downcast_ref() == Some(&process::ScriptError::NotAllowed);
-        if refused || Instant::now() >= deadline {
+        // Another try would open a player again that was just closed.
+        if refused || apps::find(bundle).is_empty() || Instant::now() >= deadline {
             return Err(error);
         }
         std::thread::sleep(Duration::from_millis(500));
@@ -321,24 +322,35 @@ fn script(bundle: &str, command: Command) -> Result<()> {
 }
 
 /// Podcasts has no scripting, so it gets the command of a headphone button, or its menu item.
-fn podcasts(command: Command) -> Result<()> {
+/// macOS brings it to the front when the command arrives while it starts, so then its menu
+/// comes first.
+fn podcasts(command: Command, started: bool) -> Result<()> {
+    if started {
+        let play = play_item()?.ok_or_else(|| anyhow!("Podcasts is still starting"))?;
+        if command == Command::PlayPause {
+            return Ok(play.perform("AXPress")?);
+        }
+    }
     let sent = media_remote::send(command, PODCASTS);
     if sent.is_ok() || command != Command::PlayPause {
         return sent;
     }
+    match play_item()? {
+        Some(item) => Ok(item.perform("AXPress")?),
+        None => sent,
+    }
+}
+
+fn play_item() -> Result<Option<Element>> {
     let Some(app) = apps::find(PODCASTS).into_iter().next() else { bail!("Podcasts is not running") };
     let bar = Element::app(app.pid).element("AXMenuBar")?;
     let children = |element: &Element| element.elements("AXChildren").unwrap_or_default();
     // Play and Pause share the Space key in every language.
-    let play = children(&bar)
+    Ok(children(&bar)
         .iter()
         .flat_map(&children)
         .flat_map(|menu| children(&menu))
-        .find(|item| item.string("AXMenuItemCmdChar").is_ok_and(|key| key == " "));
-    match play {
-        Some(item) => Ok(item.perform("AXPress")?),
-        None => sent,
-    }
+        .find(|item| item.string("AXMenuItemCmdChar").is_ok_and(|key| key == " ")))
 }
 
 #[cfg(test)]
