@@ -4,7 +4,6 @@
 //! AppKit on the main thread hops there itself through [`main_thread`].
 
 pub mod accessibility_display;
-pub mod ai;
 pub mod app_lookup;
 pub mod appearance;
 pub mod apps;
@@ -29,7 +28,6 @@ pub mod hotkeys;
 pub mod keymap;
 pub mod log;
 pub mod main_thread;
-pub mod media_remote;
 pub mod mission_control;
 pub mod multitouch;
 pub mod night_shift;
@@ -46,13 +44,10 @@ pub mod process;
 pub mod recent_items;
 pub mod result_panel;
 pub mod screens;
-pub mod screenshot_panel;
-pub mod services;
 pub mod sharing;
 pub mod shield;
 pub mod shortcuts_app;
 pub mod signals;
-pub mod sounds;
 pub mod spaces;
 pub mod spotlight_meta;
 pub mod stand_in;
@@ -64,7 +59,6 @@ pub mod tap;
 pub mod tcc;
 pub mod text_selection;
 pub mod vision;
-pub mod volume_step;
 pub mod windows;
 
 use serde::{Deserialize, Serialize};

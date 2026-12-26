@@ -72,7 +72,7 @@ fn perform(job: Job, turn: Turn) -> Result<()> {
             result_panel::show_message("text.viewfinder", "Copied text");
         }
         Job::Codes => {
-            let codes = vision::barcodes_in(&picture)?;
+            let codes = vision::barcodes(&picture)?;
             if codes.is_empty() {
                 bail!("No code found");
             }
