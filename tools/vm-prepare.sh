@@ -17,10 +17,10 @@ sql() {
   echo ".timeout 20000"
   echo "BEGIN IMMEDIATE;"
   while read -r client type; do
-    for service in Accessibility PostEvent ListenEvent ScreenCapture SystemPolicyAllFiles Microphone SystemPolicyDesktopFolder SystemPolicyDocumentsFolder SystemPolicyDownloadsFolder; do
+    for service in Accessibility PostEvent ListenEvent ScreenCapture SystemPolicyDesktopFolder SystemPolicyDocumentsFolder SystemPolicyDownloadsFolder; do
       row "$service" "$client" "$type"
     done
-    for target in com.apple.finder com.apple.systemevents com.apple.mail com.apple.Notes com.apple.Safari com.apple.Terminal com.apple.TextEdit com.apple.shortcuts.events; do
+    for target in com.apple.finder com.apple.systemevents com.apple.Terminal com.apple.TextEdit; do
       row AppleEvents "$client" "$type" "$target"
     done
   done <<CLIENTS

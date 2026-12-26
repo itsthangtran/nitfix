@@ -33,57 +33,18 @@ pub struct KeyEvent {
 pub enum Input {
     KeyDown(KeyEvent),
     KeyUp(KeyEvent),
-    ModsChanged {
-        key: Key,
-        mods: Mods,
-    },
-    MediaKey {
-        code: u8,
-        down: bool,
-        repeat: bool,
-        mods: Mods,
-    },
-    MouseDown {
-        button: MouseButton,
-        at: (f64, f64),
-        mods: Mods,
-        clicks: u8,
-    },
-    MouseUp {
-        button: MouseButton,
-        at: (f64, f64),
-        mods: Mods,
-    },
-    MouseMoved {
-        at: (f64, f64),
-    },
-    MouseDragged {
-        button: MouseButton,
-        at: (f64, f64),
-    },
-    Scroll {
-        dx: f64,
-        dy: f64,
-        at: (f64, f64),
-        mods: Mods,
-        momentum: bool,
-    },
-    /// Any trackpad gesture, such as a swipe or a pinch. Only locks need it.
-    Gesture,
+    ModsChanged { key: Key, mods: Mods },
+    MediaKey { code: u8, down: bool, repeat: bool, mods: Mods },
+    MouseDown { button: MouseButton, at: (f64, f64), mods: Mods, clicks: u8 },
+    MouseUp { button: MouseButton, at: (f64, f64), mods: Mods },
+    MouseMoved { at: (f64, f64) },
+    MouseDragged { button: MouseButton, at: (f64, f64) },
 }
 
 /// Event posted in place of a consumed one. The tap ignores its own events.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Synth {
     KeyTap {
-        key: Key,
-        mods: Mods,
-    },
-    KeyDown {
-        key: Key,
-        mods: Mods,
-    },
-    KeyUp {
         key: Key,
         mods: Mods,
     },
@@ -112,7 +73,7 @@ pub enum Verdict {
 }
 
 /// Runs on the tap thread, so it must decide from its own state and `front` alone.
-/// Slow work goes to the engine through `Host::post`.
+/// Slow work goes to the engine through `Host::poster`.
 pub trait InputFilter: Send {
     fn on_input(&mut self, input: &Input, front: Option<&str>) -> Verdict;
 }

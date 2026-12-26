@@ -20,11 +20,11 @@ Written by `cargo xtask status`. Verified means the feature was watched working 
 | Scan a code on the screen | Drag over a QR code or barcode to copy what it says. | screen capture | action | Not verified |
 | Pick a color | Click any point of the screen to copy its color as Hex, RGB or OKLCH. | screen capture | action | Not verified |
 | Keep the Mac awake | Stops this Mac from going to sleep until you choose it again. Closing the lid still puts it to sleep. | menu bar | action | Not verified |
-| Mute the microphone | Turns the microphone off for every app, and on again. | menu bar | action | Not verified |
+| Mute the microphone | Turns off the microphone that this Mac uses now, and on again. It stays off when you quit Nitfix. | menu bar | action | Not verified |
 | Next sound output | Switches to the next speaker or headphones. | menu bar | action | Not verified |
 | Clear all notifications | Empties Notification Center and dismisses the banners on the screen. | menu bar | action | Not verified |
 | Eject all disks | Ejects every external disk. | menu bar | action | Not verified |
-| Show desktop icons | Hides or shows the files on the desktop. | menu bar | action | Not verified |
+| Show desktop icons | Hides or shows the files on the desktop. They stay hidden until you choose it again. | menu bar | action | Not verified |
 | Open in Terminal | Opens a folder in your terminal app. | finder menu | finder item | Not verified |
 | Open in a code editor | Opens files and folders in the code editor on this Mac, or in apps you choose. | finder menu | finder item | Not verified |
 | Copy path | Copies where the selected files are, one per line. | finder menu | finder item | Not verified |
