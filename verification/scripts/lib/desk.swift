@@ -100,6 +100,8 @@ case "app": // app <bundle>: running and hidden
     let app = running(word(1))
     show(["running": app != nil, "hidden": app?.isHidden ?? false, "pid": Int(app?.processIdentifier ?? 0)])
 case "front": print(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "")
+case "alert": // shows a system alert, whose window has a wide clear margin
+    CFUserNotificationDisplayNotice(0, 1, nil, nil, nil, "Test alert" as CFString, String(repeating: "Some text to make it tall. ", count: 12) as CFString, "OK" as CFString)
 case "place": // place <bundle> <title> <x> <y> <w> <h>
     let target = window(word(1), word(2))
     var origin = CGPoint(x: number(3), y: number(4)), size = CGSize(width: number(5), height: number(6))

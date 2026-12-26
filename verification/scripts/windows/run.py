@@ -10,8 +10,10 @@ def guard_q(slug):
     docs(1); layers = len(read("layers")); keys("cmd+", f"{Q}+", "wait400"); step("hold Command+Q")
     expect("the timer shows", len(read("layers")) > layers); shot(slug)
     time.sleep(1); keys(f"{Q}-", "cmd-"); until("the hold quits", lambda: not runs(TEXT))
-    off(slug); docs(1); keys("cmd+", Q, "cmd-"); until("once off, it quits at once", lambda: not runs(TEXT))
-    return "One Command+Q was ignored; twice, with Shift, or held with a timer it quit; once off, one press quit at once"
+    def usual():
+        docs(1); keys("cmd+", Q, "cmd-"); until("one press quits at once", lambda: not runs(TEXT))
+    ways_out(slug, usual)
+    return "One Command+Q was ignored; twice, with Shift, or held with a timer it quit. Once off, and after a quit or crash of Nitfix, one press quit at once"
 
 
 def dock_click(slug):
@@ -26,8 +28,10 @@ def dock_click(slug):
     order = [one["title"] for one in read("dock")]
     x, y = center(tile("TextEdit")["frame"]); desk("drag", x, y, x + (130 if x < 400 else -130), y); time.sleep(1.2); step("drag the tile sideways")
     expect("dragging still moves the tile", [one["title"] for one in read("dock")] != order)
-    off(slug); activate(TEXT); click_tile("TextEdit"); stays("once off, nothing", lambda: not hidden(TEXT))
-    return "A click hid TextEdit and the next one brought it back; a long press and a drag stayed with the Dock; before and once off a click did nothing"
+    def usual():
+        activate(TEXT); click_tile("TextEdit"); stays("a click hides nothing", lambda: not hidden(TEXT))
+    ways_out(slug, usual)
+    return "A click hid TextEdit and the next one brought it back; a long press and a drag stayed with the Dock; before, once off, and after a quit or crash of Nitfix a click did nothing"
 
 
 def unminimize_on_activate(slug):
@@ -38,14 +42,15 @@ def unminimize_on_activate(slug):
     start(); desk("activate", TEXT)
     stays("before, activating restores nothing", lambda: len(minimized(TEXT)) == 3)
     enable(slug); start(); desk("activate", TEXT); step("minimize three windows and activate TextEdit")
-    until("all three back", lambda: len(opened(TEXT)) == 3)
+    until("all three back", lambda: len(opened(TEXT)) == 3); shot(slug)
     activate(FINDER); desk("minimize", TEXT, "doc1", 1); time.sleep(0.8); desk("activate", TEXT); step("minimize only doc1 and activate TextEdit")
     stays("a single minimized window stays", lambda: minimized(TEXT) == ["doc1"], 1.5)
     apart(slug)
     finder_stays(slug)
-    off(slug); start(); desk("activate", TEXT)
-    stays("once off, nothing is restored", lambda: len(minimized(TEXT)) == 3)
-    return "Activating TextEdit restored all three, but not a single minimized one next to open windows; nothing before and once off. Next to a fullscreen window and from another Space nothing was restored. Finder stayed minimized when it came forward because Calculator quit or hid, and was restored when activated"
+    def usual():
+        start(); desk("activate", TEXT); stays("nothing is restored", lambda: len(minimized(TEXT)) == 3)
+    ways_out(slug, usual)
+    return "Activating TextEdit restored all three, but not a single minimized one next to open windows; nothing before, once off, and after a quit or crash of Nitfix. Next to a fullscreen window and from another Space nothing was restored. Finder stayed minimized when it came forward because Calculator quit or hid, and was restored when activated"
 
 
 def apart(slug):
@@ -79,7 +84,10 @@ def quit_last(slug):
     until("one window left", lambda: opened(TEXT) == ["doc2"])
     stays("TextEdit keeps running", lambda: runs(TEXT), 2)
     light("doc2", "Close"); step("close the last one")
-    until("TextEdit quits", lambda: not runs(TEXT))
+    until("TextEdit quits", lambda: not runs(TEXT)); shot(slug)
+    docs(2); light("doc1", "Close"); until("doc2 alone", lambda: opened(TEXT) == ["doc2"])
+    desk("alert"); time.sleep(1.5); shot(slug + "-alert"); light("doc2", "Close"); step("close the last window while its button lies in the clear margin of a system alert")
+    until("TextEdit quits beside an alert", lambda: not runs(TEXT)); clear_alerts()
     docs(1); keys("cmd+", W, "cmd-"); step("close the last window with Command+W")
     until("Command+W quits too", lambda: not runs(TEXT))
     enable(slug, {"excluded-apps": [TEXT]}); docs(1); light("doc1", "Close"); step("exclude TextEdit")
@@ -94,9 +102,11 @@ def quit_last(slug):
     sample_app = HOME / "v/Sample.app"; shutil.rmtree(sample_app, ignore_errors=True); sample(HOME / "v"); sh("open", sample_app)
     until("its window", lambda: opened("test.sample")); time.sleep(0.8); light("Test", "Close", bundle="test.sample"); step("close the same window in an app with a Dock icon")
     until("the app with a Dock icon quits", lambda: not runs("test.sample"))
-    off(slug); docs(1); light("doc1", "Close")
-    until("the window closes", lambda: not opened(TEXT)); stays("once off, TextEdit stays", lambda: runs(TEXT), 2.5)
-    return "Closing the last window by button or Command+W quit TextEdit; excluded or once off it kept running. The red button of a fullscreen window and closing the only window of a menu bar app did not quit; the same app with a Dock icon did"
+    ctl("set", slug, "{}")
+    def usual():
+        docs(1); light("doc1", "Close"); until("the window closes", lambda: not opened(TEXT)); stays("TextEdit stays", lambda: runs(TEXT), 2.5)
+    ways_out(slug, usual)
+    return "Closing the last window by button, also close to a system alert, or by Command+W quit TextEdit; excluded, once off, and after a quit or crash of Nitfix it kept running. The red button of a fullscreen window and closing the only window of a menu bar app did not quit; the same app with a Dock icon did"
 
 
 def green(slug):
@@ -111,12 +121,14 @@ def green(slug):
     until("Option enters fullscreen", lambda: ax(TEXT)["doc1"]["full"]); time.sleep(1.5)
     keys("cmd+", "ctrl+", 3, "ctrl-", "cmd-")
     until("out of fullscreen", lambda: not ax(TEXT)["doc1"]["full"]); time.sleep(1.5)
-    off(slug); light("doc1", "Zoom")
-    until("once off, the button enters fullscreen", lambda: ax(TEXT)["doc1"]["full"]); time.sleep(1.5)
-    keys("cmd+", "ctrl+", 3, "ctrl-", "cmd-"); time.sleep(1.5)
-    return f"The window went from {before} to {filled['frame']} and back; Option+click and the button once off entered fullscreen"
+    def usual():
+        desk("move", 500, 400); time.sleep(0.5); light("doc1", "Zoom")
+        until("the button enters fullscreen", lambda: ax(TEXT)["doc1"]["full"]); time.sleep(1.5)
+        keys("cmd+", "ctrl+", 3, "ctrl-", "cmd-"); until("out of fullscreen", lambda: not ax(TEXT)["doc1"]["full"]); time.sleep(1.5)
+    ways_out(slug, usual)
+    return f"The window went from {before} to {filled['frame']} and back; Option+click entered fullscreen, and so did a plain click once off and after a quit or crash of Nitfix"
 
 
 run_desk({"guard-command-q": guard_q, "dock-click-active-app": dock_click, "unminimize-on-activate": unminimize_on_activate,
           "quit-on-last-window": quit_last, "green-button-fill": green},
-         "verification/scripts/windows/run.py", lambda: (stop(TEXT, CALC), one_space(), desk("move", 500, 300)))
+         "windows/run.py", lambda: (stop(TEXT, CALC), one_space(), desk("move", 500, 300)))

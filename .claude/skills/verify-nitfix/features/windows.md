@@ -1,6 +1,6 @@
 # Command+Q, the Dock and window buttons
 
-Run `tools/vm.sh lease a verification/scripts/lib/guest.sh windows/run.py [slug...]`. Give `quit-on-last-window` and `unminimize-on-activate` a lease each; the other three fit in one.
+Run `verification/scripts/run.sh bundle` once per app commit, then `verification/scripts/run.sh <a|b> windows/run.py [slug...]`. Give `quit-on-last-window` and `unminimize-on-activate` a lease each; the other three fit in one.
 
 - Windows, tiles and Spaces are read by `lib/desk.swift`, which also posts the clicks and keys. `lib/desk.py` places TextEdit's documents.
 - TextEdit frees a closed window, but many apps keep theirs in memory. `sample()` builds an app that does, with or without a Dock icon.

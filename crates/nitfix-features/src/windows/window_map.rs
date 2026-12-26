@@ -251,6 +251,12 @@ impl Worker {
             if window.alpha <= 0.0 {
                 continue;
             }
+            if window.owner == "UserNotificationCenter" {
+                let alerts = Element::app(window.pid).windows().unwrap_or_default();
+                let frames: Vec<Rect> = alerts.iter().filter_map(|alert| alert.frame().ok()).collect();
+                layers.extend(alert_covers(window.bounds, &frames).into_iter().map(Layer::Cover));
+                continue;
+            }
             let known = self.apps.get(&window.pid).filter(|_| window.layer == 0);
             let Some((app, details)) = known.and_then(|app| Some((app, app.windows.get(&window.id)?))) else {
                 if known.is_some() {
@@ -282,6 +288,13 @@ impl Worker {
 fn regular_apps() -> Vec<App> {
     let own = std::process::id() as i32;
     apps::running().into_iter().filter(|app| app.regular && app.pid != own).collect()
+}
+
+/// The window of a system alert has a wide clear margin that clicks fall through. Accessibility
+/// knows the `visible` frames of all alerts.
+fn alert_covers(bounds: Rect, visible: &[Rect]) -> Vec<Rect> {
+    let inside: Vec<Rect> = visible.iter().copied().filter(|frame| bounds.contains((frame.x, frame.y))).collect();
+    if inside.is_empty() { vec![bounds] } else { inside }
 }
 
 fn covers(window: Rect, screen: Rect) -> bool {
@@ -373,6 +386,15 @@ mod tests {
         let scene = Scene { layers: vec![Layer::Cover(LOW), back] };
         assert_eq!(scene.window_at((9.0, 9.0)), None);
         assert_eq!(scene.window_at((900.0, 9.0)), None);
+    }
+
+    #[test]
+    fn the_clear_margin_of_an_alert_covers_nothing() {
+        let bounds = Rect { x: 307.0, y: 43.0, width: 410.0, height: 498.0 };
+        let visible = Rect { x: 382.0, y: 118.0, width: 260.0, height: 348.0 };
+        let elsewhere = Rect { x: 900.0, ..visible };
+        assert_eq!(alert_covers(bounds, &[elsewhere, visible]), [visible]);
+        assert_eq!(alert_covers(bounds, &[elsewhere]), [bounds], "accessibility did not answer");
     }
 
     #[test]
