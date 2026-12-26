@@ -12,7 +12,7 @@ tools/host.sh on macbook-air uninstall        # settings back, app, library, soc
 ```
 
 - The permission belongs to the exact copy. A second `test-install` never replaces the app; it brings new scripts and a new library and starts the app again. Only `uninstall` removes the copy.
-- As long as the test copy has the permission, any program of the same user could start it with another library and use the permission. Uninstall it right after the pass.
+- As long as the test copy has the permission, any program of the same user could start it with another library and use the permission. Uninstall it right after the pass. The copy also uninstalls itself 2 hours after the last `test-install`, without ssh and after a restart too.
 - The socket is in a folder that only the user can open. Requests: press volume, brightness, key light or F1 to F12, hold Shift, send trackpad frames, ask where System Settings or TextEdit shows a given text, count TextEdit documents, quit either app. It never returns text it read.
 - `pass` first writes volume, screen brightness, key light, both automatic settings and the function key mode to a file. It puts them back at the end, also after an error or a lost connection. `uninstall` does it if the file is still there.
 - It refuses to start while the Mac is locked or in use, and skips a row when System Settings or TextEdit is already open.

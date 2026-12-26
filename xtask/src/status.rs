@@ -2,7 +2,7 @@
 
 use crate::process::Workspace;
 use anyhow::{Context, Result, bail, ensure};
-use nitfix_core::{CATALOG, Descriptor};
+use nitfix_core::{CATALOG, Descriptor, Lane};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, fmt::Write as _, fs, io::ErrorKind, path::Path};
 
@@ -63,10 +63,15 @@ fn verified(folder: &Path) -> Result<BTreeMap<String, Place>> {
         let Some(slug) = name.and_then(|name| name.strip_suffix(".json")) else {
             continue;
         };
-        if !CATALOG.iter().any(|entry| entry.slug == slug) {
+        let Some(entry) = CATALOG.iter().find(|entry| entry.slug == slug) else {
             bail!("{} is not named after a catalog feature", path.display());
-        }
+        };
         let place = check_evidence(&fs::read_to_string(&path)?).with_context(|| format!("read {}", path.display()))?;
+        ensure!(
+            entry.lane != Lane::Hardware || place != Place::Vm,
+            "{} needs a device, so its env is hardware or simulated",
+            path.display()
+        );
         slugs.insert(slug.to_owned(), place);
     }
     Ok(slugs)

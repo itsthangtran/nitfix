@@ -11,7 +11,23 @@ APP=$HOME/Applications/Nitfix.app
 SUPPORT="$HOME/Library/Application Support/Nitfix"
 MARK=$HOME/.cache/nitfix-run/host-install
 TEST=$ROOT/verification/scripts/macbook/test-app.sh
+EXPIRE=$BUNDLE.expire
+AGENT=$HOME/Library/LaunchAgents/$EXPIRE.plist
 ctl() { "$APP/Contents/MacOS/nitfixctl" "$@"; }
+
+# Other programs could use the permission of a test copy, so it must go even when nobody can reach this Mac.
+arm() {
+  local deadline=$(($(date +%s) + ${NITFIX_TEST_SECONDS:-7200}))
+  mkdir -p "$(dirname "$AGENT")"
+  launchctl bootout "gui/$UID/$EXPIRE" 2>/dev/null || true
+  rm -f "$AGENT"
+  plutil -create xml1 "$AGENT"
+  plutil -insert Label -string "$EXPIRE" "$AGENT"
+  plutil -insert ProgramArguments -json "[\"$ROOT/tools/host.sh\", \"expire\", \"$deadline\"]" "$AGENT"
+  plutil -insert StartInterval -integer 60 "$AGENT"
+  plutil -insert RunAtLoad -bool true "$AGENT"
+  launchctl bootstrap "gui/$UID" "$AGENT"
+}
 
 case "${1:-}" in
   install | test-install)
@@ -21,6 +37,7 @@ case "${1:-}" in
     done
     mkdir -p "$(dirname "$MARK")" "$HOME/Applications"
     if [ "$1" = test-install ]; then
+      arm
       # macOS ties the permission to this exact copy, so a second call only brings new test scripts.
       if [ "$(cat "$MARK" 2>/dev/null)" != test ] || [ ! -d "$APP" ]; then
         pkill -x nitfix || true
@@ -43,6 +60,12 @@ case "${1:-}" in
     [ "$(cat "$MARK" 2>/dev/null)" = test ] || { echo "host.sh: run test-install first" >&2; exit 1; }
     shift; exec "$TEST" pass "$@"
     ;;
+  stage) # stage <folder>: everything another Mac needs for test-install.
+    mkdir -p "${2:?folder}/verification"
+    "$TEST" pack "$ROOT/build/Nitfix.app" "$2/build"
+    ditto "$ROOT/tools/host.sh" "$2/tools/host.sh"
+    ditto "$ROOT/verification/scripts" "$2/verification/scripts"
+    ;;
   on)
     host=${2:?ssh host}; shift 2
     case "$1" in
@@ -51,10 +74,7 @@ case "${1:-}" in
         if [ "$1" = test-install ]; then
           stage=$(mktemp -d)
           trap 'rm -rf "$stage"' EXIT
-          mkdir -p "$stage/verification"
-          "$TEST" pack "$ROOT/build/Nitfix.app" "$stage/build"
-          ditto "$ROOT/tools/host.sh" "$stage/tools/host.sh"
-          ditto "$ROOT/verification/scripts" "$stage/verification/scripts"
+          "$0" stage "$stage"
         fi
         # The old copy stays until the new one is complete, because only it can uninstall.
         ssh "$host" 'rm -rf ~/.cache/nitfix-host.new && mkdir -p ~/.cache/nitfix-host.new'
@@ -75,12 +95,24 @@ case "${1:-}" in
   uninstall)
     [ -f "$MARK" ] || { echo "host.sh: nothing was installed by this script" >&2; exit 1; }
     ctl list | awk '$1 == "on" { print $2 }' | while read -r slug; do ctl disable "$slug"; done || true
-    [ "$(cat "$MARK")" != test ] || "$TEST" stop
+    restored=1
+    [ "$(cat "$MARK")" != test ] || "$TEST" stop || restored=
     pkill -x nitfix || true
     for _ in $(seq 40); do pgrep -x nitfix >/dev/null || break; sleep 0.25; done
-    rm -rf "$APP" "$SUPPORT" "$MARK"
+    rm -rf "$APP" "$SUPPORT"
     defaults delete "$BUNDLE" 2>/dev/null || true
     tccutil reset All "$BUNDLE" >/dev/null 2>&1 || true
+    # The saved settings and the mark stay for another try.
+    [ -n "$restored" ] || { echo "host.sh: the app is gone, but the settings of this Mac are not back yet" >&2; exit 1; }
+    rm -f "$MARK" "$AGENT"
+    [ -n "${EXPIRING:-}" ] || launchctl bootout "gui/$UID/$EXPIRE" 2>/dev/null || true
+    ;;
+  expire) # expire <time>: what the agent of a test copy runs every minute.
+    [ "$(date +%s)" -ge "${2:?time}" ] || exit 0
+    [ ! -f "$MARK" ] || EXPIRING=1 "$0" uninstall
+    rm -f "$AGENT"
+    [ "$ROOT" != "$HOME/.cache/nitfix-host" ] || rm -rf "$ROOT"
+    launchctl bootout "gui/$UID/$EXPIRE" 2>/dev/null || true
     ;;
   *) echo "usage: host.sh install | test-install | pass | ctl <args> | uninstall | on <ssh host> …" >&2; exit 2 ;;
 esac
