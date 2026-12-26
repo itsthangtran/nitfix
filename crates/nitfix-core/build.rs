@@ -18,6 +18,8 @@ struct Entry {
     #[serde(default)]
     needs: Vec<String>,
     lane: String,
+    #[serde(default)]
+    recommended: bool,
 }
 
 fn pascal(value: &str) -> String {
@@ -42,8 +44,8 @@ fn main() {
         let needs: String = entry.needs.iter().map(|need| format!("Permission::{}, ", pascal(need))).collect();
         writeln!(
             rows,
-            "    Descriptor {{ id: FeatureId::{id}, slug: {:?}, group: Group::{}, title: {:?}, detail: {:?}, kind: Kind::{}, needs: &[{needs}], lane: Lane::{} }},",
-            entry.id, pascal(&entry.group), entry.title, entry.detail, pascal(&entry.kind), pascal(&entry.lane)
+            "    Descriptor {{ id: FeatureId::{id}, slug: {:?}, group: Group::{}, title: {:?}, detail: {:?}, kind: Kind::{}, needs: &[{needs}], lane: Lane::{}, recommended: {} }},",
+            entry.id, pascal(&entry.group), entry.title, entry.detail, pascal(&entry.kind), pascal(&entry.lane), entry.recommended
         )
         .expect("write");
     }
