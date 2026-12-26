@@ -3,7 +3,7 @@
 use nitfix_core::{Input, Signal};
 use nitfix_platform::{
     Rect,
-    dock::{self, Item},
+    dock::{self, Tile},
     log, screens,
 };
 use std::{
@@ -22,14 +22,14 @@ const FOLLOW_UPS: [Duration; 3] = [Duration::from_millis(150), Duration::from_mi
 
 #[derive(Default)]
 pub struct Tiles {
-    pub items: Vec<Item>,
+    apps: Vec<Tile>,
     /// The parts of each display that the Dock never reaches.
     calm: Vec<Rect>,
 }
 
 impl Tiles {
-    pub fn at(&self, at: (f64, f64)) -> Option<&Item> {
-        self.items.iter().find(|item| item.frame.contains(at))
+    pub fn at(&self, at: (f64, f64)) -> Option<&Tile> {
+        self.apps.iter().find(|tile| tile.frame.contains(at))
     }
 }
 
@@ -55,10 +55,14 @@ impl DockMap {
         map
     }
 
-    /// A map that stays empty.
     #[cfg(test)]
-    pub fn fixed() -> Arc<Self> {
-        Arc::new(Self { tiles: Arc::default(), wake: mpsc::channel().0, last_move: Mutex::new(None) })
+    pub fn fixed(tile: Tile) -> Arc<Self> {
+        let tiles = Tiles { apps: vec![tile], calm: Vec::new() };
+        Arc::new(Self {
+            tiles: Arc::new(Mutex::new(Arc::new(tiles))),
+            wake: mpsc::channel().0,
+            last_move: Mutex::new(None),
+        })
     }
 
     pub fn tiles(&self) -> Arc<Tiles> {
@@ -117,7 +121,7 @@ fn refresh(state: &Mutex<Arc<Tiles>>, woken: &Receiver<bool>) {
             }
         }
         let calm = screens::all().map(|all| all.iter().map(|screen| inset(screen.frame)).collect()).unwrap_or_default();
-        let tiles = Arc::new(Tiles { items: dock::items(), calm });
+        let tiles = Arc::new(Tiles { apps: dock::tiles(), calm });
         if let Ok(mut state) = state.lock() {
             *state = tiles;
         }

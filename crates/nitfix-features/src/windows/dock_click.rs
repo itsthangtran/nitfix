@@ -3,7 +3,7 @@
 use crate::windows::{common::background, dock_map::DockMap};
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, Host, Input, InputFilter, Mods, MouseButton, Signal, Synth, Verdict};
-use nitfix_platform::{apps, ax::Element, dock::Tile, synth};
+use nitfix_platform::{apps, ax::Element, synth};
 use serde_json::{Value, json};
 use std::{
     sync::{Arc, Mutex, MutexGuard},
@@ -16,14 +16,6 @@ const LEFT: MouseButton = MouseButton::Left;
 const LONG_PRESS: Duration = Duration::from_millis(350);
 /// Movement that turns a press into a drag.
 const SLACK: f64 = 4.0;
-
-/// The active app if its tile gets a plain click.
-fn active_app<'a>(tile: &'a Tile, mods: Mods, front: Option<&str>) -> Option<&'a str> {
-    match tile {
-        Tile::App { bundle, running: true } if mods == Mods::default() && front == Some(bundle) => Some(bundle),
-        _ => None,
-    }
-}
 
 /// A press taken from the Dock until it proves to be a click.
 #[derive(Debug, PartialEq)]
@@ -74,11 +66,10 @@ impl<S: Fn(&[Synth]) + Send> InputFilter for ClickFilter<S> {
                 let mut grip = lock(&self.grip);
                 *grip = Grip::default();
                 let tiles = self.map.tiles();
-                let Some(bundle) = tiles.at(*at).and_then(|item| active_app(&item.tile, *mods, front)) else {
-                    return Verdict::Pass;
-                };
+                let active = |bundle: &str| *mods == Mods::default() && front == Some(bundle);
+                let Some(tile) = tiles.at(*at).filter(|tile| active(&tile.bundle)) else { return Verdict::Pass };
                 self.count += 1;
-                grip.press = Some(Press { number: self.count, at: *at, bundle: bundle.into() });
+                grip.press = Some(Press { number: self.count, at: *at, bundle: tile.bundle.clone() });
                 (self.post)("pressed", json!(self.count));
                 Verdict::Consume
             }
@@ -182,18 +173,40 @@ fn hide(bundle: &str, at: (f64, f64)) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nitfix_platform::{Rect, dock::Tile};
+    use std::sync::mpsc;
 
     const AT: (f64, f64) = (500.0, 740.0);
 
+    type Posted = mpsc::Receiver<(&'static str, Value)>;
+
+    fn filter<S: Fn(&[Synth])>(grip: Arc<Mutex<Grip>>, send: S) -> (ClickFilter<S>, Posted) {
+        let (tx, rx) = mpsc::channel();
+        let frame = Rect { x: AT.0 - 20.0, y: AT.1 - 20.0, width: 40.0, height: 40.0 };
+        let filter = ClickFilter {
+            map: DockMap::fixed(Tile { bundle: "notes".into(), frame }),
+            grip,
+            send,
+            count: 0,
+            post: Box::new(move |name, data| tx.send((name, data)).expect("receiver")),
+        };
+        (filter, rx)
+    }
+
     #[test]
     fn a_plain_click_counts_only_on_the_active_app() {
-        let app = |running| Tile::App { bundle: "notes".into(), running };
+        let click = |at, mods, front| {
+            let (mut filter, posted) = filter(Arc::default(), |_: &[Synth]| {});
+            let down = filter.on_input(&Input::MouseDown { button: LEFT, at, mods, clicks: 1 }, Some(front));
+            let up = filter.on_input(&Input::MouseUp { button: LEFT, at, mods }, Some(front));
+            assert_eq!(down, up);
+            (down == Verdict::Consume).then(|| posted.try_iter().last().expect("a post"))
+        };
         let plain = Mods::default();
-        assert_eq!(active_app(&app(true), plain, Some("notes")), Some("notes"));
-        assert_eq!(active_app(&app(true), plain, Some("mail")), None);
-        assert_eq!(active_app(&app(false), plain, Some("notes")), None);
-        assert_eq!(active_app(&app(true), Mods { option: true, ..plain }, Some("notes")), None);
-        assert_eq!(active_app(&Tile::Other, plain, Some("notes")), None);
+        assert_eq!(click(AT, plain, "notes"), Some(("click", json!(["notes", AT]))));
+        assert_eq!(click(AT, plain, "mail"), None);
+        assert_eq!(click(AT, Mods { option: true, ..plain }, "notes"), None);
+        assert_eq!(click((AT.0 + 100.0, AT.1), plain, "notes"), None, "beside the tile");
     }
 
     /// What reaches the Dock, in order: filter verdicts and events sent past the filter.
@@ -201,8 +214,7 @@ mod tests {
         let sent = Mutex::new(Vec::new());
         let send = |events: &[Synth]| sent.lock().expect("events").extend_from_slice(events);
         let grip = Arc::new(Mutex::new(Grip::default()));
-        let mut filter =
-            ClickFilter { map: DockMap::fixed(), grip: grip.clone(), send, count: 0, post: Box::new(|_, _| {}) };
+        let (mut filter, posted) = filter(grip.clone(), send);
         let button = LEFT;
         for (step, dx) in steps {
             let at = (AT.0 + dx, AT.1);
@@ -215,14 +227,13 @@ mod tests {
                     continue;
                 }
             };
-            match (filter.on_input(&input, Some("notes")), *step) {
-                (Verdict::Replace(events), _) => send(&events),
-                // As if a tile had been under the pointer.
-                (_, "down") => lock(&grip).press = Some(Press { number: 1, at, bundle: "notes".into() }),
-                (Verdict::Pass, "up") => send(&[Synth::Release { button, at, mods: Mods::default() }]),
+            match filter.on_input(&input, Some("notes")) {
+                Verdict::Replace(events) => send(&events),
+                Verdict::Pass if *step == "up" => send(&[Synth::Release { button, at, mods: Mods::default() }]),
                 _ => {}
             }
         }
+        drop(posted);
         sent.into_inner().expect("events")
     }
 

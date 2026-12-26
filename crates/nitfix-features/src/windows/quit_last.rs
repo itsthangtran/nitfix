@@ -1,7 +1,7 @@
 //! Quits an app once its last window is closed with the red button or Command+W.
 
 use crate::windows::{
-    common::{FINDER, background, current_spaces},
+    common::{FINDER, background, open_windows},
     window_map::{Button, Window, WindowMap},
 };
 use anyhow::Result;
@@ -9,7 +9,7 @@ use nitfix_core::{
     Feature, FeatureId, Host, Input, InputFilter, MouseButton, Signal, Verdict,
     settings::{Control, OptionSpec},
 };
-use nitfix_platform::{apps, ax::Element, keymap, log, spaces, windows};
+use nitfix_platform::{apps, ax::Element, keymap, log};
 use serde_json::{Value, json};
 use std::{
     sync::Arc,
@@ -158,31 +158,6 @@ fn last_window_closed(pid: i32, closed: Option<u32>) -> bool {
     }
 }
 
-/// `listed` tells whether accessibility knows the window, which it only does for current Spaces.
-fn is_open(on_screen: bool, spaces: &[u64], current: &[u64], listed: bool) -> bool {
-    !spaces.is_empty() && (on_screen || listed || !spaces.iter().any(|space| current.contains(space)))
-}
-
-/// Windows on any Space, also minimized and hidden ones. Leaves out invisible helper windows and
-/// closed windows that their app keeps for later.
-fn open_windows(pid: i32, listed: Option<&[Element]>) -> Vec<u32> {
-    let current = current_spaces();
-    // Without an answer every window counts, because an app without windows quits.
-    let known: Option<Vec<u32>> = listed.map(|all| all.iter().filter_map(|window| window.window_id().ok()).collect());
-    windows::all()
-        .iter()
-        .filter(|window| {
-            window.pid == pid && window.layer == 0 && window.bounds.width >= 50.0 && window.bounds.height >= 50.0
-        })
-        .filter(|window| {
-            let spaces = spaces::of_window(window.id).unwrap_or_default();
-            let listed = known.as_ref().is_none_or(|known| known.contains(&window.id));
-            is_open(window.on_screen, &spaces, &current, listed)
-        })
-        .map(|window| window.id)
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -242,14 +217,5 @@ mod tests {
         assert_eq!(progress(&[3], Some(3), false, second * 4), Progress::Keep);
         assert_eq!(progress(&[3], Some(3), true, second * 4), Progress::Wait);
         assert_eq!(progress(&[3], None, false, second * 4), Progress::Keep);
-    }
-
-    #[test]
-    fn a_closed_window_that_its_app_keeps_is_not_open() {
-        assert!(is_open(true, &[1], &[1], false));
-        assert!(is_open(false, &[1], &[1], true), "minimized or hidden");
-        assert!(is_open(false, &[7], &[1], false), "on another Space");
-        assert!(!is_open(false, &[1], &[1], false), "closed and kept");
-        assert!(!is_open(false, &[], &[1], true), "a helper window");
     }
 }

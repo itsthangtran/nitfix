@@ -1,6 +1,6 @@
-//! Restores minimized windows when their app becomes active.
+//! Restores the windows of an app that becomes active while all of them are minimized.
 
-use crate::windows::common::{FINDER, background, current_spaces};
+use crate::windows::common::{FINDER, background, open_windows};
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, Host, Signal};
 use nitfix_platform::{ax::Element, log, spaces};
@@ -55,13 +55,15 @@ impl Feature for UnminimizeOnActivate {
 fn restore(pid: i32) {
     background(ID, move || {
         std::thread::sleep(SETTLE);
-        let mut windows = Element::app(pid).windows()?;
-        windows.retain(|window| window.flag("AXMinimized").unwrap_or(false));
-        if windows.is_empty() {
+        let listed = Element::app(pid).windows()?;
+        let minimized: Vec<_> = listed.iter().filter(|window| window.flag("AXMinimized").unwrap_or(false)).collect();
+        let ids: Vec<u32> = minimized.iter().filter_map(|window| window.window_id().ok()).collect();
+        // Looks at other Spaces and fullscreen too, which accessibility leaves out.
+        if minimized.is_empty() || open_windows(pid, Some(&listed)).iter().any(|id| !ids.contains(id)) {
             return Ok(());
         }
-        let current = current_spaces();
-        for window in windows {
+        let current = spaces::current().unwrap_or_default();
+        for window in minimized {
             let spaces = window.window_id().ok().and_then(|id| spaces::of_window(id).ok()).unwrap_or_default();
             // Some apps refuse, for example while a sheet is open. The others still follow.
             if is_here(&spaces, &current)
