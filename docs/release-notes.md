@@ -33,3 +33,4 @@ macOS may ask for permissions again after the update. To check the download, run
 ## Known limits
 
 - Every feature was tested in macOS 27 virtual machines. The play key and the microphone were tested with simulated devices.
+- **Stop Music from opening** cannot see headphone buttons, so it also quits Music when Siri or a shortcut opens it. Open Music with a click or a key and it stays.

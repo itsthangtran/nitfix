@@ -1,14 +1,13 @@
-//! Command+X copies and remembers it; the next Command+V becomes the file manager's own
+//! Command+X copies and remembers it; the next Command+V becomes Finder's own
 //! Option+Command+V, so the files move with its progress window and undo.
 
 use crate::{
-    behavior::{KeyFilter, On, Part, Poster, Rule, give_back},
     ctx::{COMMAND, Ctx, lock},
-    view::{self, Focus},
+    keys::{KeyFilter, Poster, Rule, give_back},
 };
 use anyhow::Result;
-use nitfix_core::{FeatureId, FilterSlot, Host, Input, InputFilter, Mods, Signal, Verdict};
-use nitfix_platform::{apps, pasteboard};
+use nitfix_core::{Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Mods, Signal, Verdict};
+use nitfix_platform::pasteboard;
 use std::{
     sync::{
         Arc,
@@ -17,29 +16,16 @@ use std::{
     time::Duration,
 };
 
-const FORKLIFT: [&str; 4] = [
-    "com.binarynights.ForkLift",
-    "com.binarynights.ForkLift2",
-    "com.binarynights.ForkLift-3",
-    "com.binarynights.ForkLift-4",
-];
-const PLACES: &[Focus] = &[Focus::Files, Focus::Desktop];
 const CHECK: Duration = Duration::from_millis(100);
 /// Checks for the copy to arrive. A large selection takes Finder a moment.
 const CHECKS: u8 = 30;
 
 /// Counts are clipboard change counts.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Stage {
-    #[default]
     Idle,
-    Copying {
-        before: i64,
-        checks: u8,
-    },
-    Cut {
-        count: i64,
-    },
+    Copying { before: i64, checks: u8 },
+    Cut { count: i64 },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -78,31 +64,8 @@ struct CutFilter {
     armed: Arc<AtomicBool>,
 }
 
-impl CutFilter {
-    fn forklift(&mut self, input: &Input) -> Verdict {
-        if let Some(verdict) = self.keys.follow_up(input) {
-            return verdict;
-        }
-        let Input::KeyDown(event) = input else { return Verdict::Pass };
-        if event.mods != COMMAND {
-            return Verdict::Pass;
-        }
-        if event.key == self.keys.ctx.key('x') {
-            self.armed.store(true, Ordering::Relaxed);
-            return self.keys.take("forklift-cut", event);
-        }
-        if event.key == self.keys.ctx.key('v') && self.armed.load(Ordering::Relaxed) {
-            return self.keys.take("forklift-paste", event);
-        }
-        Verdict::Pass
-    }
-}
-
 impl InputFilter for CutFilter {
     fn on_input(&mut self, input: &Input, front: Option<&str>) -> Verdict {
-        if front.is_some_and(|front| FORKLIFT.contains(&front)) {
-            return self.forklift(input);
-        }
         // Paste keeps its normal way until something was cut.
         if let Input::KeyDown(event) = input
             && !event.repeat
@@ -123,68 +86,64 @@ impl InputFilter for CutFilter {
     }
 }
 
-#[derive(Default)]
 pub struct CutPaste {
+    ctx: Arc<Ctx>,
     stage: Stage,
     armed: Arc<AtomicBool>,
 }
 
 impl CutPaste {
-    fn advance(&mut self, event: Event, ctx: &Ctx, host: &dyn Host) {
+    pub fn new(ctx: Arc<Ctx>) -> Self {
+        Self { ctx, stage: Stage::Idle, armed: Arc::default() }
+    }
+
+    fn advance(&mut self, event: Event, host: &dyn Host) {
         let (stage, effects) = step(self.stage, event, pasteboard::change_count());
         self.stage = stage;
         self.armed.store(stage != Stage::Idle, Ordering::Relaxed);
         for effect in effects {
             match effect {
-                Effect::Copy => ctx.press('c', COMMAND),
+                Effect::Copy => self.ctx.press('c', COMMAND),
                 Effect::CheckLater => host.wake_after(self.id(), CHECK, 0),
-                Effect::Move => ctx.press('v', Mods { option: true, ..COMMAND }),
-                Effect::Paste => ctx.press('v', COMMAND),
+                Effect::Move => self.ctx.press('v', Mods { option: true, ..COMMAND }),
+                Effect::Paste => self.ctx.press('v', COMMAND),
             }
         }
     }
 }
 
 fn filter(ctx: &Arc<Ctx>, post: Poster, armed: Arc<AtomicBool>) -> CutFilter {
-    let rule = |letter, name| Rule { on: On::Letter(letter), mods: COMMAND, name, places: PLACES };
+    let rule = |letter, name| Rule { letter, mods: COMMAND, name };
     CutFilter { keys: KeyFilter::new(ctx, vec![rule('x', "cut"), rule('v', "paste")], post), armed }
 }
 
-/// ForkLift has no cached focus, so its text fields are recognized here.
-fn forklift_ready() -> bool {
-    apps::frontmost()
-        .is_some_and(|app| FORKLIFT.contains(&app.bundle.as_str()) && view::types_text(&app.bundle) == Some(false))
-        && !view::launcher_open()
-}
-
-impl Part for CutPaste {
+impl Feature for CutPaste {
     fn id(&self) -> FeatureId {
         FeatureId::FinderCutPaste
     }
 
-    fn start(&mut self, ctx: &Arc<Ctx>, host: &dyn Host) -> Result<()> {
+    fn enable(&mut self, host: &dyn Host) -> Result<()> {
+        self.ctx.acquire(self.id())?;
         self.stage = Stage::Idle;
         self.armed.store(false, Ordering::Relaxed);
-        host.add_filter(
-            self.id(),
-            FilterSlot::Normal,
-            Box::new(filter(ctx, host.poster(self.id()), self.armed.clone())),
-        );
+        let filter = filter(&self.ctx, host.poster(self.id()), self.armed.clone());
+        host.add_filter(self.id(), FilterSlot::Normal, Box::new(filter));
         Ok(())
     }
 
-    fn signal(&mut self, signal: &Signal, ctx: &Arc<Ctx>, host: &dyn Host) -> Result<()> {
+    fn disable(&mut self, host: &dyn Host) -> Result<()> {
+        host.remove_filters(self.id());
+        self.ctx.release(self.id());
+        Ok(())
+    }
+
+    fn on_signal(&mut self, signal: &Signal, host: &dyn Host) -> Result<()> {
+        self.ctx.on_signal(signal);
         match signal {
-            Signal::Timer { .. } => self.advance(Event::Check, ctx, host),
+            Signal::Timer { .. } => self.advance(Event::Check, host),
             Signal::Custom { name, data } => {
-                let (ready, event) = match *name {
-                    "cut" => (ctx.live(PLACES), Event::Cut),
-                    "paste" => (ctx.live(PLACES), Event::Paste),
-                    "forklift-cut" => (forklift_ready(), Event::Cut),
-                    _ => (forklift_ready(), Event::Paste),
-                };
-                if ready {
-                    self.advance(event, ctx, host);
+                if self.ctx.live() {
+                    self.advance(if *name == "cut" { Event::Cut } else { Event::Paste }, host);
                 } else {
                     self.armed.store(self.stage != Stage::Idle, Ordering::Relaxed);
                     give_back(data)?;
@@ -199,8 +158,11 @@ impl Part for CutPaste {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::behavior::tests::{down, recorder, up};
-    use crate::ctx::FINDER;
+    use crate::{
+        ctx::FINDER,
+        keys::tests::{down, recorder, up},
+        view::Focus,
+    };
 
     #[test]
     fn a_cut_moves_once_and_then_pastes_normally() {
@@ -247,7 +209,6 @@ mod tests {
         assert_eq!(filter.on_input(&down(7, COMMAND, false), Some(FINDER)), Verdict::Pass);
         assert_eq!(filter.on_input(&down(9, COMMAND, false), Some(FINDER)), Verdict::Pass);
         assert_eq!(*lock(&seen), ["cut", "paste"]);
-        assert_eq!(filter.on_input(&down(7, COMMAND, false), Some(FORKLIFT[0])), Verdict::Consume);
         assert_eq!(filter.on_input(&down(7, COMMAND, false), Some("com.apple.TextEdit")), Verdict::Pass);
     }
 }
