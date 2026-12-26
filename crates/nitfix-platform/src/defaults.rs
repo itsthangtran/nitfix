@@ -5,8 +5,8 @@
 use crate::{cf, log, process};
 use anyhow::{Context, Result, bail};
 use objc2_core_foundation::{
-    CFPreferencesCopyValue, CFPreferencesSetValue, CFPreferencesSynchronize, CFString, kCFPreferencesAnyApplication,
-    kCFPreferencesAnyHost, kCFPreferencesCurrentUser,
+    CFPreferencesCopyValue, CFPreferencesSetValue, CFPreferencesSynchronize, CFString, kCFPreferencesAnyHost,
+    kCFPreferencesCurrentUser,
 };
 use serde_json::Value;
 use std::{collections::BTreeSet, sync::Mutex, time::Duration};
@@ -14,31 +14,17 @@ use std::{collections::BTreeSet, sync::Mutex, time::Duration};
 const RESTART_DELAY: Duration = Duration::from_millis(400);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Domain {
-    /// `None` is the global domain.
-    app: Option<String>,
-}
+pub struct Domain(String);
 
 impl Domain {
     /// For example `com.apple.dock`.
     pub fn app(id: impl Into<String>) -> Self {
-        Self { app: Some(id.into()) }
-    }
-
-    /// What `defaults` calls `-g`.
-    pub fn global() -> Self {
-        Self { app: None }
+        Self(id.into())
     }
 
     fn with<R>(&self, work: impl FnOnce(&CFString, &CFString, &CFString) -> R) -> R {
-        let name = self.app.as_deref().map(CFString::from_str);
-        unsafe {
-            work(
-                name.as_deref().unwrap_or(kCFPreferencesAnyApplication),
-                kCFPreferencesCurrentUser,
-                kCFPreferencesAnyHost,
-            )
-        }
+        let name = CFString::from_str(&self.0);
+        unsafe { work(&name, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) }
     }
 
     /// `None` when the key is unset, which is different from any default the app has.

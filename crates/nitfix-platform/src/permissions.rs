@@ -12,7 +12,7 @@ use std::{path::Path, sync::LazyLock};
 
 pub const ALL: [Permission; 3] = [Permission::Accessibility, Permission::ScreenRecording, Permission::Automation];
 
-/// Never prompts. `Automation` means control of Finder; ask [`automation`] about other apps.
+/// Never prompts. `Automation` means control of Finder.
 pub fn check(permission: Permission) -> bool {
     match permission {
         Permission::Accessibility => unsafe { AXIsProcessTrusted() },
@@ -66,7 +66,7 @@ pub fn open_settings(permission: Permission) -> Result<()> {
 
 /// Whether this app may send Apple events to `bundle`, which must be running. With `ask`, blocks
 /// on the system prompt, so call it from a worker thread.
-pub fn automation(bundle: &str, ask: bool) -> Result<bool> {
+fn automation(bundle: &str, ask: bool) -> Result<bool> {
     const ANY: u32 = u32::from_be_bytes(*b"****");
     const DENIED: i32 = -1743;
     const NEEDS_CONSENT: i32 = -1744;

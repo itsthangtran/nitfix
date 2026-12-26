@@ -164,12 +164,6 @@ fn open_with(urls: &[Retained<NSURL>], app: &NSURL) -> Result<()> {
     settled(&rx)
 }
 
-/// Bundle id of the default app for a URL scheme such as `https`.
-pub fn default_for_scheme(scheme: &str) -> Option<String> {
-    let app = NSWorkspace::sharedWorkspace().URLForApplicationToOpenURL(&*url(&format!("{scheme}://")).ok()?)?;
-    bundle_id(&app.to_file_path()?)
-}
-
 /// Every installed app able to open the file, best match first.
 pub fn handlers_for_file(path: &Path) -> Vec<PathBuf> {
     let Ok(url) = file_url(path) else { return Vec::new() };

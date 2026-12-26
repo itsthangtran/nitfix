@@ -1,4 +1,4 @@
-//! A short message on the screen that goes away by itself.
+//! A short message on the screen that says what just happened.
 
 use crate::{log, main_thread};
 use objc2::{MainThreadMarker, MainThreadOnly, rc::Retained};

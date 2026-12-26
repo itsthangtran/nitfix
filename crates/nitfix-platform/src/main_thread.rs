@@ -19,7 +19,7 @@ use std::{
 
 const CALL_TIMEOUT: Duration = Duration::from_secs(5);
 
-pub fn is_main() -> bool {
+fn is_main() -> bool {
     MainThreadMarker::new().is_some()
 }
 

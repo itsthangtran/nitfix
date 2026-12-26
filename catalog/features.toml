@@ -123,7 +123,7 @@ lane = "vm"
 id = "keep-awake"
 group = "menu-bar"
 title = "Keep the Mac awake"
-detail = "The Mac does not go to sleep until you turn this off. Closing the lid still puts it to sleep."
+detail = "Stops this Mac from going to sleep until you choose it again. Closing the lid still puts it to sleep."
 kind = "action"
 lane = "vm"
 

@@ -2,8 +2,6 @@
 
 use crate::{log, main_thread, process::ScriptError};
 use anyhow::{Result, anyhow};
-use objc2::MainThreadMarker;
-use objc2_app_kit::NSApplication;
 use objc2_core_foundation::{
     CFDictionary, CFRetained, CFString, CFUserNotification, kCFUserNotificationAlertHeaderKey,
     kCFUserNotificationAlertMessageKey, kCFUserNotificationDefaultButtonTitleKey, kCFUserNotificationPlainAlertLevel,
@@ -75,14 +73,6 @@ fn show(title: &str, message: &str) -> Result<CFRetained<CFUserNotification>> {
     let level = kCFUserNotificationPlainAlertLevel;
     unsafe { CFUserNotification::new(None, 0.0, level, &mut error, Some(content.as_opaque())) }
         .ok_or_else(|| anyhow!("The dialog could not be shown ({error})"))
-}
-
-/// Brings this app's windows above the app in use. Main thread only.
-#[allow(deprecated, reason = "the cooperative replacement does not bring a background app forward")]
-pub(crate) fn come_forward() {
-    if let Some(main) = MainThreadMarker::new() {
-        NSApplication::sharedApplication(main).activateIgnoringOtherApps(true);
-    }
 }
 
 #[cfg(test)]

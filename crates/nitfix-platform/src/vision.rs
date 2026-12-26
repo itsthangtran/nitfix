@@ -1,12 +1,12 @@
-//! QR codes and barcodes in pictures.
+//! QR codes and barcodes in a picture.
 
 use anyhow::{Result, anyhow};
 use objc2::{AllocAnyThread, rc::autoreleasepool};
 use objc2_foundation::{NSArray, NSData, NSDictionary};
 use objc2_vision::{VNDetectBarcodesRequest, VNImageRequestHandler, VNRequest};
 
-/// Contents of every code in the picture, in the order the system finds them.
-pub fn barcodes_in(image: &[u8]) -> Result<Vec<String>> {
+/// Contents of every code in a picture, in the order the system finds them.
+pub fn barcodes(image: &[u8]) -> Result<Vec<String>> {
     autoreleasepool(|_| {
         let handler = VNImageRequestHandler::initWithData_options(
             VNImageRequestHandler::alloc(),

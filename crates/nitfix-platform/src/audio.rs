@@ -155,11 +155,7 @@ pub fn devices(direction: Direction) -> Vec<Device> {
 }
 
 pub fn default_device(direction: Direction) -> Option<Device> {
-    default_id(direction).and_then(Device::read)
-}
-
-fn default_id(direction: Direction) -> Option<u32> {
-    get::<u32>(SYSTEM, address(direction.default_selector(), GLOBAL, 0)).filter(|id| *id != 0)
+    get::<u32>(SYSTEM, address(direction.default_selector(), GLOBAL, 0)).filter(|id| *id != 0).and_then(Device::read)
 }
 
 pub fn set_default(direction: Direction, device: &Device) -> Result<()> {
