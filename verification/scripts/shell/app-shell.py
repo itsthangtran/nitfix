@@ -32,9 +32,9 @@ def first_screen_changes_nothing():
     d.shot("shell-first-screen")
     d.same("preselected", s.chosen(), s.RECOMMENDED)
     d.expect("launch at login is not preselected", s.value("choose-launch-at-login"))
-    d.same("menu", d.titles(s.menu_rows()), s.APP_ROWS)
     s.press("choose-finder-cut-paste")
     s.close()
+    d.same("menu", d.titles(s.menu_rows()), s.APP_ROWS)
     d.same("features on", on(), set())
     d.expect("settings were written", not s.SETTINGS.exists())
     d.expect("the login item was registered", not s.login_item())
@@ -85,7 +85,7 @@ def permission_step():
         d.expect("a granted permission is asked for", not s.has("open-accessibility"))
         s.press("open-finder-extension")
         d.until("System Settings", lambda: d.ui("front") == "com.apple.systempreferences", 15)
-        time.sleep(3)
+        time.sleep(12)
         d.shot("shell-extension-settings")
     finally:
         s.set_extension("use")
@@ -101,11 +101,13 @@ def permission_step():
 
 def one_window():
     confirm()
-    texts = s.texts()
     d.expect("something is reported missing", not s.has("open-accessibility") and not s.has("open-finder-extension"))
-    d.expect(f"a group is missing from {texts}", {"Fixes", "Screen", "Menu bar", "Finder menu"} <= set(texts))
-    d.expect("a feature is marked Experimental", "Experimental" not in texts)
     d.shot("shell-window")
+    texts = set()
+    for slug in s.FIXES + sorted(s.ON_CLICK):
+        d.expect(f"the switch of {slug} is wrong", s.value(f"switch-{slug}") == (slug in on()))
+        texts |= set(s.texts())
+    d.expect(f"a group is missing from {texts}", {"Fixes", "Screen", "Menu bar", "Finder menu"} <= texts)
     for wanted in (False, True):
         s.press(f"switch-{COPY_PATH}")
         d.until(f"the engine to follow {wanted}", lambda: (COPY_PATH in on()) == wanted)
@@ -118,7 +120,7 @@ def one_window():
         s.open_window()
     s.close()
     d.expect("Nitfix ended", s.pid())
-    return "four groups, a switch both ways, options, and closed and opened again three times"
+    return "four groups with 23 right switches, one of them clicked both ways, options, and closed and opened again three times"
 
 
 def missing_extension_is_reported():

@@ -61,6 +61,7 @@ def permission_step_ends():
     if s.has("finish"):
         s.press("finish")
     d.until("the window", lambda: "Fixes" in s.texts())
+    d.shot("release-window")
     s.close()
     return f"first saw {seen}"
 
@@ -84,6 +85,16 @@ def switches_survive_closing():
         d.until(f"the switch to be {wanted}", lambda: (COPY_PATH in s.saved()) == wanted)
         s.close()
     d.expect("Nitfix ended", s.pid())
+
+
+def nothing_is_experimental():
+    s.open_window()
+    texts = set()
+    for slug in s.FIXES + sorted(s.ON_CLICK):
+        s.reveal(f"switch-{slug}")
+        texts |= set(s.texts())
+    s.close()
+    d.expect("a feature without evidence is in the release", "Experimental" not in texts)
 
 
 def menu():
@@ -110,4 +121,4 @@ def quits():
 d.prepare()
 if "downloads" in sys.argv:
     s.main([runs_from_downloads, turning_on_is_exact, permission_step_ends, finder_menu_works, quits])
-s.main([contents, first_screen_changes_nothing, turning_on_is_exact, permission_step_ends, login_item_is_registered, finder_menu_works, switches_survive_closing, menu, strangers_are_refused, quits])
+s.main([contents, first_screen_changes_nothing, turning_on_is_exact, permission_step_ends, login_item_is_registered, finder_menu_works, switches_survive_closing, nothing_is_experimental, menu, strangers_are_refused, quits])

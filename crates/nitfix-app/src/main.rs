@@ -7,8 +7,8 @@ use nitfix_core::{FeatureId, Invocation, Output, ipc::FeatureState};
 use nitfix_engine::{Engine, EngineHandle, StartError};
 use nitfix_platform::{finder_extension, main_thread, panels};
 use rune::{
-    App, AppHandle, AppSpec, LoginItemStatus, QuitKeyEvent, QuitKeyResponse, Tray, TrayEvent, TrayIcon, TraySpec,
-    login_item, task,
+    App, AppHandle, AppSpec, Chrome, LoginItemStatus, QuitKeyEvent, QuitKeyResponse, Tray, TrayEvent, TrayIcon,
+    TraySpec, login_item, task,
 };
 use serde_json::json;
 use std::{
@@ -196,6 +196,8 @@ fn run() -> anyhow::Result<()> {
         .accessory()
         .standard_menus()
         .windowless()
+        // Rune draws under the title bar unless told otherwise.
+        .chrome(Chrome { full_size_content: false, ..Chrome::DEFAULT })
         // Leave out `release_gpu_when_closed`: it corrupts the hidden view of this Rune version at the next update.
         .on_close(|state, _| state.leave())
         .on_quit(|state, _| state.leave())

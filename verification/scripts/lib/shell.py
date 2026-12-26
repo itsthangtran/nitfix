@@ -9,8 +9,9 @@ DATA = d.HOME / "Library/Application Support/Nitfix"
 SETTINGS = DATA / "settings.json"
 W = 13
 
-RECOMMENDED = {"finder-cut-paste", "option-n-new-file", "guard-command-q", "dock-click-active-app", "unminimize-on-activate", "block-music-launch"}
-OTHER_FIXES = {"quit-on-last-window", "green-button-fill", "screenshot-copy", "screenshot-auto-preview"}
+# In the order of the window.
+FIXES = ["finder-cut-paste", "option-n-new-file", "guard-command-q", "dock-click-active-app", "unminimize-on-activate", "block-music-launch", "quit-on-last-window", "green-button-fill", "screenshot-copy", "screenshot-auto-preview"]
+RECOMMENDED = set(FIXES[:6])
 # Everything that waits for a click: the actions, then the Finder items.
 ON_CLICK = {
     "capture-text", "scan-code-screen", "pick-color",
@@ -61,20 +62,31 @@ def has(key):
     return f'identifier="{key}"' in d.ui("dump", APP)
 
 
+def scroll(points):
+    frame = window()
+    d.ui("scroll", int(frame["x"] + 150), int(frame["y"] + frame["h"] / 2), points)
+    time.sleep(0.3)
+
+
 def reveal(key):
-    """Scrolls the page until the control is inside the window, clear of its title bar and foot."""
-    for _ in range(40):
-        line = next((line for line in d.ui("dump", APP).splitlines() if f'identifier="{key}"' in line), None)
-        if not line:
-            raise d.Failed(f"{key} is not in the window")
-        frame = window()
-        _, y, _, h = d.rect(line)
-        top, bottom = frame["y"] + 50, frame["y"] + frame["h"] - (0 if key in FOOT else 60)
-        if top <= y and y + h <= bottom:
-            return
-        d.ui("scroll", int(frame["x"] + 150), int(frame["y"] + frame["h"] / 2), 160 if y > top else -160)
-        time.sleep(0.3)
-    raise d.Failed(f"{key} cannot be scrolled into view")
+    """Scrolls until the control is inside the window, clear of its title bar and foot. Rows out of view do not exist."""
+    step, before = 200, None
+    for _ in range(60):
+        dump = d.ui("dump", APP)
+        line = next((line for line in dump.splitlines() if f'identifier="{key}"' in line), None)
+        if line:
+            frame = window()
+            _, y, _, h = d.rect(line)
+            top, bottom = frame["y"] + 50, frame["y"] + frame["h"] - (0 if key in FOOT else 60)
+            if top <= y and y + h <= bottom:
+                return
+            scroll(100 if y > top else -100)
+        else:
+            if dump == before:
+                step = -step
+            before = dump
+            scroll(step)
+    raise d.Failed(f"{key} cannot be brought into view")
 
 
 def press(key):
@@ -84,11 +96,12 @@ def press(key):
 
 
 def value(key):
+    reveal(key)
     return d.ui("value", APP, key) == "1"
 
 
 def chosen():
-    return {slug for slug in RECOMMENDED | OTHER_FIXES if value(f"choose-{slug}")}
+    return {slug for slug in FIXES if value(f"choose-{slug}")}
 
 
 def saved():
