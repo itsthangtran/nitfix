@@ -85,6 +85,9 @@ def quit_last(slug):
     stays("TextEdit keeps running", lambda: runs(TEXT), 2)
     light("doc2", "Close"); step("close the last one")
     until("TextEdit quits", lambda: not runs(TEXT)); shot(slug)
+    docs(2); light("doc1", "Close"); until("doc2 alone", lambda: opened(TEXT) == ["doc2"])
+    desk("alert"); time.sleep(1.5); shot(slug + "-alert"); light("doc2", "Close"); step("close the last window while its button lies in the clear margin of a system alert")
+    until("TextEdit quits beside an alert", lambda: not runs(TEXT)); clear_alerts()
     docs(1); keys("cmd+", W, "cmd-"); step("close the last window with Command+W")
     until("Command+W quits too", lambda: not runs(TEXT))
     enable(slug, {"excluded-apps": [TEXT]}); docs(1); light("doc1", "Close"); step("exclude TextEdit")
@@ -103,7 +106,7 @@ def quit_last(slug):
     def usual():
         docs(1); light("doc1", "Close"); until("the window closes", lambda: not opened(TEXT)); stays("TextEdit stays", lambda: runs(TEXT), 2.5)
     ways_out(slug, usual)
-    return "Closing the last window by button or Command+W quit TextEdit; excluded, once off, and after a quit or crash of Nitfix it kept running. The red button of a fullscreen window and closing the only window of a menu bar app did not quit; the same app with a Dock icon did"
+    return "Closing the last window by button, also close to a system alert, or by Command+W quit TextEdit; excluded, once off, and after a quit or crash of Nitfix it kept running. The red button of a fullscreen window and closing the only window of a menu bar app did not quit; the same app with a Dock icon did"
 
 
 def green(slug):
