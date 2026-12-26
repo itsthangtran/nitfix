@@ -3,8 +3,7 @@
 
 use nitfix_core::Signal;
 use nitfix_platform::{
-    Rect,
-    apps::{self, App},
+    Rect, apps,
     ax::{Element, Observer},
     log, screens, windows,
 };
@@ -73,8 +72,8 @@ impl Scene {
 enum Message {
     /// Something moved, opened or closed; in this app when it is known.
     Changed(Option<i32>),
-    /// Apps came or went.
-    Apps,
+    /// This app quit.
+    Ended(i32),
     Stop,
 }
 
@@ -101,7 +100,7 @@ impl WindowMap {
             log::error(format_args!("windows cannot be tracked: {error}"));
         }
         let map = Arc::new(Self { scene, messages });
-        map.send(Message::Apps);
+        map.touch();
         *shared = Arc::downgrade(&map);
         map
     }
@@ -123,8 +122,10 @@ impl WindowMap {
     /// Features pass on every signal they get.
     pub fn signal(&self, signal: &Signal) {
         match signal {
-            Signal::AppLaunched { .. } | Signal::AppTerminated { .. } => self.send(Message::Apps),
-            Signal::AppActivated { pid, .. } | Signal::AppHidden { pid, .. } => self.send(Message::Changed(Some(*pid))),
+            Signal::AppTerminated { pid, .. } => self.send(Message::Ended(*pid)),
+            Signal::AppLaunched { pid, .. } | Signal::AppActivated { pid, .. } | Signal::AppHidden { pid, .. } => {
+                self.send(Message::Changed(Some(*pid)));
+            }
             Signal::DidWake | Signal::ScreenUnlocked => self.touch(),
             _ => {}
         }
@@ -151,7 +152,7 @@ struct Details {
 }
 
 struct Watched {
-    app: App,
+    pid: i32,
     bundle: Arc<str>,
     observer: Option<Observer>,
     windows: HashMap<u32, Details>,
@@ -162,7 +163,7 @@ struct Worker {
     scene: Arc<Mutex<Arc<Scene>>>,
     messages: Sender<Message>,
     apps: HashMap<i32, Watched>,
-    /// Windows that accessibility does not know, so they are not asked for again and again.
+    /// Windows without an app or unknown to accessibility, so they are not asked for again and again.
     absent: HashSet<u32>,
 }
 
@@ -172,6 +173,10 @@ const PAUSE: Duration = Duration::from_millis(40);
 
 impl Worker {
     fn serve(mut self, inbox: &Receiver<Message>) {
+        // Also apps that show no window now, so that their observer tells about the next one.
+        for window in windows::all() {
+            self.know(window.pid);
+        }
         let mut due: Vec<Instant> = Vec::new();
         loop {
             let message = match due.first() {
@@ -190,7 +195,9 @@ impl Worker {
                     Message::Stop => return,
                     Message::Changed(Some(pid)) => self.mark(pid),
                     Message::Changed(None) => {}
-                    Message::Apps => self.sync_apps(),
+                    Message::Ended(pid) => {
+                        self.apps.remove(&pid);
+                    }
                 }
                 next = inbox.try_recv().ok();
             }
@@ -211,27 +218,29 @@ impl Worker {
     fn mark(&mut self, pid: i32) {
         match self.apps.get_mut(&pid) {
             Some(app) => app.stale = true,
-            None => self.sync_apps(),
+            None => self.know(pid),
         }
     }
 
-    fn sync_apps(&mut self) {
-        let running = regular_apps();
-        self.apps.retain(|pid, _| running.iter().any(|app| app.pid == *pid));
-        for app in running {
-            self.apps.entry(app.pid).or_insert_with(|| Watched {
-                bundle: app.bundle.as_str().into(),
-                app,
-                observer: None,
-                windows: HashMap::new(),
-                stale: true,
-            });
+    /// Follows an app if it has a Dock icon. Asks by pid, because the list of running apps that
+    /// AppKit keeps can be out of date.
+    fn know(&mut self, pid: i32) {
+        if self.apps.contains_key(&pid) || pid == std::process::id() as i32 {
+            return;
+        }
+        if let Some(app) = apps::get(pid).filter(|app| app.regular) {
+            let bundle = app.bundle.into();
+            self.apps.insert(pid, Watched { pid, bundle, observer: None, windows: HashMap::new(), stale: true });
         }
     }
 
     fn refresh(&mut self) {
         let list = windows::on_screen();
-        for window in list.iter().filter(|window| window.layer == 0 && !self.absent.contains(&window.id)) {
+        for window in list.iter().filter(|window| window.layer == 0) {
+            if self.absent.contains(&window.id) {
+                continue;
+            }
+            self.know(window.pid);
             let Some(app) = self.apps.get_mut(&window.pid) else { continue };
             let size = (window.bounds.width, window.bounds.height);
             app.stale |= app.windows.get(&window.id).is_none_or(|details| details.size != size);
@@ -259,7 +268,7 @@ impl Worker {
             }
             let known = self.apps.get(&window.pid).filter(|_| window.layer == 0);
             let Some((app, details)) = known.and_then(|app| Some((app, app.windows.get(&window.id)?))) else {
-                if known.is_some() {
+                if window.layer == 0 {
                     self.absent.insert(window.id);
                 }
                 // The Dock and some utilities keep a clear window over the whole display.
@@ -284,12 +293,6 @@ impl Worker {
     }
 }
 
-/// Apps with a Dock icon, without this one.
-fn regular_apps() -> Vec<App> {
-    let own = std::process::id() as i32;
-    apps::running().into_iter().filter(|app| app.regular && app.pid != own).collect()
-}
-
 /// The window of a system alert has a wide clear margin that clicks fall through. Accessibility
 /// knows the `visible` frames of all alerts.
 fn alert_covers(bounds: Rect, visible: &[Rect]) -> Vec<Rect> {
@@ -304,9 +307,9 @@ fn covers(window: Rect, screen: Rect) -> bool {
 impl Watched {
     fn reload(&mut self, messages: &Sender<Message>) {
         if self.observer.is_none() {
-            self.observer = observe(self.app.pid, messages.clone());
+            self.observer = observe(self.pid, messages.clone());
         }
-        let Ok(windows) = Element::app(self.app.pid).windows() else { return };
+        let Ok(windows) = Element::app(self.pid).windows() else { return };
         self.stale = false;
         self.windows = windows.iter().filter_map(|window| Some((window.window_id().ok()?, read(window)?))).collect();
     }

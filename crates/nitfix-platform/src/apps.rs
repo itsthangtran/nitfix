@@ -45,15 +45,15 @@ pub(crate) fn describe(app: &NSRunningApplication) -> App {
     }
 }
 
-/// AppKit's own copy, which can be out of date until something else asks about an app. Ask [`find`]
-/// whether one app runs.
-pub fn running() -> Vec<App> {
-    autoreleasepool(|_| NSWorkspace::sharedWorkspace().runningApplications().iter().map(|app| describe(&app)).collect())
+/// None once the app quit. There is no list of all apps here: the one that AppKit keeps can be out
+/// of date until something else asks about an app.
+pub fn get(pid: i32) -> Option<App> {
+    autoreleasepool(|_| Some(describe(&*by_pid(pid).ok()?)))
 }
 
 /// The app a person works in.
 pub fn frontmost() -> Option<App> {
-    autoreleasepool(|_| Some(describe(&*by_pid(spaces::front_pid().ok()?).ok()?)))
+    get(spaces::front_pid().ok()?)
 }
 
 pub fn find(bundle: &str) -> Vec<App> {
