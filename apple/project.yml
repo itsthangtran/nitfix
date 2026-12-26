@@ -23,7 +23,7 @@ targets:
   NitfixFinder:
     type: app-extension
     platform: macOS
-    sources: [Finder, Shared]
+    sources: [Finder]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.itsthangtran.nitfix.finder
@@ -33,35 +33,8 @@ targets:
     dependencies:
       - sdk: FinderSync.framework
 
-  NitfixIntents:
-    type: extensionkit-extension
-    platform: macOS
-    sources:
-      - Intents
-      - Shared
-      # Written from the catalog by `cargo xtask bundle`.
-      - path: ../build/generated/actions.json
-        buildPhase: resources
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.itsthangtran.nitfix.intents
-        INFOPLIST_FILE: ../apple/Intents/Info.plist
-    dependencies:
-      - sdk: AppIntents.framework
-
-  nitfix-ai:
-    type: tool
-    platform: macOS
-    sources: [AI]
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.itsthangtran.nitfix.ai
-        PRODUCT_MODULE_NAME: NitfixAI
-
 schemes:
   Nitfix:
     build:
       targets:
         NitfixFinder: all
-        NitfixIntents: all
-        nitfix-ai: all

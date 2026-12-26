@@ -4,22 +4,16 @@ use crate::{
     sign::{self, AD_HOC},
 };
 use anyhow::{Context, Result, bail, ensure};
-use nitfix_core::CATALOG;
 use std::{
     fs,
     path::{Path, PathBuf},
     process::Command,
 };
 
-/// What macOS needs to find the extensions. Shortcuts lists actions from Metadata.appintents.
-const REQUIRED: [&str; 6] = [
-    "PlugIns/NitfixFinder.appex/Contents/Info.plist",
-    "PlugIns/NitfixFinder.appex/Contents/MacOS/NitfixFinder",
-    "Extensions/NitfixIntents.appex/Contents/Info.plist",
-    "Extensions/NitfixIntents.appex/Contents/MacOS/NitfixIntents",
-    "Extensions/NitfixIntents.appex/Contents/Resources/Metadata.appintents",
-    "Extensions/NitfixIntents.appex/Contents/Resources/actions.json",
-];
+/// What macOS needs to find the Finder extension.
+const REQUIRED: [&str; 2] =
+    ["PlugIns/NitfixFinder.appex/Contents/Info.plist", "PlugIns/NitfixFinder.appex/Contents/MacOS/NitfixFinder"];
+
 #[derive(Debug, Default, PartialEq)]
 pub struct Options {
     pub release: bool,
@@ -57,29 +51,26 @@ pub fn bundle(workspace: &Workspace, options: &Options) -> Result<PathBuf> {
         build.args(["--features", "control"]);
     }
     run(&mut build)?;
-    let extensions = build_extensions(workspace, version)?;
+    let extension = build_extension(workspace, version)?;
 
     let app = workspace.build().join("Nitfix.app");
     let contents = app.join("Contents");
     if app.exists() {
         fs::remove_dir_all(&app)?;
     }
-    for folder in ["MacOS", "PlugIns", "Extensions", "Helpers", "Resources"] {
+    for folder in ["MacOS", "PlugIns", "Resources"] {
         fs::create_dir_all(contents.join(folder))?;
     }
     let binaries = workspace.target.join(if options.release { "release" } else { "debug" });
     for name in executables(options.release) {
         copy(&binaries.join(name), &contents.join("MacOS").join(name))?;
     }
-    copy(&extensions.join("nitfix-ai"), &contents.join("Helpers/nitfix-ai"))?;
-    for (name, folder) in [("NitfixFinder.appex", "PlugIns"), ("NitfixIntents.appex", "Extensions")] {
-        copy(&extensions.join(name), &contents.join(folder).join(name))?;
-    }
+    copy(&extension, &contents.join("PlugIns/NitfixFinder.appex"))?;
     let assets = workspace.root.join("assets");
     for name in ["AppIcon.icns", "MenuBarTemplate.png", "MenuBarTemplate@2x.png"] {
         copy(&assets.join(name), &contents.join("Resources").join(name))?;
     }
-    plist::write(&plist::app_info(version, CATALOG), &contents.join("Info.plist"))?;
+    plist::write(&plist::app_info(version), &contents.join("Info.plist"))?;
     for path in REQUIRED {
         ensure!(contents.join(path).exists(), "the bundle is missing Contents/{path}");
     }
@@ -89,18 +80,13 @@ pub fn bundle(workspace: &Workspace, options: &Options) -> Result<PathBuf> {
         None => sign::identity("Apple Development")?.unwrap_or_else(|| AD_HOC.to_owned()),
     };
     sign_all(&workspace.root.join("apple"), &app, &identity, options.release)?;
-    // `codesign --deep` skips Contents/Extensions.
-    sign::verify(&contents.join("Extensions/NitfixIntents.appex"))?;
     sign::verify(&app)?;
     Ok(app)
 }
 
-fn build_extensions(workspace: &Workspace, version: &str) -> Result<PathBuf> {
+fn build_extension(workspace: &Workspace, version: &str) -> Result<PathBuf> {
     let build = workspace.build();
-    let generated = build.join("generated");
-    fs::create_dir_all(&generated)?;
-    fs::write(generated.join("actions.json"), plist::actions(CATALOG).to_string())?;
-
+    fs::create_dir_all(&build)?;
     run(Command::new("xcodegen")
         .args(["generate", "--quiet", "--spec"])
         .arg(workspace.root.join("apple/project.yml"))
@@ -117,7 +103,7 @@ fn build_extensions(workspace: &Workspace, version: &str) -> Result<PathBuf> {
         .arg(format!("MARKETING_VERSION={version}"))
         .arg(format!("CURRENT_PROJECT_VERSION={version}"))
         .arg("build"))?;
-    Ok(derived.join("Build/Products/Release"))
+    Ok(derived.join("Build/Products/Release/NitfixFinder.appex"))
 }
 
 fn copy(from: &Path, to: &Path) -> Result<()> {
@@ -127,15 +113,12 @@ fn copy(from: &Path, to: &Path) -> Result<()> {
 /// Nested code first: signing the app seals the signatures inside it.
 fn sign_all(apple: &Path, app: &Path, identity: &str, release: bool) -> Result<()> {
     let contents = app.join("Contents");
-    let parts = [
-        ("Helpers/nitfix-ai", "ai", None),
-        ("PlugIns/NitfixFinder.appex", "finder", Some("Finder/NitfixFinder.entitlements")),
-        ("Extensions/NitfixIntents.appex", "intents", Some("Intents/NitfixIntents.entitlements")),
-    ];
-    for (path, id, entitlements) in parts {
-        let entitlements = entitlements.map(|path| apple.join(path));
-        sign::sign(&contents.join(path), identity, &format!("{BUNDLE_ID}.{id}"), entitlements.as_deref())?;
-    }
+    sign::sign(
+        &contents.join("PlugIns/NitfixFinder.appex"),
+        identity,
+        &format!("{BUNDLE_ID}.finder"),
+        Some(&apple.join("Finder/NitfixFinder.entitlements")),
+    )?;
     if !release {
         sign::sign(&contents.join("MacOS/nitfixctl"), identity, &format!("{BUNDLE_ID}.ctl"), None)?;
     }

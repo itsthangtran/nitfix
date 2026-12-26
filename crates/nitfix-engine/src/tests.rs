@@ -2,13 +2,13 @@
 
 use crate::{
     client,
-    gate::{Gate, OwnParts, Question},
+    gate::{Gate, OwnParts},
     handle::{Engine, EngineHandle, Parts, StartError},
     system::{Guard, OnInput, System},
 };
 use anyhow::{Context, Result, bail};
 use nitfix_core::{
-    CATALOG, Feature, FeatureId, FilterSlot, Host, Input, InputFilter, Invocation, Key, Kind, Mods, Output, Permission,
+    CATALOG, Feature, FeatureId, Host, Input, InputFilter, Invocation, Key, Kind, Mods, Output, Permission,
     Signal, Verdict,
     ipc::{FeatureState, MenuEntry, Request, Response},
     settings::Hotkey,
@@ -59,8 +59,6 @@ struct World {
     refused: Option<Hotkey>,
     /// Checks callers like the real app.
     strict: bool,
-    unattended: bool,
-    agrees: bool,
     disable_fails: bool,
     log: Vec<String>,
 }
@@ -132,14 +130,6 @@ impl System for Fake {
         Box::new(())
     }
 
-    fn pasteboard(&self, _: Box<dyn Fn(Signal) + Send>) -> Result<Guard> {
-        Ok(Box::new(()))
-    }
-
-    fn folder(&self, dir: &Path, _: Box<dyn Fn(PathBuf) + Send>) -> Result<Guard> {
-        bail!("{} cannot be watched", dir.display())
-    }
-
     fn show_failure(&self, title: &str, error: &anyhow::Error) {
         self.note(format!("alert: {title}: {error:#}"));
     }
@@ -152,15 +142,6 @@ impl System for Fake {
 impl Gate for Fake {
     fn admit(&self, stream: &UnixStream) -> Result<()> {
         if self.world().strict { OwnParts::default().admit(stream) } else { Ok(()) }
-    }
-
-    fn is_unattended(&self) -> bool {
-        self.world().unattended
-    }
-
-    fn confirm(&self, question: &Question) -> Result<bool> {
-        self.note(&question.title);
-        Ok(self.world().agrees)
     }
 }
 
@@ -189,8 +170,7 @@ impl Feature for Probe {
         match options["enable"].as_str() {
             Some("fail") => bail!("no such setting"),
             Some("panic") => panic!("enable broke"),
-            Some("filter") => host.add_filter(self.id, FilterSlot::Normal, Box::new(ConsumeFrom("front.app"))),
-            Some("watch") => host.watch(self.id, "/missing".into()),
+            Some("filter") => host.add_filter(self.id, Box::new(ConsumeFrom("front.app"))),
             Some("timer") => host.wake_after(self.id, Duration::from_millis(1), 7),
             _ => {}
         }
@@ -214,12 +194,7 @@ impl Feature for Probe {
     fn run(&mut self, invocation: &Invocation, host: &dyn Host) -> Result<Output> {
         match invocation.text.as_deref() {
             Some("panic") => panic!("run broke"),
-            Some("args") => self.fake.note(invocation.args.to_string()),
             Some("fail") => bail!("run failed"),
-            Some("turn off") => {
-                host.set_enabled(self.id, false);
-                self.fake.note("still running");
-            }
             Some("post") => host.poster(self.id)("posted", json!(1)),
             _ => self.fake.note("run"),
         }
@@ -356,8 +331,10 @@ fn a_second_copy_is_refused_and_a_stale_socket_is_replaced() -> Result<()> {
 
 #[test]
 fn quitting_restores_the_mac_but_keeps_the_switch_on() -> Result<()> {
-    let (on, off) = (pick(Kind::Behavior, &[], 0), pick(Kind::Behavior, &[], 1));
+    let needs = [Permission::Accessibility];
+    let (on, off) = (pick(Kind::Behavior, &needs, 0), pick(Kind::Behavior, &needs, 1));
     let setup = Setup::new(&[on, off], json!({}))?;
+    setup.fake.world().granted.extend(needs);
     setup.ask(&Request::Enable { id: on, on: true })?;
     setup.ask(&Request::Enable { id: off, on: true })?;
     setup.ask(&Request::Enable { id: off, on: false })?;
@@ -381,8 +358,6 @@ fn a_failed_enable_is_rolled_back_and_reported() -> Result<()> {
     assert!(state.enabled);
     assert_eq!(state.problem.as_deref(), Some("no such setting"));
     assert_eq!(setup.fake.log(), ["enable", "disable"]);
-    setup.ask(&Request::SetOptions { id, options: json!({"enable": "watch"}) })?;
-    assert_eq!(setup.state(id)?.problem.as_deref(), Some("/missing cannot be watched"));
     setup.ask(&Request::SetOptions { id, options: json!({"enable": "timer"}) })?;
     assert_eq!(setup.state(id)?.problem, None);
     setup.fake.until("the timer", |world| world.log.last().is_some_and(|line| line == "timer 7"))?;
@@ -472,7 +447,7 @@ fn a_disabled_action_still_gets_its_own_messages() -> Result<()> {
 
 #[test]
 fn the_finder_menu_has_enabled_items_in_order_and_arrives_in_time() -> Result<()> {
-    let ids: Vec<_> = (0..4).map(|skip| pick(Kind::FinderItem, &[], skip)).collect();
+    let ids: Vec<_> = CATALOG.iter().filter(|entry| entry.kind == Kind::FinderItem).map(|entry| entry.id).collect();
     let settings = json!({ "features": {
         ids[0].slug(): { "enabled": true },
         ids[2].slug(): { "enabled": true },
@@ -481,7 +456,10 @@ fn the_finder_menu_has_enabled_items_in_order_and_arrives_in_time() -> Result<()
     let mut unordered = ids.clone();
     unordered.reverse();
     let setup = Setup::new(&unordered, settings)?;
-    setup.state(ids[0])?;
+    setup.fake.world().granted.extend([Permission::Accessibility, Permission::Automation]);
+    for id in &ids {
+        setup.settle(*id, "the item to run", |state| state.problem.is_none())?;
+    }
     let invocation = Invocation { paths: vec!["/x".into(), "/y".into()], ..Invocation::default() };
     let start = Instant::now();
     match setup.ask(&Request::FinderMenu { invocation: invocation.clone() })? {
@@ -497,48 +475,6 @@ fn the_finder_menu_has_enabled_items_in_order_and_arrives_in_time() -> Result<()
         other => bail!("{other:?}"),
     }
     assert!(is_error(&setup.ask(&Request::FinderPick { id: ids[1], arg: Value::Null, invocation })?, "not available"));
-    Ok(())
-}
-
-#[test]
-fn a_feature_can_turn_itself_off_while_it_runs() -> Result<()> {
-    let id = pick(Kind::Behavior, &[], 0);
-    let setup = Setup::new(&[id], enabled(id, json!({"size": 3})))?;
-    let invocation = Invocation { text: Some("turn off".into()), ..Invocation::default() };
-    assert!(matches!(setup.ask(&Request::Run { id, invocation })?, Response::Output { .. }));
-    assert!(!setup.state(id)?.enabled);
-    assert_eq!(setup.fake.log(), ["enable", "still running", "disable"]);
-    assert_eq!(setup.saved()?["features"][id.slug()], json!({"enabled": false, "options": {"size": 3}}));
-    Ok(())
-}
-
-#[test]
-fn the_engine_answers_state_requests_of_behaviors() -> Result<()> {
-    let (id, locked) = (pick(Kind::Behavior, &[], 0), pick(Kind::Behavior, &[Permission::Accessibility], 0));
-    let action = pick(Kind::Action, &[], 0);
-    let setup = Setup::new(&[id, locked, action], json!({}))?;
-    let ask =
-        |id, args: Value| setup.ask(&Request::Run { id, invocation: Invocation { args, ..Invocation::default() } });
-    let text = |id, args| match ask(id, args)? {
-        Response::Output { output } => output.text.context("no text"),
-        other => bail!("{other:?}"),
-    };
-    for (state, answer) in
-        [("get", "off"), ("off", "off"), ("on", "on"), ("on", "on"), ("get", "on"), ("toggle", "off"), ("toggle", "on")]
-    {
-        assert_eq!(text(id, json!({ "state": state }))?, answer, "{state}");
-    }
-    assert_eq!(setup.fake.log(), ["enable", "disable", "enable"]);
-    assert_eq!(setup.saved()?["features"][id.slug()]["enabled"], json!(true));
-    for bad in [json!("maybe"), json!(true), Value::Null] {
-        assert!(is_error(&ask(id, json!({ "state": bad }))?, "state must be"));
-    }
-    assert_eq!(text(id, json!({"size": 1}))?, r#"{"size":1}"#);
-    assert_eq!(text(action, json!({"state": "get"}))?, r#"{"state":"get"}"#);
-
-    assert!(is_error(&ask(locked, json!({"state": "on"}))?, "Needs permission: Accessibility"));
-    assert_eq!(text(locked, json!({"state": "get"}))?, "on");
-    assert_eq!(text(locked, json!({"state": "off"}))?, "off");
     Ok(())
 }
 
@@ -565,71 +501,25 @@ fn a_process_outside_the_bundle_is_refused() -> Result<()> {
     let setup = Setup::new(&[action], json!({}))?;
     setup.fake.world().strict = true;
     for request in [Request::Ping, Request::List, Request::Run { id: action, invocation: Invocation::default() }] {
-        assert!(is_error(&setup.ask(&request)?, "only accepts requests from its own extensions"));
+        assert!(is_error(&setup.ask(&request)?, "only accepts requests from its own extension"));
     }
     // The answer comes without a request.
     let mut reply = String::new();
     std::io::Read::read_to_string(&mut UnixStream::connect(setup.dir.path().join("s"))?, &mut reply)?;
-    assert!(is_error(&serde_json::from_str(&reply)?, "own extensions"));
+    assert!(is_error(&serde_json::from_str(&reply)?, "own extension"));
     assert!(setup.fake.log().is_empty());
     Ok(())
 }
 
 #[test]
-fn services_and_finder_items_run_only_while_turned_on() -> Result<()> {
-    let ids = [pick(Kind::Service, &[], 0), pick(Kind::FinderItem, &[], 0)];
-    let setup = Setup::new(&ids, json!({}))?;
-    for id in ids {
-        let run = Request::Run { id, invocation: Invocation::default() };
-        assert!(is_error(&setup.ask(&run)?, "Turn on"));
-        setup.ask(&Request::Enable { id, on: true })?;
-        assert!(matches!(setup.ask(&run)?, Response::Output { .. }));
-    }
-    assert_eq!(setup.fake.log(), ["enable", "run", "enable", "run"]);
-    Ok(())
-}
-
-#[test]
-fn menu_items_behind_shortcuts_actions_run_while_turned_off() -> Result<()> {
-    let behind =
-        [FeatureId::ServiceToggleHiddenFiles, FeatureId::FinderMenuFolderColor, FeatureId::ServiceRenameWithAi];
-    let other = FeatureId::ServiceCopyPath;
-    let ids: Vec<_> = behind.into_iter().chain([other]).collect();
-    let setup = Setup::new(&ids, json!({}))?;
-    setup.fake.world().granted.extend([Permission::Accessibility, Permission::Automation]);
-    let run = |id| setup.ask(&Request::Run { id, invocation: Invocation::default() });
-    for id in behind {
-        assert!(matches!(run(id)?, Response::Output { .. }), "{}", id.slug());
-    }
-    assert!(is_error(&run(other)?, "Turn on"));
-    assert_eq!(setup.fake.log(), ["run", "run", "run"]);
-    Ok(())
-}
-
-#[test]
-fn dangerous_requests_from_the_socket_need_the_user() -> Result<()> {
-    let (import, reset, browser) =
-        (FeatureId::ImportAppSettings, FeatureId::ResetAppPermissions, FeatureId::DefaultBrowser);
-    let setup = Setup::new(&[import, reset, browser], json!({}))?;
-    setup.fake.world().granted.push(Permission::FullDiskAccess);
-    let ask = |id, args: Value| {
-        setup.fake.world().log.clear();
-        let invocation = Invocation { text: Some("args".into()), args, ..Invocation::default() };
-        setup.ask(&Request::Run { id, invocation }).map(|response| (response, setup.fake.log()))
-    };
-    let app = json!({"app": "test.none"});
-    let reset_question = "Reset the privacy permissions of test.none?";
-    let (response, log) = ask(reset, app.clone())?;
-    assert!(is_error(&response, "Cancelled"));
-    assert_eq!(log, [reset_question]);
-    // Shortcuts has asked already, and its action promises no further question.
-    assert_eq!(ask(browser, json!({"bundle": "test.none"}))?.1, [r#"{"bundle":"test.none"}"#]);
-    setup.fake.world().agrees = true;
-    assert_eq!(ask(reset, app.clone())?.1, [reset_question.to_owned(), app.to_string()]);
-    assert_eq!(ask(import, json!({"confirm": false}))?.1, ["{}"]);
-    setup.fake.world().unattended = true;
-    assert_eq!(ask(import, json!({"confirm": false}))?.1, [r#"{"confirm":false}"#]);
-    assert_eq!(ask(reset, app.clone())?.1, [app.to_string()]);
+fn finder_items_run_only_while_turned_on() -> Result<()> {
+    let id = pick(Kind::FinderItem, &[], 0);
+    let setup = Setup::new(&[id], json!({}))?;
+    let run = Request::Run { id, invocation: Invocation::default() };
+    assert!(is_error(&setup.ask(&run)?, "Turn on"));
+    setup.ask(&Request::Enable { id, on: true })?;
+    assert!(matches!(setup.ask(&run)?, Response::Output { .. }));
+    assert_eq!(setup.fake.log(), ["enable", "run"]);
     Ok(())
 }
 

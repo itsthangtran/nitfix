@@ -1,41 +1,35 @@
-Shortcuts actions now follow your choices, and many features are fixed.
+Nitfix is now a small app: 23 features instead of 296, and all of them work right after you turn them on.
 
-We have now watched 262 features work in the running app. The other 34 are marked **Experimental** in Settings: they are written, but nobody has proven them yet. The [feature list](https://github.com/itsthangtran/nitfix/blob/main/docs/features.md) shows which is which.
+## Before you update from 0.1
 
-## Fixed
+This version removes most features of 0.1, so it cannot undo what they changed. **In your old version, turn off the features you use, then quit Nitfix.** After that, install this one.
 
-- **Shortcuts:** a choice such as On or Off, or an app, now reaches the action. Actions that return files return them. An action that gets no files says so.
-- **After a crash:** Nitfix undoes what a feature changed, even when that feature is now missing a permission. Before this, the Dock could stay hidden.
-- **Lost input:** when macOS closes Nitfix's connection to the keyboard and mouse, Nitfix connects again.
-- **App in front:** Nitfix could be wrong about which app is in front, so toggling Finder or Terminal did nothing.
-- **Quit apps when the last window closes** works for apps that keep a closed window in memory.
-- **Restore minimized windows** leaves windows on other Spaces alone.
-- **Focus on scroll** brings the window to the front every time.
-- **Failed actions** that work in the background now show a message.
-- **Mute Quick Look** really mutes.
-- **Stop dragging text** no longer gets in the way of a Control-click, and no longer holds up TextEdit.
-- **Clear recent items** also empties the open menu.
-- **Copy mail links** and **Navigate Safari with Delete** work again on macOS 27.
+Shortcuts actions, Services and settings of removed features are gone. If you need one of them, stay on [0.1.2](https://github.com/itsthangtran/nitfix/releases/tag/v0.1.2).
 
-## Changed
+## New
 
-- Clicking a Nitfix service that is off now tells you so and opens its page in Settings.
-- Keeping the Dock from appearing, automatic column widths, and copying links from Mail and Notes no longer ask for Accessibility.
+- **One first screen.** Choose the fixes you want and click **Turn on**. Nothing on your Mac changes before that.
+- **One window.** Every feature on one page, with a button for each permission that is missing.
+- **Open new screenshots for markup** always shows the drawing tools.
+
+## What is in it
+
+- **Fixes:** cut and paste files in Finder, Option+N for a new text file, no accidental Command+Q, hide an app from the Dock, bring back minimized windows, stop Music from opening, quit apps with their last window, green button fills the screen.
+- **Menu bar:** keep the Mac awake, mute the microphone, next sound output, clear all notifications, eject all disks, show desktop icons.
+- **Screen capture:** copy text, scan a code, pick a color, copy new screenshots, open new screenshots for markup.
+- **Finder menu:** Open in Terminal, Open in a code editor, Copy path, New text file.
 
 ## Install
 
 You need macOS 27 on a Mac with Apple silicon.
 
 1. Quit Nitfix if it is running.
-2. Download `Nitfix-0.1.2.zip` below, open it, and move Nitfix to the Applications folder.
+2. Download `Nitfix-0.2.0.zip` below, open it, and move Nitfix to the Applications folder.
 3. Open Nitfix. macOS blocks it, because this release is not notarized by Apple.
 4. Open System Settings > Privacy & Security, scroll to the message about Nitfix and click **Open Anyway**.
 
-macOS may ask for permissions again after the update. To check the download, run `shasum -a 256 Nitfix-0.1.2.zip` and compare the result with the `.sha256` file.
+macOS may ask for permissions again after the update. To check the download, run `shasum -a 256 Nitfix-0.2.0.zip` and compare the result with the `.sha256` file.
 
 ## Known limits
 
-- If you made a shortcut with an older version, choose its options again. Choices are now text.
-- macOS may ask for permission each time a shortcut uses a Nitfix action.
-- A shortcut cannot close a Weather or Now Playing window that you opened by hand. It opens the window again.
-- Features that need a trackpad, a real keyboard, AirDrop, an Apple Account or Apple Intelligence are untested, because testing happened in virtual machines.
+- Every feature was tested in macOS 27 virtual machines. The play key and the microphone were tested with simulated devices.

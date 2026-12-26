@@ -1,6 +1,6 @@
 //! Runs input filters on the tap thread. The engine changes it only by message.
 
-use nitfix_core::{FeatureId, FilterSlot, Input, InputFilter, Verdict};
+use nitfix_core::{FeatureId, Input, InputFilter, Verdict};
 use std::{
     any::Any,
     panic::{AssertUnwindSafe, catch_unwind},
@@ -10,7 +10,6 @@ use std::{
 pub(crate) enum Change {
     Add {
         id: FeatureId,
-        slot: FilterSlot,
         filter: Box<dyn InputFilter>,
     },
     Remove(FeatureId),
@@ -18,29 +17,26 @@ pub(crate) enum Change {
     Front(Option<String>),
 }
 
-type Filters = Vec<(FeatureId, Box<dyn InputFilter>)>;
-
 pub(crate) struct Router {
     changes: Receiver<Change>,
-    early: Filters,
-    normal: Filters,
+    filters: Vec<(FeatureId, Box<dyn InputFilter>)>,
     front: Option<String>,
     on_failure: Box<dyn Fn(FeatureId, String) + Send>,
 }
 
 impl Router {
     pub fn new(changes: Receiver<Change>, on_failure: impl Fn(FeatureId, String) + Send + 'static) -> Self {
-        Self { changes, early: Vec::new(), normal: Vec::new(), front: None, on_failure: Box::new(on_failure) }
+        Self { changes, filters: Vec::new(), front: None, on_failure: Box::new(on_failure) }
     }
 
-    /// The first filter that does not pass decides. Early filters go first, then catalog order.
+    /// The first filter that does not pass decides. Filters run in catalog order.
     pub fn route(&mut self, input: &Input) -> Verdict {
         while let Ok(change) = self.changes.try_recv() {
             self.apply(change);
         }
         let mut failed = Vec::new();
         let mut verdict = Verdict::Pass;
-        for (id, filter) in self.early.iter_mut().chain(&mut self.normal) {
+        for (id, filter) in &mut self.filters {
             if failed.contains(id) {
                 continue;
             }
@@ -64,18 +60,11 @@ impl Router {
 
     fn apply(&mut self, change: Change) {
         match change {
-            Change::Add { id, slot, filter } => {
-                let filters = match slot {
-                    FilterSlot::Early => &mut self.early,
-                    FilterSlot::Normal => &mut self.normal,
-                };
-                let at = filters.partition_point(|(other, _)| *other <= id);
-                filters.insert(at, (id, filter));
+            Change::Add { id, filter } => {
+                let at = self.filters.partition_point(|(other, _)| *other <= id);
+                self.filters.insert(at, (id, filter));
             }
-            Change::Remove(id) => {
-                self.early.retain(|(other, _)| *other != id);
-                self.normal.retain(|(other, _)| *other != id);
-            }
+            Change::Remove(id) => self.filters.retain(|(other, _)| *other != id),
             Change::Front(front) => self.front = front,
         }
     }
@@ -112,22 +101,21 @@ mod tests {
     const MOVE: Input = Input::MouseMoved { at: (0.0, 0.0) };
 
     #[test]
-    fn early_filters_run_first_and_the_first_decision_wins() {
+    fn filters_run_in_catalog_order_and_the_first_decision_wins() {
         let (tx, rx) = mpsc::channel();
         let mut router = Router::new(rx, |id, error| panic!("{id:?} failed: {error}"));
         let seen = Arc::new(Mutex::new(Vec::new()));
-        let add = |index: usize, slot, name, verdict| {
+        let add = |index: usize, name, verdict| {
             let filter = Box::new(Fixed { name, verdict, seen: seen.clone() });
-            tx.send(Change::Add { id: CATALOG[index].id, slot, filter }).unwrap();
+            tx.send(Change::Add { id: CATALOG[index].id, filter }).unwrap();
         };
         let replace = Verdict::Replace(vec![Synth::KeyTap { key: Key(1), mods: Mods::default() }]);
         tx.send(Change::Front(Some("app".into()))).unwrap();
-        add(2, FilterSlot::Normal, "last", Verdict::Consume);
-        add(1, FilterSlot::Normal, "decides", replace.clone());
-        add(0, FilterSlot::Normal, "first", Verdict::Pass);
-        add(2, FilterSlot::Early, "early", Verdict::Pass);
+        add(2, "last", Verdict::Consume);
+        add(1, "decides", replace.clone());
+        add(0, "first", Verdict::Pass);
         assert_eq!(router.route(&MOVE), replace);
-        assert_eq!(*seen.lock().unwrap(), ["early", "first", "decides"]);
+        assert_eq!(*seen.lock().unwrap(), ["first", "decides"]);
         tx.send(Change::Remove(CATALOG[1].id)).unwrap();
         assert_eq!(router.route(&MOVE), Verdict::Consume);
         tx.send(Change::Remove(CATALOG[2].id)).unwrap();
@@ -147,9 +135,9 @@ mod tests {
         let mut router = Router::new(rx, move |id, error| failures.send((id, error)).unwrap());
         let seen = Arc::new(Mutex::new(Vec::new()));
         tx.send(Change::Front(Some("app".into()))).unwrap();
-        tx.send(Change::Add { id: CATALOG[0].id, slot: FilterSlot::Early, filter: Box::new(Broken) }).unwrap();
+        tx.send(Change::Add { id: CATALOG[0].id, filter: Box::new(Broken) }).unwrap();
         let filter = Box::new(Fixed { name: "ok", verdict: Verdict::Consume, seen });
-        tx.send(Change::Add { id: CATALOG[1].id, slot: FilterSlot::Normal, filter }).unwrap();
+        tx.send(Change::Add { id: CATALOG[1].id, filter }).unwrap();
         assert_eq!(router.route(&MOVE), Verdict::Consume);
         assert_eq!(router.route(&MOVE), Verdict::Consume);
         assert_eq!(failed.try_iter().collect::<Vec<_>>(), [(CATALOG[0].id, "broken filter".to_owned())]);

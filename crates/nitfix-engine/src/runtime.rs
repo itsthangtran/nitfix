@@ -7,7 +7,7 @@ use crate::{
 };
 use anyhow::{Result, anyhow, bail};
 use nitfix_core::{
-    Feature, FeatureId, Group, Host, Invocation, Kind, Output, Permission, Signal,
+    Feature, FeatureId, Host, Invocation, Kind, Output, Permission, Signal,
     ipc::{FeatureState, MenuEntry, Request, Response},
     settings::Hotkey,
 };
@@ -66,11 +66,6 @@ struct Slot {
     hotkey_problem: Option<String>,
 }
 
-/// Menu items that a Shortcuts action is built on. Adding the action to a shortcut is the person's consent, so the
-/// menu item need not be on.
-const BEHIND_SHORTCUTS: [FeatureId; 3] =
-    [FeatureId::ServiceToggleHiddenFiles, FeatureId::FinderMenuFolderColor, FeatureId::ServiceRenameWithAi];
-
 pub(crate) struct Runtime {
     slots: Vec<Slot>,
     host: EngineHost,
@@ -82,7 +77,6 @@ pub(crate) struct Runtime {
     tap: Option<Guard>,
     tap_count: u64,
     workspace: Option<Guard>,
-    pasteboard: Option<Guard>,
     /// Hotkeys tried so far. `None` marks one macOS refused, so it is not tried on every turn.
     hotkeys: BTreeMap<FeatureId, (Hotkey, Option<Guard>)>,
 }
@@ -104,10 +98,7 @@ fn permission_name(permission: Permission) -> &'static str {
     match permission {
         Permission::Accessibility => "Accessibility",
         Permission::ScreenRecording => "Screen Recording",
-        Permission::FullDiskAccess => "Full Disk Access",
         Permission::Automation => "Automation",
-        Permission::Microphone => "Microphone",
-        Permission::Notifications => "Notifications",
     }
 }
 
@@ -141,7 +132,6 @@ impl Runtime {
             tap: None,
             tap_count: 0,
             workspace: None,
-            pasteboard: None,
             hotkeys: BTreeMap::new(),
         };
         let states = runtime.states();
@@ -298,7 +288,7 @@ impl Runtime {
         self.host.release(id);
         self.slots[index].dirty = true;
         let problem = match self.call(index, |feature, host| feature.enable(host)) {
-            Ok(Ok(())) => self.host.take_failure(id),
+            Ok(Ok(())) => None,
             Ok(Err(error)) => Some(format!("{error:#}")),
             Err(panic) => return self.crash(index, &panic),
         };
@@ -353,27 +343,6 @@ impl Runtime {
         self.set_run(index, Run::Off);
         // Also when it is not running: an earlier session may have ended without restoring.
         if was_on { self.restore(index) } else { Ok(()) }
-    }
-
-    /// Answers `args.state` for a behavior with the state of its switch.
-    fn switch(&mut self, index: usize, state: &Value) -> Result<Output> {
-        let id = self.slots[index].id;
-        let on = match state.as_str() {
-            Some("get") => self.is_enabled(index),
-            Some(wanted @ ("on" | "off" | "toggle")) => {
-                let on = if wanted == "toggle" { !self.is_enabled(index) } else { wanted == "on" };
-                self.enable(id, on)?;
-                match &self.slots[index].run {
-                    Run::Waiting(missing) => {
-                        bail!("{} is on but not working yet. {}", id.descriptor().title, needs_text(missing))
-                    }
-                    Run::Failed(problem) => bail!("{} is on but not working. {problem}", id.descriptor().title),
-                    Run::Off | Run::Running => on,
-                }
-            }
-            _ => bail!("state must be get, on, off or toggle"),
-        };
-        Ok(Output { text: Some(if on { "on" } else { "off" }.into()), ..Output::default() })
     }
 
     fn set_options(&mut self, id: FeatureId, options: Value) -> Result<()> {
@@ -448,23 +417,15 @@ impl Runtime {
     fn run(&mut self, id: FeatureId, invocation: &Invocation) -> Result<Output> {
         let index = self.find(id)?;
         let descriptor = id.descriptor();
-        if descriptor.kind == Kind::Behavior
-            && let Some(state) = invocation.args.get("state")
-        {
-            return self.switch(index, state);
-        }
         if descriptor.kind == Kind::Behavior && self.slots[index].run != Run::Running {
             bail!("Turn on {} first", descriptor.title);
         }
-        if matches!(descriptor.kind, Kind::Service | Kind::FinderItem)
-            && !self.is_enabled(index)
-            && !BEHIND_SHORTCUTS.contains(&id)
-        {
+        if descriptor.kind == Kind::FinderItem && !self.is_enabled(index) {
             bail!("Turn on {} first", descriptor.title);
         }
-        // macOS asks for these two itself the first time they are used.
+        // macOS asks for Automation itself the first time it is used.
         let mut missing = self.missing(id);
-        missing.retain(|need| !matches!(need, Permission::Automation | Permission::Notifications));
+        missing.retain(|need| *need != Permission::Automation);
         if !missing.is_empty() {
             bail!(needs_text(&missing));
         }
@@ -559,19 +520,6 @@ impl Runtime {
             self.workspace = workspace.then(|| self.host.system.workspace(Box::new(self.signal_sink())));
             if self.tap.is_some() {
                 self.host.change_filters(Change::Front(self.host.system.frontmost()));
-            }
-        }
-        let pasteboard = self
-            .slots
-            .iter()
-            .any(|slot| running(slot, &[Kind::Behavior]) && slot.id.descriptor().group == Group::Clipboard);
-        if pasteboard != self.pasteboard.is_some() {
-            self.pasteboard = None;
-            if pasteboard {
-                match self.host.system.pasteboard(Box::new(self.signal_sink())) {
-                    Ok(guard) => self.pasteboard = Some(guard),
-                    Err(error) => log::error(format_args!("clipboard polling did not start: {error:#}")),
-                }
             }
         }
         self.sync_hotkeys();
@@ -703,7 +651,6 @@ impl Runtime {
         self.tap = None;
         self.hotkeys.clear();
         self.workspace = None;
-        self.pasteboard = None;
         for index in (0..self.slots.len()).rev() {
             if self.slots[index].dirty {
                 self.log_restore(index);

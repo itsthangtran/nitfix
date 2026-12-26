@@ -217,7 +217,7 @@ mod tests {
     #[test]
     fn only_the_platform_crate_may_use_apple_bindings() {
         let apple = ["objc2-app-kit", "core-foundation", "libc", "nitfix-core", "serde"];
-        assert_eq!(forbidden_dependencies(&package("feat-files", &apple)).len(), 3);
+        assert_eq!(forbidden_dependencies(&package("nitfix-features", &apple)).len(), 3);
         assert!(forbidden_dependencies(&package(PLATFORM, &apple)).is_empty());
     }
 }
