@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means the feature was watched working in the running app and the evidence was recorded. Simulated means the same, but a stand-in took the place of a device, such as a posted key for a real one.
 
-266 of 296 verified, 4 of them simulated.
+267 of 296 verified, 5 of them simulated.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -74,7 +74,7 @@ Written by `cargo xtask status`. Verified means the feature was watched working 
 | Caps Lock as Hyper key | Holding Caps Lock acts as Control+Option+Shift+Command. A tap does nothing, and Caps Lock cannot be used normally while enabled. | keyboard | behavior | [Verified, simulated](../verification/evidence/hyper-key.json) |
 | Play sounds for shortcuts | Plays a chosen sound when a configured key combination is pressed, without consuming it. Settings can preview and stop each sound. | keyboard | behavior | [Verified](../verification/evidence/shortcut-sounds.json) |
 | Disable the app switcher | Command+Tab no longer opens the macOS app switcher. | keyboard | behavior | [Verified](../verification/evidence/disable-command-tab.json) |
-| Remove the Caps Lock delay | Caps Lock engages immediately. Reapplied at launch and after wake; the normal delay returns after a restart once disabled. | keyboard | behavior | Not verified |
+| Remove the Caps Lock delay | Caps Lock engages immediately. Reapplied at launch and after wake; the normal delay returns after a restart once disabled. | keyboard | behavior | [Verified, simulated](../verification/evidence/caps-lock-delay.json) |
 | Finer volume key steps | Volume keys move in half or quarter steps; Option gives a full step. Some third-party keyboards may not work. | keyboard | behavior | [Verified, simulated](../verification/evidence/volume-key-steps.json) |
 | Finer brightness key steps | Brightness keys move in half or quarter steps; Option gives a full step. Some third-party keyboards may not work. | keyboard | behavior | Not verified |
 | Open Spotlight on Apps | A custom shortcut opens Spotlight directly on the Apps tab. | keyboard | action | [Verified](../verification/evidence/spotlight-apps.json) |
