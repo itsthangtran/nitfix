@@ -19,8 +19,10 @@ press 40; check $T "the shortcut mutes" until_true 5 mic_is 1; press 40; check $
 drive mute-changes 5 >/tmp/changes & watcher=$!
 sleep 0.5; for n in 1 2 3 4 5; do press 40; done; wait $watcher; echo "    states $(cat /tmp/changes)"
 check $T "five quick presses end muted" mic_is 1
-pkill -9 -x nitfix; sleep 1; open -a Nitfix; until_true 15 eval 'nitfixctl ping >/dev/null 2>&1'; sleep 2
-check $T "a mute by hand stays after a crash" mic_is 1; check $T "and the menu shows it" checked
-tray "$item" >/dev/null; check $T "it can be undone there" until_true 5 mic_is 0
-nitfixctl hotkey $T none; verdict $T
+crash_nitfix; check $T "a mute by hand stays after a crash" mic_is 1; check $T "and the menu shows it" checked
+quit_nitfix; check $T "and after quitting" mic_is 1; start_nitfix
+tray "$item" >/dev/null; check $T "the menu turns it on again" until_true 5 mic_is 0
+crash_nitfix; quit_nitfix; check $T "a microphone that is on stays on" mic_is 0; start_nitfix
+nitfixctl disable $T; check $T "off: not in the menu" eq "$(tray | grep -c "$item")" 0
+press 40; sleep 1; check $T "off: the shortcut does nothing" mic_is 0; verdict $T
 loopback_off; log_tail; exit $FAILED
