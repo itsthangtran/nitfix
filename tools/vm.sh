@@ -45,11 +45,14 @@ case "${1:-}" in
     halt "$GOLDEN"
     ;;
   up) # up <lane>: fresh clone, boot, install build/Nitfix.app.
-    lane=nitfix-${2:?lane}
+    "$0" _boot "${2:?lane}"
+    "$0" install "$2"
+    ;;
+  _boot)
+    lane=nitfix-$2
     tart list -q | grep -qx "$lane" && { tart stop "$lane" 2>/dev/null || true; tart delete "$lane"; }
     tart clone "$GOLDEN" "$lane"
     start "$lane"
-    "$0" install "$2"
     ;;
   install) # install <lane>: replace the app and launch it.
     lane=nitfix-${2:?lane}
@@ -76,7 +79,7 @@ case "${1:-}" in
     ;;
   _session)
     lane=nitfix-$2; script=$3; shift 3
-    tart exec "$lane" true 2>/dev/null || "$0" up "${lane#nitfix-}"
+    tart exec "$lane" true 2>/dev/null || "$0" _boot "${lane#nitfix-}" # The session installs its own app.
     # A fresh name per lease: the guest caches listings of a reused path.
     lease=lease-$$-$(date +%s)
     rm -rf "$EXCHANGE/$lane"/lease-*
