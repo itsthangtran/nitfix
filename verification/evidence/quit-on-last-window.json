@@ -1,24 +1,26 @@
 {
-  "commit": "8941649126e113cbca8ef149a3347ed779fcd8f8",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
   "macos": "27.3",
   "env": "vm",
   "steps": [
     "close the first of two windows",
     "close the last one",
+    "close the last window while its button lies in the clear margin of a system alert",
     "close the last window with Command+W",
     "exclude TextEdit",
-    "trigger right-click: right click the red button",
     "click the red button of a fullscreen window",
     "close the only window of a menu bar app",
     "close the only window of a menu bar app",
     "close the same window in an app with a Dock icon",
-    "turn quit-on-last-window off"
+    "kill TextEdit and a test app, open them again and close their window at once, twice by button and twice with Command+W",
+    "turn quit-on-last-window off",
+    "turn it on and end Nitfix: quit",
+    "turn it on and end Nitfix: kill -9"
   ],
-  "observed": "Closing the last window by button or Command+W quit TextEdit; excluded, with another trigger, or once off it kept running. The red button of a fullscreen window and closing the only window of a menu bar app did not quit; the same app with a Dock icon did",
+  "observed": "Closing the last window by button, also close to a system alert, or by Command+W quit TextEdit; excluded, once off, and after a quit or crash of Nitfix it kept running. The red button of a fullscreen window and closing the only window of a menu bar app did not quit; the same app with a Dock icon did, and so did both apps right after each of four relaunches",
   "artifacts": [
     "verification/scripts/windows/run.py",
-    "verification/scripts/lib/desk.py",
-    "verification/scripts/lib/desk.swift",
-    "verification/scripts/lib/drive.py"
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
   ]
 }

@@ -1,19 +1,33 @@
 {
-  "commit": "1edaf6a1d4e67c03eaedb9fd9c2bf14e76e25104",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
   "macos": "27.3",
   "env": "vm",
   "steps": [
-    "Run screenshots/preview.sh in the VM through tools/vm.sh lease",
-    "off: thumbnail shows",
-    "off: no preview opens",
-    "on: preview opens by itself",
-    "on: the file is saved",
-    "on: a clipboard capture opens nothing",
-    "off again: no preview opens",
+    "tools/vm.sh lease b verification/scripts/screenshots/preview.sh",
+    "off: the thumbnail shows",
+    "off: no preview opens by itself",
+    "off: a click opens the preview",
+    "off: without the tools",
+    "first: the preview opens by itself",
+    "first: the markup tools show",
+    "first: and stay",
+    "second: the preview opens by itself",
+    "second: the markup tools show",
+    "second: and stay",
+    "both files are saved",
+    "a clipboard capture opens nothing",
+    "off again: the thumbnail shows",
+    "off again: no preview opens by itself",
+    "off again: a click opens the preview",
+    "off again: without the tools",
     "turns the thumbnail on",
-    "puts the thumbnail setting back"
+    "off: puts it back",
+    "quit: puts it back",
+    "started again: on",
+    "off after a crash: puts it back",
+    "quit after a crash: puts it back"
   ],
-  "observed": "PASS. Shift-Command-3 opened the system preview with no click, only when screenshots go to a folder. Turned off, only the thumbnail shows and the thumbnail setting is as before.",
+  "observed": "Two screenshots in a row opened by themselves with the drawing tools; pictures show it. Off, a screenshot showed only the thumbnail, and a click opened the preview without the tools. The thumbnail setting returned to the user's value when turned off, after quitting, and after a crash. Three runs in a row passed.",
   "artifacts": [
     "verification/scripts/screenshots/preview.sh"
   ]

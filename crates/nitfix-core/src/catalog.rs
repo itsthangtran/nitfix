@@ -3,27 +3,11 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Group {
-    Finder,
-    Windows,
-    Dock,
-    Apps,
-    Keyboard,
+    /// Work by themselves while they are on.
+    Fixes,
     ScreenCapture,
-    Screenshots,
-    Audio,
-    Clipboard,
-    Utilities,
-    Pointer,
     MenuBar,
-    Notifications,
-    Sharing,
-    Files,
-    Toggles,
-    AppleApps,
-    System,
     FinderMenu,
-    Services,
-    Shortcuts,
 }
 
 /// How a person reaches the feature.
@@ -32,11 +16,9 @@ pub enum Group {
 pub enum Kind {
     /// Runs in the background while its switch is on.
     Behavior,
-    /// Runs once from the menu, a hotkey, or IPC.
+    /// Runs once from the menu or a hotkey.
     Action,
     FinderItem,
-    Service,
-    Intent,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -44,10 +26,7 @@ pub enum Kind {
 pub enum Permission {
     Accessibility,
     ScreenRecording,
-    FullDiskAccess,
     Automation,
-    Microphone,
-    Notifications,
 }
 
 /// Where the feature can be proven.
@@ -68,6 +47,8 @@ pub struct Descriptor {
     pub kind: Kind,
     pub needs: &'static [Permission],
     pub lane: Lane,
+    /// Selected on the first screen.
+    pub recommended: bool,
 }
 
 include!(concat!(env!("OUT_DIR"), "/catalog.rs"));

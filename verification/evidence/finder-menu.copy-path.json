@@ -1,19 +1,27 @@
 {
-  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
   "macos": "27.3",
   "env": "vm",
   "steps": [
+    "right click a b.txt: no Copy path row",
     "turn on finder-menu.copy-path",
-    "right click a b.txt, ü.txt in Finder and click Copy Path",
-    "read the clipboard",
-    "right click empty area of finder-menu.copy-path in Finder and click Copy Path",
-    "read the clipboard",
-    "right click a b.txt: no Copy Path row",
-    "turned finder-menu.copy-path off first, so Finder's menu is back to normal"
+    "right click a b.txt, ü.txt in Finder and click Copy path",
+    "right click the empty area of finder-menu.copy-path in Finder and click Copy path",
+    "read the clipboard after each",
+    "kill Nitfix as in a crash",
+    "right click a b.txt: no Copy path row",
+    "quit Nitfix from its menu",
+    "right click a b.txt: no Copy path row",
+    "turn off finder-menu.copy-path",
+    "right click a b.txt: no Copy path row",
+    "turn the Finder extension off in macOS",
+    "turn on finder-menu.copy-path",
+    "right click a b.txt: no Copy path row",
+    "turn the extension on: the item shows without starting Nitfix again"
   ],
-  "observed": "two selected files gave two full paths, one per line; the empty area gave the open folder's path",
+  "observed": "two selected files gave two full paths, one per line; the empty area gave the path of the open folder; the item waited for the Finder extension",
   "artifacts": [
-    "verification/scripts/finder-menu/read-and-copy.py",
+    "verification/scripts/finder/run.py",
     "verification/scripts/lib/drive.py",
     "verification/scripts/lib/ui.swift"
   ]

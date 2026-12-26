@@ -1,14 +1,16 @@
 {
-  "commit": "8941649",
-  "macos": "27.3 (26C62)",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
+  "macos": "27.3",
   "env": "vm",
   "steps": [
-    "set the hotkey of desktop-icons-toggle to Control-Option-Shift-Command-K",
-    "press the hotkey",
-    "press the hotkey"
+    "click Show desktop icons in the menu",
+    "click it again",
+    "hide the icons with Finder's own CreateDesktop setting, then click the row"
   ],
-  "observed": "Nitfix agrees with macOS before: on; macOS changed from True to False; Nitfix agrees: off; a second press restores True",
+  "observed": "the setting of macOS and the checkmark followed each click, and icons hidden in Finder's own settings came back too",
   "artifacts": [
-    "verification/scripts/toggles/run.py"
+    "verification/scripts/menu-bar/actions.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
   ]
 }

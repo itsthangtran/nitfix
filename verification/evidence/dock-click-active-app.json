@@ -1,22 +1,20 @@
 {
-  "commit": "eb04da5438d095e061da0433a23650c0fd9b4564",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
   "macos": "27.3",
   "env": "vm",
   "steps": [
     "click the tile of the active TextEdit",
     "click it again",
-    "action minimize: click it",
-    "unminimize-all: click it while another app is active",
-    "action cycle: click it twice",
     "hold the button: the Dock's own menu opens",
     "drag the tile sideways",
-    "turn dock-click-active-app off"
+    "turn dock-click-active-app off",
+    "turn it on and end Nitfix: quit",
+    "turn it on and end Nitfix: kill -9"
   ],
-  "observed": "Clicks hid, minimized, restored or cycled TextEdit as set; a long press and a drag stayed with the Dock; before and once off a click did nothing",
+  "observed": "A click hid TextEdit and the next one brought it back; a long press and a drag stayed with the Dock; before, once off, and after a quit or crash of Nitfix a click did nothing",
   "artifacts": [
-    "verification/scripts/dock/run.py",
-    "verification/scripts/lib/desk.py",
-    "verification/scripts/lib/desk.swift",
-    "verification/scripts/lib/drive.py"
+    "verification/scripts/windows/run.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
   ]
 }

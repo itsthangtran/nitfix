@@ -68,7 +68,7 @@ pub struct FeatureState {
     pub problem: Option<String>,
 }
 
-/// A Finder context menu row. `children` makes it a submenu; `arg` returns in `FinderPick`.
+/// A Finder context menu row. `arg` returns in `FinderPick`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MenuEntry {
     pub id: FeatureId,
@@ -78,6 +78,4 @@ pub struct MenuEntry {
     /// SF Symbol name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub symbol: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub children: Vec<MenuEntry>,
 }

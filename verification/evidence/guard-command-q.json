@@ -1,5 +1,5 @@
 {
-  "commit": "8941649126e113cbca8ef149a3347ed779fcd8f8",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
   "macos": "27.3",
   "env": "vm",
   "steps": [
@@ -7,14 +7,14 @@
     "press Q twice while holding Command",
     "press Shift+Command+Q",
     "hold Command+Q",
-    "exclude TextEdit",
-    "turn guard-command-q off"
+    "turn guard-command-q off",
+    "turn it on and end Nitfix: quit",
+    "turn it on and end Nitfix: kill -9"
   ],
-  "observed": "One Command+Q was ignored; twice, with Shift, or held with a timer it quit. An excluded app and once off quit at once",
+  "observed": "One Command+Q was ignored; twice, with Shift, or held with a timer it quit. Once off, and after a quit or crash of Nitfix, one press quit at once",
   "artifacts": [
-    "verification/scripts/apps/run.py",
-    "verification/scripts/lib/desk.py",
-    "verification/scripts/lib/desk.swift",
-    "verification/scripts/lib/drive.py"
+    "verification/scripts/windows/run.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
   ]
 }

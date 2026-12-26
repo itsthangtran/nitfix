@@ -1,13 +1,15 @@
 {
-  "commit": "0ba9b36c65dbe925da1a1685f4e14f8214d2cd64",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
   "macos": "27.3",
   "env": "vm",
   "steps": [
-    "Run screen-capture/text.sh in the VM through tools/vm.sh lease",
+    "tools/vm.sh lease b verification/scripts/screen-capture/text.sh",
+    "Escape keeps the clipboard",
     "the text is copied",
-    "Escape keeps the clipboard"
+    "started from the menu",
+    "off: the shortcut does nothing"
   ],
-  "observed": "PASS. A real drag over the sample in Preview copied its text and a message said so; Escape copied nothing.",
+  "observed": "A drag over Preview put the line of text on the clipboard, from the shortcut and from the menu. Escape kept the old clipboard. Off, the shortcut started no selection.",
   "artifacts": [
     "verification/scripts/screen-capture/text.sh"
   ]

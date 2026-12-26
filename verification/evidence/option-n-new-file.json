@@ -1,17 +1,25 @@
 {
-  "commit": "8941649",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
   "macos": "27.3",
   "env": "vm",
   "steps": [
-    "off: no file",
-    "file made and being renamed",
-    "typed name is used",
-    "names are numbered",
-    "extension option",
-    "off again: no file"
+    "off: Option+N in an empty folder makes nothing",
+    "turn on option-n-new-file",
+    "press Option+N, type note and press Return: the folder has an empty note.txt",
+    "press Option+N twice more: untitled.txt and untitled 2.txt, nothing is replaced",
+    "press Option+N while typing a name: no other file",
+    "close every window and press Option+N: the file is on the desktop",
+    "kill Nitfix as in a crash",
+    "Option+N makes nothing",
+    "quit Nitfix from its menu",
+    "Option+N makes nothing",
+    "turn it off",
+    "Option+N makes nothing"
   ],
-  "observed": "off: no file [deep]; file made and being renamed [1 AXTextField]; typed name is used [deep,note.txt]; names are numbered [3]; extension option [1]; off again: no file [4]",
+  "observed": "Option+N made an empty numbered .txt file in the open folder or on the desktop, with its name ready to type",
   "artifacts": [
-    "verification/scripts/finder/actions.sh"
+    "verification/scripts/finder/run.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
   ]
 }

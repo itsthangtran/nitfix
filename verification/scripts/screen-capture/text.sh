@@ -1,13 +1,8 @@
-# capture-text and capture-translate. The first recognition after a start of macOS loads its models for minutes.
+# capture-text. The first recognition after a start of macOS loads its models for minutes.
 . /tmp/nitfix/scripts/media/lib.sh
-pic=/tmp/sample.png; osascript -l JavaScript /tmp/nitfix/scripts/screen-capture/sample.js $pic x
-open -a Preview $pic; sleep 4
-read -r x y w h <<<"$(osascript -e 'tell application "System Events" to tell process "Preview" to get {position, size} of window 1' | tr -d ,)"
-hotkey capture-text t; hotkey capture-translate r
-region() { sleep 1.2; drive drag $((x + 8)) $((y + 60)) $((x + w - 8)) $((y + h - 8)); }
-clip() { pbpaste | grep -qF -- "$1"; }
-T=capture-text; echo none | pbcopy; press 17; region; start=$SECONDS
-check $T "the text is copied" until_true 225 clip "Nitfix reads 4217"; echo "  after $((SECONDS - start)) s"; sleep 0.3; shot capture-text
-echo none | pbcopy; press 17; sleep 1; drive key 53; sleep 1; check $T "Escape keeps the clipboard" clip_is none; verdict $T
-press 15; region; sleep 8; shot translate; windows nitfix; killall Preview
-log show --last 5m --predicate 'process == "nitfix" AND subsystem CONTAINS "nitfix"' --style compact | tail -5
+T=capture-text; show_sample x; hotkey $T t
+echo none | pbcopy; press 17; sleep 1; drive key 53; sleep 1; check $T "Escape keeps the clipboard" clip_is none
+press 17; select_sample; start=$SECONDS
+check $T "the text is copied" until_true 225 clip_has "Nitfix reads 4217"; echo "  after $((SECONDS - start)) s"; sleep 0.3; shot capture-text
+echo none | pbcopy; tray "Copy text from the screen" >/dev/null; select_sample; check $T "started from the menu" until_true 30 clip_has "Nitfix reads 4217"
+nitfixctl disable $T; press 17; sleep 1.5; check $T "off: the shortcut does nothing" eq "$(pgrep -x screencapture)" ""; verdict $T; killall Preview; log_tail; exit $FAILED

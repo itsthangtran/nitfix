@@ -2,13 +2,12 @@
 //! the element's timeout when the target app hangs, so never call this from an `InputFilter`.
 
 use crate::{Rect, main_thread, main_thread::AssertSend, private};
-use nitfix_core::Permission;
 use objc2_application_services::{AXError, AXObserver, AXUIElement, AXValue, AXValueType};
 use objc2_core_foundation::{
-    CFArray, CFBoolean, CFNumber, CFRange, CFRetained, CFRunLoop, CFString, CFType, CGPoint, CGRect, CGSize,
-    kCFRunLoopCommonModes,
+    CFArray, CFBoolean, CFRetained, CFRunLoop, CFString, CFType, CFURL, CGPoint, CGSize, kCFRunLoopCommonModes,
 };
-use std::{ffi::c_void, fmt, mem::MaybeUninit, ptr, ptr::NonNull, sync::OnceLock, time::Duration};
+use objc2_foundation::NSURL;
+use std::{ffi::c_void, fmt, mem::MaybeUninit, path::PathBuf, ptr, ptr::NonNull, sync::OnceLock, time::Duration};
 
 const DEFAULT_TIMEOUT: Duration = Duration::from_millis(500);
 
@@ -27,12 +26,6 @@ pub enum Error {
     /// The value has another type than the one asked for.
     WrongType,
     Failed(i32),
-}
-
-impl Error {
-    pub fn permission(self) -> Option<Permission> {
-        (self == Self::NotAllowed).then_some(Permission::Accessibility)
-    }
 }
 
 impl fmt::Display for Error {
@@ -100,15 +93,6 @@ impl Element {
         self
     }
 
-    /// The deepest element at a global point, in any app.
-    pub fn at_position((x, y): (f64, f64)) -> Result<Self> {
-        let system = Self::wrap(unsafe { AXUIElement::new_system_wide() });
-        let mut found: *const AXUIElement = ptr::null();
-        status(unsafe { system.0.copy_element_at_position(x as f32, y as f32, NonNull::from(&mut found)) })?;
-        let found = NonNull::new(found.cast_mut()).ok_or(Error::NoValue)?;
-        Ok(Self::wrap(unsafe { CFRetained::from_raw(found) }))
-    }
-
     pub fn pid(&self) -> Result<i32> {
         let mut pid = 0;
         status(unsafe { self.0.pid(NonNull::from(&mut pid)) })?;
@@ -155,8 +139,10 @@ impl Element {
         self.get(name)?.downcast_ref::<CFBoolean>().map(CFBoolean::as_bool).ok_or(Error::WrongType)
     }
 
-    pub fn number(&self, name: &str) -> Result<f64> {
-        self.get(name)?.downcast_ref::<CFNumber>().and_then(CFNumber::as_f64).ok_or(Error::WrongType)
+    pub fn path(&self, name: &str) -> Result<PathBuf> {
+        let url = self.get(name)?.downcast::<CFURL>().map_err(|_| Error::WrongType)?;
+        let url: &NSURL = url.as_ref();
+        url.to_file_path().ok_or(Error::WrongType)
     }
 
     pub fn point(&self, name: &str) -> Result<(f64, f64)> {
@@ -179,45 +165,10 @@ impl Element {
         array.iter().map(|item| item.downcast::<AXUIElement>().map(Self::wrap).map_err(|_| Error::WrongType)).collect()
     }
 
-    pub fn range(&self, name: &str) -> Result<CFRange> {
-        let value = self.get(name)?;
-        copy(&value, AXValueType::CFRange)
-    }
-
-    /// The text nearest to a global point, in an element with text.
-    pub fn range_at(&self, (x, y): (f64, f64)) -> Result<CFRange> {
-        let mut point = CGPoint { x, y };
-        let point = unsafe { AXValue::new(AXValueType::CGPoint, NonNull::from(&mut point).cast()) };
-        let point = point.ok_or(Error::WrongType)?;
-        let range = self.ask("AXRangeForPosition", &point)?;
-        copy(&range, AXValueType::CFRange)
-    }
-
-    /// Where a part of the text is on the screen.
-    pub fn bounds(&self, mut range: CFRange) -> Result<Rect> {
-        let range = unsafe { AXValue::new(AXValueType::CFRange, NonNull::from(&mut range).cast()) };
-        let range = range.ok_or(Error::WrongType)?;
-        let frame = self.ask("AXBoundsForRange", &range)?;
-        let frame: CGRect = copy(&frame, AXValueType::CGRect)?;
-        Ok(Rect { x: frame.origin.x, y: frame.origin.y, width: frame.size.width, height: frame.size.height })
-    }
-
-    fn ask(&self, name: &str, about: &CFType) -> Result<CFRetained<CFType>> {
-        let mut value: *const CFType = ptr::null();
-        let name = CFString::from_str(name);
-        status(unsafe { self.0.copy_parameterized_attribute_value(&name, about, NonNull::from(&mut value)) })?;
-        let value = NonNull::new(value.cast_mut()).ok_or(Error::NoValue)?;
-        Ok(unsafe { CFRetained::from_raw(value) })
-    }
-
     pub fn frame(&self) -> Result<Rect> {
         let (x, y) = self.point("AXPosition")?;
         let (width, height) = self.size("AXSize")?;
         Ok(Rect { x, y, width, height })
-    }
-
-    pub fn set_string(&self, name: &str, value: &str) -> Result<()> {
-        self.set(name, &CFString::from_str(value))
     }
 
     pub fn set_flag(&self, name: &str, value: bool) -> Result<()> {
@@ -232,15 +183,6 @@ impl Element {
         self.pack(name, AXValueType::CGSize, CGSize { width, height })
     }
 
-    pub fn set_element(&self, name: &str, value: &Self) -> Result<()> {
-        self.set(name, &value.0)
-    }
-
-    pub fn set_elements(&self, name: &str, values: &[Self]) -> Result<()> {
-        let values: Vec<&AXUIElement> = values.iter().map(|value| &*value.0).collect();
-        self.set(name, CFArray::from_objects(&values).as_opaque())
-    }
-
     /// Moves and resizes a window. The size is set twice because an app may clamp it to the
     /// screen the window is leaving.
     pub fn set_frame(&self, frame: Rect) -> Result<()> {
@@ -248,12 +190,6 @@ impl Element {
         self.set_size("AXSize", size)?;
         self.set_point("AXPosition", (frame.x, frame.y))?;
         self.set_size("AXSize", size)
-    }
-
-    pub fn is_settable(&self, name: &str) -> Result<bool> {
-        let mut settable = 0;
-        status(unsafe { self.0.is_attribute_settable(&CFString::from_str(name), NonNull::from(&mut settable)) })?;
-        Ok(settable != 0)
     }
 
     pub fn actions(&self) -> Result<Vec<String>> {

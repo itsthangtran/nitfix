@@ -1,14 +1,18 @@
 {
-  "commit": "3d7d3f4d84c4ebc08dafc5153cb790ffd142199e",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
   "macos": "27.3",
   "env": "vm",
   "steps": [
-    "tools/vm.sh lease b verification/scripts/notifications/run.sh clear-all-notifications"
+    "post three notifications, wait until they are only in Notification Center, then post one more",
+    "click Clear all notifications in the menu",
+    "post two more, open Notification Center and press the shortcut",
+    "run it again with nothing to clear",
+    "turn the feature off, post one more and press the shortcut"
   ],
-  "observed": "The first notification left the screen. It was listed in Notification Center. A new banner was on screen. The shortcut opened Notification Center. It closed again by itself. No banner was left. Nothing was left in Notification Center.",
+  "observed": "older notifications and a new banner were gone, Notification Center closed by itself, it stayed open when it was open before, and the shortcut did nothing once the feature was off",
   "artifacts": [
-    "verification/scripts/notifications/run.sh",
-    "verification/scripts/input/lib.sh",
-    "verification/scripts/input/ui.m"
+    "verification/scripts/menu-bar/actions.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
   ]
 }

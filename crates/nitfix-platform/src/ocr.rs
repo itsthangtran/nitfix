@@ -3,24 +3,8 @@
 use anyhow::{Result, anyhow};
 use objc2::{AllocAnyThread, rc::autoreleasepool};
 use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep};
-use objc2_foundation::{NSArray, NSData, NSDictionary, NSLocale};
+use objc2_foundation::{NSArray, NSData, NSDictionary};
 use objc2_vision::{VNImageRequestHandler, VNRecognizeTextRequest, VNRequest};
-
-/// The languages the user reads, best first, for example `en-US`.
-pub fn preferred_languages() -> Vec<String> {
-    autoreleasepool(|_| NSLocale::preferredLanguages().iter().map(|language| language.to_string()).collect())
-}
-
-fn perform(image: &[u8], request: &VNRequest) -> Result<()> {
-    let handler = VNImageRequestHandler::initWithData_options(
-        VNImageRequestHandler::alloc(),
-        &NSData::with_bytes(image),
-        &NSDictionary::new(),
-    );
-    handler
-        .performRequests_error(&NSArray::from_slice(&[request]))
-        .map_err(|error| anyhow!("{}", error.localizedDescription()))
-}
 
 /// One line of text per line in the picture. Empty when there is none.
 pub fn text(image: &[u8]) -> Result<String> {
@@ -28,7 +12,14 @@ pub fn text(image: &[u8]) -> Result<String> {
         let request = VNRecognizeTextRequest::new();
         request.setAutomaticallyDetectsLanguage(true);
         request.setUsesLanguageCorrection(true);
-        perform(image, &request)?;
+        let base: &VNRequest = &request;
+        VNImageRequestHandler::initWithData_options(
+            VNImageRequestHandler::alloc(),
+            &NSData::with_bytes(image),
+            &NSDictionary::new(),
+        )
+        .performRequests_error(&NSArray::from_slice(&[base]))
+        .map_err(|error| anyhow!("{}", error.localizedDescription()))?;
         let lines = request.results();
         let lines = lines.iter().flatten().filter_map(|line| line.topCandidates(1).firstObject());
         Ok(lines.map(|line| line.string().to_string()).collect::<Vec<_>>().join("\n"))

@@ -1,18 +1,12 @@
 //! The `Host` that features see. Lives on the engine thread.
 
-use crate::{
-    router::Change,
-    runtime::Command,
-    store::Store,
-    system::{Guard, System},
-};
-use nitfix_core::{FeatureId, FilterSlot, Host, InputFilter, Invocation, Signal, ipc::Request};
+use crate::{router::Change, runtime::Command, store::Store, system::System};
+use nitfix_core::{FeatureId, Host, InputFilter, Signal};
 use nitfix_platform::log;
 use serde_json::Value;
 use std::{
     cell::RefCell,
-    collections::{BTreeMap, HashMap},
-    path::PathBuf,
+    collections::BTreeMap,
     sync::mpsc::Sender,
     time::{Duration, Instant},
 };
@@ -27,9 +21,6 @@ pub(crate) struct State {
     pub filters: BTreeMap<FeatureId, usize>,
     timers: BTreeMap<(Instant, u64), (FeatureId, u64)>,
     timer_count: u64,
-    watches: HashMap<FeatureId, Vec<Guard>>,
-    /// A `watch` that could not start, by feature.
-    failures: BTreeMap<FeatureId, String>,
     pub changed: bool,
 }
 
@@ -48,8 +39,6 @@ impl EngineHost {
             filters: BTreeMap::new(),
             timers: BTreeMap::new(),
             timer_count: 0,
-            watches: HashMap::new(),
-            failures: BTreeMap::new(),
             changed: false,
         };
         Self { commands, system, state: RefCell::new(state) }
@@ -58,14 +47,7 @@ impl EngineHost {
     /// Drops everything the feature asked the host to keep.
     pub fn release(&self, id: FeatureId) {
         self.remove_filters(id);
-        self.unwatch(id);
-        let mut state = self.state.borrow_mut();
-        state.timers.retain(|_, (owner, _)| *owner != id);
-        state.failures.remove(&id);
-    }
-
-    pub fn take_failure(&self, id: FeatureId) -> Option<String> {
-        self.state.borrow_mut().failures.remove(&id)
+        self.state.borrow_mut().timers.retain(|_, (owner, _)| *owner != id);
     }
 
     pub fn next_timer(&self) -> Option<Instant> {
@@ -107,9 +89,9 @@ impl EngineHost {
 }
 
 impl Host for EngineHost {
-    fn add_filter(&self, id: FeatureId, slot: FilterSlot, filter: Box<dyn InputFilter>) {
+    fn add_filter(&self, id: FeatureId, filter: Box<dyn InputFilter>) {
         *self.state.borrow_mut().filters.entry(id).or_default() += 1;
-        self.change_filters(Change::Add { id, slot, filter });
+        self.change_filters(Change::Add { id, filter });
     }
 
     fn remove_filters(&self, id: FeatureId) {
@@ -136,29 +118,6 @@ impl Host for EngineHost {
         state.timers.insert(key, (id, token));
     }
 
-    fn watch(&self, id: FeatureId, dir: PathBuf) {
-        let commands = self.commands.clone();
-        let watch = self.system.folder(
-            &dir,
-            Box::new(move |path| {
-                let _ = commands.send(Command::Direct(id, Signal::PathChanged { path }));
-            }),
-        );
-        let mut state = self.state.borrow_mut();
-        match watch {
-            Ok(watch) => state.watches.entry(id).or_default().push(watch),
-            Err(error) => {
-                log::error(format_args!("{}: {error:#}", id.slug()));
-                state.failures.insert(id, error.to_string());
-            }
-        }
-    }
-
-    fn unwatch(&self, id: FeatureId) {
-        let watches = self.state.borrow_mut().watches.remove(&id);
-        drop(watches);
-    }
-
     fn options(&self, id: FeatureId) -> Value {
         self.state.borrow().store.entry(id).map_or(Value::Null, |entry| entry.options.clone())
     }
@@ -169,15 +128,5 @@ impl Host for EngineHost {
             Ok(()) => state.changed = true,
             Err(error) => log::error(format_args!("{}: {error:#}", id.slug())),
         }
-    }
-
-    fn invoke(&self, id: FeatureId, invocation: Invocation) {
-        let reply = Box::new(move |response| crate::runtime::log_error(id, &response));
-        let _ = self.commands.send(Command::Request(Request::Run { id, invocation }, reply));
-    }
-
-    fn set_enabled(&self, id: FeatureId, on: bool) {
-        let reply = Box::new(move |response| crate::runtime::log_error(id, &response));
-        let _ = self.commands.send(Command::Request(Request::Enable { id, on }, reply));
     }
 }

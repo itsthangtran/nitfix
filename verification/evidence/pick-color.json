@@ -1,15 +1,17 @@
 {
-  "commit": "a26d0a5bc79e2eb706de0da62c469b5844a2a524",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
   "macos": "27.3",
   "env": "vm",
   "steps": [
-    "Run screen-capture/capture.sh in the VM through tools/vm.sh lease",
-    "hex",
+    "tools/vm.sh lease b verification/scripts/screen-capture/capture.sh",
+    "Hex without any setup",
     "rgb",
     "oklch",
-    "Escape keeps the clipboard"
+    "Escape keeps the clipboard",
+    "started from the menu",
+    "off: the shortcut does nothing"
   ],
-  "observed": "PASS. Clicking the sRGB square 0.2, 0.4, 0.6 with the loupe copied #336699, rgb(51, 102, 153) and oklch(50% 0.0985 250.44); Escape copied nothing.",
+  "observed": "A click on an sRGB square copied #336699 without any setup, rgb(51, 102, 153) and an oklch value with the options, from the shortcut and the menu. Escape kept the clipboard. Off, the shortcut did nothing.",
   "artifacts": [
     "verification/scripts/screen-capture/capture.sh"
   ]

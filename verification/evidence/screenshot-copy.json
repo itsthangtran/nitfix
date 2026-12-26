@@ -1,9 +1,9 @@
 {
-  "commit": "a26d0a5bc79e2eb706de0da62c469b5844a2a524",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
   "macos": "27.3",
   "env": "vm",
   "steps": [
-    "Run screenshots/files.sh in the VM through tools/vm.sh lease",
+    "tools/vm.sh lease b verification/scripts/screenshots/files.sh",
     "off: clipboard untouched",
     "on: an image is copied",
     "the copied bytes are the file",
@@ -11,9 +11,12 @@
     "a rename copies nothing",
     "a custom name works",
     "another picture is not copied",
-    "off again: nothing copied"
+    "off again: nothing copied",
+    "Nitfix quit: nothing copied",
+    "older screenshots are not copied at launch",
+    "started again: the next one is"
   ],
-  "observed": "PASS. After Shift-Command-3 the clipboard held the file and its exact PNG bytes, and Command-V in Finder made the file. Turned off, the clipboard stays as it was.",
+  "observed": "The clipboard held the exact bytes of the new file and pasted into Finder as a file. Renames, other pictures and older screenshots copied nothing, and neither did new ones once it was off or Nitfix had quit.",
   "artifacts": [
     "verification/scripts/screenshots/files.sh"
   ]

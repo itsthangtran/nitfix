@@ -1,14 +1,16 @@
 {
-  "commit": "a26d0a5bc79e2eb706de0da62c469b5844a2a524",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
   "macos": "27.3",
   "env": "vm",
   "steps": [
-    "Run screen-capture/capture.sh in the VM through tools/vm.sh lease",
+    "tools/vm.sh lease b verification/scripts/screen-capture/capture.sh",
     "Escape keeps the clipboard",
     "the code is copied",
-    "exactly the code"
+    "exactly the code",
+    "started from the menu",
+    "off: the shortcut does nothing"
   ],
-  "observed": "PASS. A real drag over the QR code in Preview copied exactly its address; Escape changed nothing.",
+  "observed": "A drag over a QR code in Preview put exactly its address on the clipboard, from the shortcut and from the menu. Escape kept the old clipboard. Off, the shortcut started no selection.",
   "artifacts": [
     "verification/scripts/screen-capture/capture.sh"
   ]

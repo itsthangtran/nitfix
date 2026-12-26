@@ -1,4 +1,4 @@
-"""Windows, Dock, Spaces and Mission Control for verification scripts, on top of drive.py."""
+"""Windows, the Dock and Spaces for verification scripts, on top of drive.py."""
 import filecmp, pathlib, shutil, sys
 from drive import *
 
@@ -8,10 +8,10 @@ if not (os.path.exists(DESK) and os.path.exists(DESK + ".swift") and filecmp.cmp
     sh("swiftc", "-swift-version", "5", "-suppress-warnings", "-o", DESK, source, timeout=200)
     shutil.copy(source, DESK + ".swift")
 
+APP = "io.github.itsthangtran.nitfix"
 TEXT, CALC = "com.apple.TextEdit", "com.apple.calculator"
-W, Q, N, M, H, K = 13, 12, 45, 46, 4, 40
-LEFT, RIGHT, DOWN, UP = 123, 124, 125, 126
-CHORD = "cmd+ctrl+alt+k"
+W, Q, H = 13, 12, 4
+LEFT, RIGHT = 123, 124
 
 
 def desk(*args, **kw):
@@ -24,11 +24,6 @@ def read(*args):
 
 def keys(*steps):
     desk("keys", *steps)
-
-
-def chord():
-    """Presses the hotkey that `hotkey` gave an action."""
-    keys("cmd+", "ctrl+", "alt+", K, "alt-", "ctrl-", "cmd-")
 
 
 def front():
@@ -64,16 +59,6 @@ def minimized(bundle):
     return sorted(title for title, one in ax(bundle).items() if one["minimized"])
 
 
-def top():
-    """Bundle and short title of the frontmost window."""
-    first = read("windows")[0]
-    return first["bundle"], first["title"].removesuffix(".txt")
-
-
-def visible():
-    return {one["bundle"] for one in read("windows")}
-
-
 def center(frame):
     x, y, w, h = frame
     return x + w / 2, y + h / 2
@@ -102,7 +87,7 @@ def stop(*bundles):
 PLACES = {"doc1": (30, 60, 380, 260), "doc2": (440, 60, 380, 260), "doc3": (230, 350, 380, 240)}
 
 
-def docs(count=1, place=True):
+def docs(count=1, settle=True):
     """TextEdit with that many saved, untouched documents."""
     stop(TEXT)
     # Unsaved text of an earlier case would come back.
@@ -115,9 +100,10 @@ def docs(count=1, place=True):
         write(folder / f"{name}.txt", f"{name}\n" + "line\n" * 60)
     sh("open", "-a", "TextEdit", *[folder / f"{name}.txt" for name in names], "--args", "-ApplePersistenceIgnoreState", "YES")
     until("the documents", lambda: opened(TEXT) == names, 20)
-    if place:
-        for name in names:
-            desk("place", TEXT, name, *PLACES[name])
+    if not settle:
+        return names
+    for name in names:
+        desk("place", TEXT, name, *PLACES[name])
     in_front(TEXT)
     time.sleep(0.6)
     return names
@@ -132,14 +118,14 @@ def calculator():
     time.sleep(0.6)
 
 
-def sample(folder, version="1", name="Sample", menu_bar=False):
+def sample(folder, name="Sample", menu_bar=False):
     """A real app with one window, without a Dock icon if `menu_bar`."""
     bundle = pathlib.Path(folder) / f"{name}.app"
     subprocess.run(["pkill", "-9", "-x", name], check=False)
     (bundle / "Contents/MacOS").mkdir(parents=True)
     write(bundle / "Contents/Info.plist", plistlib.dumps({
         "CFBundleIdentifier": f"test.{name.lower()}", "CFBundleExecutable": name, "CFBundleName": name,
-        "CFBundlePackageType": "APPL", "CFBundleShortVersionString": version, "LSUIElement": menu_bar,
+        "CFBundlePackageType": "APPL", "LSUIElement": menu_bar,
     }))
     shutil.copy(DESK, bundle / f"Contents/MacOS/{name}")
     sh("codesign", "--force", "--sign", "-", bundle)
@@ -152,10 +138,10 @@ def activate(bundle):
     time.sleep(0.4)
 
 
-def light(title, name, mods="none", button="left", bundle=TEXT):
+def light(title, name, mods="none", bundle=TEXT):
     """Clicks a traffic light."""
     x, y = read("button", bundle, title, name)
-    desk("click", button, x, y, mods)
+    desk("click", x, y, mods)
 
 
 def tile(title):
@@ -164,8 +150,8 @@ def tile(title):
     return found[0]
 
 
-def click_tile(title, button="left", mods="none", hold=70):
-    desk("click", button, *center(tile(title)["frame"]), mods, hold)
+def click_tile(title, hold=70):
+    desk("click", *center(tile(title)["frame"]), "none", hold)
 
 
 def enter_mission():
@@ -173,30 +159,15 @@ def enter_mission():
         leave_mission()
     desk("move", 500, 340)
     desk("notify", "com.apple.expose.awake")
-    until("Mission Control", lambda: read("mission")["windows"] is not None, 5)
+    until("Mission Control", lambda: read("mission"), 5)
     time.sleep(1.2)
 
 
 def leave_mission():
     if read("mission"):
         desk("notify", "com.apple.expose.awake")
-        until("Mission Control to close", lambda: read("mission") is None, 5)
+        until("Mission Control to close", lambda: not read("mission"), 5)
         time.sleep(0.6)
-
-
-def in_mission(title):
-    """The window with this short title. Mission Control may only know ids."""
-    known = {one["id"]: one["title"] for one in read("windows")}
-    for one in (read("mission") or {}).get("windows", []):
-        if (one["title"] or known.get(one["id"], "")).removesuffix(".txt").startswith(title):
-            return one
-    return None
-
-
-def hover(title):
-    x, y = center(until(f"{title} in Mission Control", lambda: in_mission(title))["frame"])
-    desk("move", x, y)
-    time.sleep(0.4)
 
 
 def spaces():
@@ -211,20 +182,14 @@ def add_space():
     leave_mission()
 
 
-def hotkey(slug, press=True):
-    """Turns an action on with the test hotkey, as Settings does, and presses it."""
-    ctl("enable", slug)
-    ctl("hotkey", slug, CHORD)
-    step(f"set the hotkey {CHORD} for {slug}")
-    if press:
-        chord()
-        step("press it")
-
-
-def hotkey_off(slug):
-    ctl("disable", slug)
-    ctl("hotkey", slug, "none")
-    step("remove the hotkey and turn the action off")
+def one_space():
+    """Removes the Spaces a case added, through macOS itself."""
+    while len(spaces()["all"]) > 1:
+        before = len(spaces()["all"])
+        enter_mission()
+        desk("dropspace")
+        until("a Space to go", lambda: len(spaces()["all"]) < before)
+        leave_mission()
 
 
 def off(slug):
@@ -233,8 +198,27 @@ def off(slug):
     time.sleep(0.4)
 
 
+def ended():
+    return subprocess.run(["pgrep", "-xq", "nitfix"]).returncode
+
+
+def ways_out(slug, check):
+    """`check` proves that macOS behaves as usual. It has to pass once the feature is off, and after Nitfix quit or crashed with it on."""
+    off(slug)
+    check()
+    for how, end in (("quit", lambda: ui("tray", APP, "Quit Nitfix")), ("kill -9", lambda: sh("pkill", "-9", "-x", "nitfix"))):
+        enable(slug)
+        end()
+        until(f"Nitfix to end after {how}", ended)
+        step(f"turn it on and end Nitfix: {how}")
+        try:
+            check()
+        finally:
+            start_app()
+
+
 def run_desk(cases, artifact, cleanup):
-    """`run_cases` that leaves Mission Control and clears hotkeys and options after each case."""
+    """`run_cases` that leaves Mission Control and clears the options after each case."""
     def tidy(slug, case):
         def run(slug):
             stop(TEXT, CALC)
@@ -243,18 +227,16 @@ def run_desk(cases, artifact, cleanup):
             try:
                 return case(slug)
             finally:
-                for action in (lambda: ctl("hotkey", slug, "none", check=False), lambda: ctl("set", slug, "{}", check=False), leave_mission):
+                for action in (lambda: ctl("set", slug, "{}", check=False), leave_mission):
                     try:
                         action()
                     except Exception as error:
                         print(f"  cleanup: {error}")
         return run
-    commit = pathlib.Path(__file__).resolve().parents[1] / "bundle-commit"
-    print("bundle", commit.read_text().strip() if commit.exists() else "unknown", flush=True)
-    # Settings opens on the first launch and would lie among the test windows.
+    # Without a saved choice the welcome window opens and would lie among the test windows.
     sh("pkill", "-x", "nitfix", check=False)
-    until("the app to end", lambda: subprocess.run(["pgrep", "-xq", "nitfix"]).returncode)
-    write(HOME / "Library/Application Support/Nitfix/launched")
+    until("the app to end", ended)
+    write(HOME / "Library/Application Support/Nitfix/settings.json", '{"features": {"keep-awake": {"enabled": false}}}')
     try:
         run_cases({slug: tidy(slug, case) for slug, case in cases.items()}, artifact)
     finally:

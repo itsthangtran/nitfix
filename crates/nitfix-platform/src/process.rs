@@ -1,4 +1,4 @@
-//! Command line tools and AppleScript, always with a time limit.
+//! Command line tools, always with a time limit.
 
 use anyhow::{Context, Result, bail};
 use std::{
@@ -122,43 +122,6 @@ impl fmt::Display for ScriptError {
 
 impl std::error::Error for ScriptError {}
 
-/// Runs AppleScript. Pass values through `args` and read them in `on run argv`; never paste them
-/// into the source.
-pub fn osascript(source: &str, args: &[&str], timeout: Duration) -> Result<String, ScriptError> {
-    let args: Vec<&str> = ["-e", source, "--"].into_iter().chain(args.iter().copied()).collect();
-    let failed = |message: String| ScriptError::Failed { code: 0, message };
-    let done = output("/usr/bin/osascript", &args, timeout)
-        .map_err(|error| if error.is::<TimedOut>() { ScriptError::Timeout } else { failed(error.to_string()) })?;
-    if done.code != Some(0) {
-        return Err(script_error(&done.stderr));
-    }
-    let mut text = String::from_utf8(done.stdout).map_err(|_| failed("The script returned unreadable text".into()))?;
-    if text.ends_with('\n') {
-        text.pop();
-    }
-    Ok(text)
-}
-
-/// Reads the code osascript prints last, as in `12:30: execution error: Not allowed (-1743)`.
-fn script_error(stderr: &str) -> ScriptError {
-    let text = stderr.trim();
-    let split = text.strip_suffix(')').and_then(|text| text.rsplit_once(" ("));
-    let (message, code) = match split.and_then(|(message, code)| Some((message, code.parse::<i32>().ok()?))) {
-        Some(found) => found,
-        None => (text, 0),
-    };
-    match code {
-        -1743 | -1744 => ScriptError::NotAllowed,
-        -600 | -609 => ScriptError::NotRunning,
-        -1712 => ScriptError::Timeout,
-        -128 => ScriptError::Cancelled,
-        _ => ScriptError::Failed {
-            code,
-            message: message.rsplit_once("error: ").map_or(message, |(_, reason)| reason).to_owned(),
-        },
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -178,25 +141,5 @@ mod tests {
         let error = run("/bin/ls", &["/nitfix-missing"], Duration::from_secs(5)).expect_err("must fail");
         assert!(error.to_string().contains("No such file"));
         Ok(())
-    }
-
-    #[test]
-    fn script_arguments_arrive_unchanged() {
-        let source = "on run argv\nreturn item 1 of argv\nend run";
-        let value = "a \"quoted\" -e value\n";
-        assert_eq!(osascript(source, &[value], Duration::from_secs(20)).as_deref(), Ok(value));
-    }
-
-    #[test]
-    fn script_errors_are_typed() {
-        assert_eq!(
-            script_error("0:5: execution error: Not authorized to send Apple events to Finder. (-1743)"),
-            ScriptError::NotAllowed
-        );
-        assert_eq!(script_error("0:5: execution error: User canceled. (-128)"), ScriptError::Cancelled);
-        assert_eq!(
-            script_error("0:5: execution error: Can’t get item 1. (-1728)"),
-            ScriptError::Failed { code: -1728, message: "Can’t get item 1.".into() }
-        );
     }
 }

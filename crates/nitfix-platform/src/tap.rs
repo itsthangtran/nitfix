@@ -15,8 +15,6 @@ use objc2_core_graphics::{
 use std::{ffi::c_void, ptr::NonNull, sync::mpsc, thread::JoinHandle};
 
 const SYSTEM_DEFINED: CGEventType = CGEventType(14);
-/// Gesture, magnify, swipe, rotate, smart zoom, look up, pressure and Dock swipe events.
-const GESTURES: [u32; 9] = [18, 19, 20, 29, 30, 31, 32, 33, 34];
 const MEDIA_SUBTYPE: i16 = 8;
 const FN_KEY: Key = Key(63);
 /// Seconds between checks that Accessibility is still granted. A tap that outlives its
@@ -29,7 +27,7 @@ unsafe extern "C" {
 }
 
 /// True while an app such as a password field hides typing from everyone else.
-pub fn secure_input() -> bool {
+fn secure_input() -> bool {
     unsafe { IsSecureEventInputEnabled() != 0 }
 }
 
@@ -100,12 +98,9 @@ fn mask() -> u64 {
         CGEventType::LeftMouseDragged,
         CGEventType::RightMouseDragged,
         CGEventType::OtherMouseDragged,
-        CGEventType::ScrollWheel,
     ]
     .iter()
-    .map(|kind| kind.0)
-    .chain(GESTURES)
-    .fold(0, |mask, kind| mask | 1 << kind)
+    .fold(0, |mask, kind| mask | 1 << kind.0)
 }
 
 /// Runs the current thread's loop until asked to stop, and then returns false, or until the
@@ -273,9 +268,6 @@ fn button(number: i64) -> MouseButton {
 }
 
 fn decode(kind: CGEventType, event: &CGEvent, fn_held: bool) -> Option<Input> {
-    if GESTURES.contains(&kind.0) {
-        return Some(Input::Gesture);
-    }
     let int = |field| CGEvent::integer_value_field(Some(event), field);
     let flags = CGEvent::flags(Some(event));
     let at = || {
@@ -306,13 +298,6 @@ fn decode(kind: CGEventType, event: &CGEvent, fn_held: bool) -> Option<Input> {
         CGEventType::LeftMouseDragged | CGEventType::RightMouseDragged | CGEventType::OtherMouseDragged => {
             Input::MouseDragged { button: pressed(), at: at() }
         }
-        CGEventType::ScrollWheel => Input::Scroll {
-            dx: CGEvent::double_value_field(Some(event), CGEventField::ScrollWheelEventPointDeltaAxis2),
-            dy: CGEvent::double_value_field(Some(event), CGEventField::ScrollWheelEventPointDeltaAxis1),
-            at: at(),
-            mods: decode_mods(flags),
-            momentum: int(CGEventField::ScrollWheelEventMomentumPhase) != 0,
-        },
         SYSTEM_DEFINED => autoreleasepool(|_| {
             let event = NSEvent::eventWithCGEvent(event)?;
             if event.subtype().0 != MEDIA_SUBTYPE {
@@ -329,6 +314,8 @@ fn decode(kind: CGEventType, event: &CGEvent, fn_held: bool) -> Option<Input> {
 mod tests {
     use super::*;
     use nitfix_core::Synth;
+    use objc2_app_kit::{NSEventModifierFlags, NSEventType};
+    use objc2_core_foundation::CGPoint;
 
     const LEFT_ARROW: Key = Key(123);
 
@@ -375,10 +362,27 @@ mod tests {
         assert_eq!(decode_media(0x0007_0B00), (7, false, false));
     }
 
+    fn media_event(code: u8, down: bool) -> Option<CFRetained<CGEvent>> {
+        let state: isize = if down { 0x0A } else { 0x0B };
+        let event =
+            NSEvent::otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2(
+                NSEventType::SystemDefined,
+                CGPoint { x: 0.0, y: 0.0 },
+                NSEventModifierFlags(0),
+                0.0,
+                0,
+                None,
+                MEDIA_SUBTYPE,
+                (isize::from(code) << 16) | (state << 8),
+                -1,
+            )?;
+        Some(event.CGEvent()?.into())
+    }
+
     #[test]
     fn media_events_decode_from_a_real_event() {
         for (down, code) in [(true, 16), (false, 7)] {
-            let event = synth::media_event(code, down).expect("media event");
+            let event = media_event(code, down).expect("media event");
             let kind = CGEvent::r#type(Some(&event));
             assert_eq!(kind, SYSTEM_DEFINED);
             assert_eq!(

@@ -18,8 +18,7 @@ Usage: nitfixctl <command>
   disable <slug>                            Turn a feature off
   set <slug> <json>                         Replace a feature's options
   hotkey <slug> <key|none>                  Set or clear a hotkey, such as cmd+shift+k
-  run <slug> [paths...] [--container dir] [--text t] [--args json]
-                                            Run a feature once
+  run <slug>                                Run a feature once
   finder-menu [paths...] [--container dir]  Show the Finder menu for a selection
   pick <slug> <arg-json> [paths...] [--container dir]
                                             Run one entry of that menu
@@ -49,7 +48,7 @@ pub fn parse(args: &[String], cwd: &Path) -> Result<Command> {
         ("hotkey", [slug, key]) => {
             Request::SetHotkey { id: feature(slug)?, hotkey: (key != "none").then(|| hotkey::parse(key)).transpose()? }
         }
-        ("run", [slug, rest @ ..]) => Request::Run { id: feature(slug)?, invocation: invocation(rest, cwd)? },
+        ("run", [slug]) => Request::Run { id: feature(slug)?, invocation: Invocation::default() },
         ("finder-menu", rest) => Request::FinderMenu { invocation: invocation(rest, cwd)? },
         ("pick", [slug, arg, rest @ ..]) => {
             Request::FinderPick { id: feature(slug)?, arg: value("argument", arg)?, invocation: invocation(rest, cwd)? }
@@ -76,14 +75,7 @@ fn invocation(args: &[String], cwd: &Path) -> Result<Invocation> {
             "--" => {
                 out.paths.extend(args.by_ref().map(|path| cwd.join(path)));
             }
-            flag @ ("--container" | "--text" | "--args") => {
-                let next = args.next().with_context(|| format!("{flag} needs a value"))?;
-                match flag {
-                    "--container" => out.container = Some(cwd.join(next)),
-                    "--text" => out.text = Some(next.clone()),
-                    _ => out.args = value("value of --args", next)?,
-                }
-            }
+            "--container" => out.container = Some(cwd.join(args.next().context("--container needs a value")?)),
             flag if flag.starts_with("--") => bail!("unknown option {flag}; put paths that start with - after --"),
             path => out.paths.push(cwd.join(path)),
         }
@@ -151,28 +143,10 @@ mod tests {
     }
 
     #[test]
-    fn run_collects_paths_and_options_in_any_order() {
-        let slug = CATALOG[0].slug;
-        let got = request(&[
-            "run",
-            slug,
-            "a.txt",
-            "--text",
-            "hi",
-            "--args",
-            "{\"n\":1}",
-            "/abs",
-            "--container",
-            "dir",
-            "--",
-            "-odd",
-        ]);
-        assert_eq!(
-            got.unwrap(),
-            json!({"op": "run", "id": slug, "invocation": {
-                "paths": ["/work/a.txt", "/abs", "/work/-odd"], "container": "/work/dir", "text": "hi", "args": {"n": 1}
-            }})
-        );
+    fn a_selection_is_read_in_any_order() {
+        let got = request(&["finder-menu", "a.txt", "--container", "dir", "/abs", "--", "-odd"]).unwrap();
+        assert_eq!(got["invocation"]["paths"], json!(["/work/a.txt", "/abs", "/work/-odd"]));
+        assert_eq!(got["invocation"]["container"], "/work/dir");
     }
 
     #[test]
@@ -183,8 +157,9 @@ mod tests {
             &["enable"],
             &["enable", "no-such-feature"],
             &["set", slug, "{oops"],
-            &["run", slug, "--text"],
-            &["run", slug, "--txt", "hi"],
+            &["run", slug, "extra"],
+            &["finder-menu", "--container"],
+            &["finder-menu", "--txt", "hi"],
             &["hotkey", slug, "k"],
         ] {
             assert!(request(line).is_err(), "{line:?} was accepted");

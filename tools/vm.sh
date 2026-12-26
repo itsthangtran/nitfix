@@ -45,11 +45,14 @@ case "${1:-}" in
     halt "$GOLDEN"
     ;;
   up) # up <lane>: fresh clone, boot, install build/Nitfix.app.
-    lane=nitfix-${2:?lane}
+    "$0" _boot "${2:?lane}"
+    "$0" install "$2"
+    ;;
+  _boot)
+    lane=nitfix-$2
     tart list -q | grep -qx "$lane" && { tart stop "$lane" 2>/dev/null || true; tart delete "$lane"; }
     tart clone "$GOLDEN" "$lane"
     start "$lane"
-    "$0" install "$2"
     ;;
   install) # install <lane>: replace the app and launch it.
     lane=nitfix-${2:?lane}
@@ -76,7 +79,7 @@ case "${1:-}" in
     ;;
   _session)
     lane=nitfix-$2; script=$3; shift 3
-    tart exec "$lane" true 2>/dev/null || "$0" up "${lane#nitfix-}"
+    tart exec "$lane" true 2>/dev/null || "$0" _boot "${lane#nitfix-}" # The session installs its own app.
     # A fresh name per lease: the guest caches listings of a reused path.
     lease=lease-$$-$(date +%s)
     rm -rf "$EXCHANGE/$lane"/lease-*
@@ -96,8 +99,11 @@ case "${1:-}" in
       sudo sqlite3 -cmd ".timeout 20000" "/Library/Application Support/com.apple.TCC/TCC.db" \
         "UPDATE access SET csreq = NULL WHERE client LIKE \"%nitfix%\""
       sudo killall tccd || true
-      for _ in $(seq 5); do open /Applications/Nitfix.app 2>/dev/null && break; sleep 1; done
       ctl=/Applications/Nitfix.app/Contents/MacOS/nitfixctl
+      # One saved entry keeps the first screen away from scripts that test features. A release starts like new.
+      data="$HOME/Library/Application Support/Nitfix"
+      [ ! -x "$ctl" ] || { mkdir -p "$data" && echo "{\"chosen\":true}" >"$data/settings.json"; }
+      for _ in $(seq 5); do open /Applications/Nitfix.app 2>/dev/null && break; sleep 1; done
       [ -x "$ctl" ] || { sleep 3; pgrep -x nitfix >/dev/null && exit 0; } # A release has no nitfixctl.
       for _ in $(seq 40); do "$ctl" ping >/dev/null 2>&1 && exit 0; sleep 0.25; done
       echo "nitfix did not answer" >&2; exit 1' _ "$lease"

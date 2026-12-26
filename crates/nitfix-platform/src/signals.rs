@@ -1,6 +1,6 @@
-//! Sources of core `Signal`s. The engine owns one of each; every guard stops when dropped.
+//! Sources of core `Signal`s, and watching a folder. Every guard stops when dropped.
 
-use crate::{apps, main_thread::AssertSend, pasteboard};
+use crate::{apps, main_thread::AssertSend};
 use anyhow::{Context, Result, bail};
 use block2::RcBlock;
 use dispatch2::{DispatchQueue, DispatchRetained};
@@ -8,10 +8,8 @@ use nitfix_core::Signal;
 use objc2::{Message, rc::Retained, runtime::ProtocolObject};
 use objc2_app_kit::{
     NSRunningApplication, NSWorkspace, NSWorkspaceApplicationKey, NSWorkspaceDidActivateApplicationNotification,
-    NSWorkspaceDidDeactivateApplicationNotification, NSWorkspaceDidHideApplicationNotification,
-    NSWorkspaceDidLaunchApplicationNotification, NSWorkspaceDidMountNotification,
-    NSWorkspaceDidTerminateApplicationNotification, NSWorkspaceDidWakeNotification, NSWorkspaceVolumeURLKey,
-    NSWorkspaceWillSleepNotification,
+    NSWorkspaceDidHideApplicationNotification, NSWorkspaceDidLaunchApplicationNotification,
+    NSWorkspaceDidTerminateApplicationNotification, NSWorkspaceDidWakeNotification,
 };
 use objc2_core_foundation::{CFArray, CFString};
 use objc2_core_services::{
@@ -22,25 +20,21 @@ use objc2_core_services::{
 };
 use objc2_foundation::{
     NSDistributedNotificationCenter, NSNotification, NSNotificationCenter, NSNotificationName, NSObjectProtocol,
-    NSString, NSURL,
+    NSString,
 };
 use std::{
     ffi::{CStr, OsStr, c_char, c_void},
     os::unix::ffi::OsStrExt,
     path::{Path, PathBuf},
     ptr::{self, NonNull},
-    sync::{Arc, mpsc},
-    thread::JoinHandle,
-    time::Duration,
+    sync::Arc,
 };
-
-const PASTEBOARD_INTERVAL: Duration = Duration::from_millis(500);
 
 type Sink = Arc<dyn Fn(Signal) + Send + Sync>;
 type AppEvent = (&'static NSNotificationName, fn(String, i32) -> Signal);
 type Token = Retained<ProtocolObject<dyn NSObjectProtocol>>;
 
-/// App, volume, sleep and lock notifications.
+/// App, wake and unlock notifications.
 pub struct Workspace {
     tokens: AssertSend<Vec<(Retained<NSNotificationCenter>, Token)>>,
 }
@@ -50,11 +44,10 @@ pub fn watch_workspace(sink: impl Fn(Signal) + Send + Sync + 'static) -> Workspa
     let sink: Sink = Arc::new(sink);
     let center = NSWorkspace::sharedWorkspace().notificationCenter();
     let mut tokens = Vec::new();
-    let app_events: [AppEvent; 5] = unsafe {
+    let app_events: [AppEvent; 4] = unsafe {
         [
             (NSWorkspaceDidLaunchApplicationNotification, |bundle, pid| Signal::AppLaunched { bundle, pid }),
             (NSWorkspaceDidActivateApplicationNotification, |bundle, pid| Signal::AppActivated { bundle, pid }),
-            (NSWorkspaceDidDeactivateApplicationNotification, |bundle, pid| Signal::AppDeactivated { bundle, pid }),
             (NSWorkspaceDidHideApplicationNotification, |bundle, pid| Signal::AppHidden { bundle, pid }),
             (NSWorkspaceDidTerminateApplicationNotification, |bundle, pid| Signal::AppTerminated { bundle, pid }),
         ]
@@ -68,17 +61,9 @@ pub fn watch_workspace(sink: impl Fn(Signal) + Send + Sync + 'static) -> Workspa
         });
     }
     unsafe {
-        observe(&mut tokens, &center, NSWorkspaceDidMountNotification, &sink, |notification| {
-            let url = info(notification, NSWorkspaceVolumeURLKey)?.downcast::<NSURL>().ok()?;
-            Some(Signal::VolumeMounted { path: url.to_file_path()? })
-        });
-        observe(&mut tokens, &center, NSWorkspaceWillSleepNotification, &sink, |_| Some(Signal::WillSleep));
         observe(&mut tokens, &center, NSWorkspaceDidWakeNotification, &sink, |_| Some(Signal::DidWake));
     }
     let distributed = NSDistributedNotificationCenter::defaultCenter().into_super();
-    observe(&mut tokens, &distributed, &NSString::from_str("com.apple.screenIsLocked"), &sink, |_| {
-        Some(Signal::ScreenLocked)
-    });
     observe(&mut tokens, &distributed, &NSString::from_str("com.apple.screenIsUnlocked"), &sink, |_| {
         Some(Signal::ScreenUnlocked)
     });
@@ -111,37 +96,6 @@ impl Drop for Workspace {
     fn drop(&mut self) {
         for (center, token) in self.tokens.get() {
             unsafe { center.removeObserver((**token).as_ref()) };
-        }
-    }
-}
-
-/// Polls the clipboard change count twice a second, so keep it only while something needs it.
-pub struct PasteboardWatch {
-    stop: Option<mpsc::Sender<()>>,
-    thread: Option<JoinHandle<()>>,
-}
-
-/// `sink` runs on the polling thread.
-pub fn watch_pasteboard(sink: impl Fn(Signal) + Send + 'static) -> Result<PasteboardWatch> {
-    let (stop, stopped) = mpsc::channel::<()>();
-    let mut last = pasteboard::change_count();
-    let thread = std::thread::Builder::new().name("nitfix-pasteboard".into()).spawn(move || {
-        while stopped.recv_timeout(PASTEBOARD_INTERVAL) == Err(mpsc::RecvTimeoutError::Timeout) {
-            let count = pasteboard::change_count();
-            if count != last {
-                last = count;
-                sink(Signal::PasteboardChanged { count });
-            }
-        }
-    })?;
-    Ok(PasteboardWatch { stop: Some(stop), thread: Some(thread) })
-}
-
-impl Drop for PasteboardWatch {
-    fn drop(&mut self) {
-        self.stop.take();
-        if let Some(thread) = self.thread.take() {
-            let _ = thread.join();
         }
     }
 }
@@ -230,6 +184,7 @@ unsafe extern "C-unwind" fn on_paths(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::{sync::mpsc, time::Duration};
 
     #[test]
     fn folder_changes_use_the_path_the_caller_gave() -> Result<()> {

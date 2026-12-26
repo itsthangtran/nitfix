@@ -1,26 +1,26 @@
 {
-  "commit": "8941649",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
   "macos": "27.3",
   "env": "vm",
   "steps": [
-    "off: Command+X does nothing",
-    "cut leaves the file in place",
-    "paste moves it",
-    "source is gone",
-    "undo moves it back",
-    "a copy after the cut pastes a copy",
-    "renaming started",
-    "Command+X cuts text while renaming",
-    "off again: Command+X ignored",
-    "ForkLift: it is in front",
-    "ForkLift: cut leaves the file in place",
-    "ForkLift: paste moves it",
-    "ForkLift: a copy still pastes a copy",
-    "ForkLift: turned off, the keys move nothing"
+    "off: Command+X on a file changes nothing",
+    "turn on finder-cut-paste",
+    "select one.txt and two.txt and press Command+X: both stay where they are",
+    "open box and press Command+V: both files moved there with their contents",
+    "press Command+Z: both are back",
+    "cut one.txt, then copy two.txt and paste: two.txt is copied and one.txt stays",
+    "press Command+X while typing a name: it cuts the text",
+    "kill Nitfix as in a crash",
+    "Command+X on a file changes nothing, and a copied file still pastes as a copy",
+    "quit Nitfix from its menu",
+    "Command+X on a file changes nothing, and a copied file still pastes as a copy",
+    "turn it off",
+    "Command+X on a file changes nothing, and a copied file still pastes as a copy"
   ],
-  "observed": "off: Command+X does nothing [a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; cut leaves the file in place [a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; paste moves it [a.txt,deep]; source is gone [a much longer file name that needs a wide column.txt,b.txt,sub]; undo moves it back [a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; a copy after the cut pastes a copy [b.txt,deep|a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; renaming started [AXTextField]; Command+X cuts text while renaming [yes]; off again: Command+X ignored [0]; ForkLift: it is in front [com.binarynights.ForkLift]; ForkLift: cut leaves the file in place [a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]; ForkLift: paste moves it [a.txt,deep|a much longer file name that needs a wide column.txt,b.txt,sub]; ForkLift: a copy still pastes a copy [a.txt,b.txt,deep|a much longer file name that needs a wide column.txt,b.txt,sub]; ForkLift: turned off, the keys move nothing [a much longer file name that needs a wide column.txt,a.txt,b.txt,sub]. ForkLift 4.7.9 on its trial",
+  "observed": "cut files stayed until Command+V moved them; undo, a later copy and cutting text in a name worked as usual",
   "artifacts": [
-    "verification/scripts/finder/keys.sh",
-    "verification/scripts/finder/forklift.sh"
+    "verification/scripts/finder/run.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
   ]
 }

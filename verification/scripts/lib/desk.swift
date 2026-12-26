@@ -1,4 +1,4 @@
-// Reads windows, the Dock, Spaces and Mission Control, and posts mouse buttons and key chords at
+// Reads windows, the Dock and Spaces, and posts mouse buttons and key chords at
 // the HID level. Runs inside the VM only. Every reader prints one line of JSON.
 import AppKit
 import ApplicationServices
@@ -23,7 +23,7 @@ func frame(_ element: AXUIElement) -> CGRect {
     return rect
 }
 func list(_ rect: CGRect) -> [Double] { [rect.minX, rect.minY, rect.width, rect.height].map(Double.init) }
-func show(_ value: Any) { print(String(decoding: try! JSONSerialization.data(withJSONObject: value, options: [.withoutEscapingSlashes]), as: UTF8.self)) }
+func show(_ value: Any) { print(String(decoding: try! JSONSerialization.data(withJSONObject: value, options: [.withoutEscapingSlashes, .fragmentsAllowed]), as: UTF8.self)) }
 func running(_ bundle: String) -> NSRunningApplication? { NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first }
 func root(_ bundle: String) -> AXUIElement {
     guard let app = running(bundle) else { fail("\(bundle) is not running") }
@@ -37,8 +37,9 @@ func window(_ bundle: String, _ title: String) -> AXUIElement {
     return found
 }
 
-func labels(_ element: AXUIElement, _ depth: Int) -> [String] {
-    children(element).flatMap { [text($0, "AXRole") + ":" + text($0, "AXTitle")] + (depth > 0 ? labels($0, depth - 1) : []) }
+/// The Spaces bars of Mission Control. None while it is closed.
+func bars() -> [AXUIElement] {
+    children(root("com.apple.WindowManager")).flatMap(children).filter { text($0, "AXIdentifier") == "mc.spaces" }
 }
 
 let words = Array(CommandLine.arguments.dropFirst())
@@ -67,15 +68,10 @@ func move(_ to: CGPoint) {
         post(CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part), mouseButton: .left), 12_000)
     }
 }
-func button(_ name: String, _ down: Bool, _ at: CGPoint, _ mods: CGEventFlags, _ count: Int64 = 1) {
-    let (type, which): (CGEventType, CGMouseButton) = switch name {
-    case "right": (down ? .rightMouseDown : .rightMouseUp, .right)
-    case "middle": (down ? .otherMouseDown : .otherMouseUp, .center)
-    default: (down ? .leftMouseDown : .leftMouseUp, .left)
-    }
-    let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: at, mouseButton: which)
+func button(_ down: Bool, _ at: CGPoint, _ mods: CGEventFlags) {
+    let event = CGEvent(mouseEventSource: nil, mouseType: down ? .leftMouseDown : .leftMouseUp, mouseCursorPosition: at, mouseButton: .left)
     event?.flags = mods
-    event?.setIntegerValueField(.mouseEventClickState, value: count)
+    event?.setIntegerValueField(.mouseEventClickState, value: 1)
     post(event)
 }
 
@@ -95,22 +91,17 @@ if Bundle.main.bundleIdentifier?.hasPrefix("test.") == true {
 }
 
 switch words.first ?? "" {
-case "windows": // on screen, front to back
-    let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], 0) as? [[String: Any]] ?? []
-    show(all.filter { $0["kCGWindowLayer"] as? Int == 0 && ($0["kCGWindowAlpha"] as? Double ?? 1) > 0 }.map { info -> [String: Any] in
-        let bounds = info["kCGWindowBounds"] as? [String: Double] ?? [:]
-        let bundle = NSRunningApplication(processIdentifier: info["kCGWindowOwnerPID"] as? pid_t ?? 0)?.bundleIdentifier ?? ""
-        return ["id": info["kCGWindowNumber"] ?? 0, "bundle": bundle, "title": info["kCGWindowName"] ?? "", "frame": [bounds["X"] ?? 0, bounds["Y"] ?? 0, bounds["Width"] ?? 0, bounds["Height"] ?? 0]]
-    })
 case "layers": // every window on screen, with layer and owner
     let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly], 0) as? [[String: Any]] ?? []
     show(all.map { [$0["kCGWindowOwnerName"] ?? "", $0["kCGWindowLayer"] ?? 0, $0["kCGWindowNumber"] ?? 0] })
 case "ax": // ax <bundle>: its standard windows, minimized ones too
-    show(windows(word(1)).map { ["title": text($0, "AXTitle"), "minimized": flag($0, "AXMinimized"), "full": flag($0, "AXFullScreen"), "main": flag($0, "AXMain"), "frame": list(frame($0))] as [String: Any] })
-case "app": // app <bundle>: running, hidden and active
+    show(windows(word(1)).map { ["title": text($0, "AXTitle"), "minimized": flag($0, "AXMinimized"), "full": flag($0, "AXFullScreen"), "frame": list(frame($0))] as [String: Any] })
+case "app": // app <bundle>: running and hidden
     let app = running(word(1))
-    show(["running": app != nil, "hidden": app?.isHidden ?? false, "active": app?.isActive ?? false, "pid": Int(app?.processIdentifier ?? 0)])
+    show(["running": app != nil, "hidden": app?.isHidden ?? false, "pid": Int(app?.processIdentifier ?? 0)])
 case "front": print(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "")
+case "alert": // shows a system alert, whose window has a wide clear margin
+    CFUserNotificationDisplayNotice(0, 1, nil, nil, nil, "Test alert" as CFString, String(repeating: "Some text to make it tall. ", count: 12) as CFString, "OK" as CFString)
 case "place": // place <bundle> <title> <x> <y> <w> <h>
     let target = window(word(1), word(2))
     var origin = CGPoint(x: number(3), y: number(4)), size = CGSize(width: number(5), height: number(6))
@@ -130,33 +121,15 @@ case "button": // button <bundle> <title> <Close|Minimize|Zoom>: its center
 case "dock":
     let lists = children(root("com.apple.dock")).filter { text($0, "AXRole") == "AXList" }
     show(lists.flatMap(children).map { item -> [String: Any] in
-        ["title": text(item, "AXTitle"), "kind": text(item, "AXSubrole"), "frame": list(frame(item)), "running": flag(item, "AXIsApplicationRunning"), "menu": children(item).contains { text($0, "AXRole") == "AXMenu" }, "inside": labels(item, 4)]
+        ["title": text(item, "AXTitle"), "frame": list(frame(item)), "menu": children(item).contains { text($0, "AXRole") == "AXMenu" }]
     })
-case "mission": // windows and Spaces of Mission Control, or null
-    var shown: [[String: Any]] = [], spaces: [[String: Any]] = [], kind = ""
-    for display in children(root("com.apple.WindowManager")) {
-        kind = text(display, "AXIdentifier")
-        for child in children(display) {
-            if let id = attribute(child, "wid") as? Int {
-                let bundle = text(child, "AXIdentifier").components(separatedBy: ".space.")[0]
-                shown.append(["id": id, "bundle": bundle, "title": text(child, "AXTitle"), "frame": list(frame(child))])
-            }
-            guard text(child, "AXIdentifier") == "mc.spaces" else { continue }
-            for part in children(child) {
-                let id = text(part, "AXIdentifier")
-                let all = id == "mc.spaces.list" ? children(part) : [part]
-                spaces += all.map { ["id": id, "title": text($0, "AXTitle"), "frame": list(frame($0))] }
-            }
-        }
-    }
-    if kind.isEmpty { print("null") } else { show(["kind": kind, "windows": shown, "spaces": spaces]) }
+case "mission": show(!bars().isEmpty) // whether Mission Control is open
 case "newspace":
-    for display in children(root("com.apple.WindowManager")) {
-        for bar in children(display) where text(bar, "AXIdentifier") == "mc.spaces" {
-            for part in children(bar) where text(part, "AXIdentifier") == "mc.spaces.add" { AXUIElementPerformAction(part, "AXPress" as CFString); exit(0) }
-        }
-    }
-    fail("no add button")
+    guard let add = bars().flatMap(children).first(where: { text($0, "AXIdentifier") == "mc.spaces.add" }) else { fail("no add button") }
+    AXUIElementPerformAction(add, "AXPress" as CFString)
+case "dropspace": // removes the last Space
+    guard let last = bars().flatMap(children).filter({ text($0, "AXIdentifier") == "mc.spaces.list" }).flatMap(children).last else { fail("no Spaces") }
+    AXUIElementPerformAction(last, "AXRemoveDesktop" as CFString)
 case "spaces":
     typealias Main = @convention(c) () -> Int32
     typealias Copy = @convention(c) (Int32) -> Unmanaged<CFArray>
@@ -168,31 +141,23 @@ case "spaces":
 case "notify": // notify <name>: asks the Dock, such as com.apple.expose.awake
     typealias Send = @convention(c) (CFString, Int32) -> Int32
     unsafeBitCast(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CoreDockSendNotification"), to: Send.self)(word(1) as CFString, 0)
-case "pointer": show([pointer().x, pointer().y])
 case "move": move(CGPoint(x: number(1), y: number(2)))
-case "click": // click <left|right|middle> <x> <y> [mods] [hold ms]
-    let at = CGPoint(x: number(2), y: number(3)), mods = words.count > 4 ? flags(word(4)) : []
+case "click": // click <x> <y> [mods] [hold ms]
+    let at = CGPoint(x: number(1), y: number(2)), mods = words.count > 3 ? flags(word(3)) : []
     move(at)
-    button(word(1), true, at, mods)
-    usleep(words.count > 5 ? UInt32(number(5) * 1000) : 70_000)
-    button(word(1), false, at, mods)
+    button(true, at, mods)
+    usleep(words.count > 4 ? UInt32(number(4) * 1000) : 70_000)
+    button(false, at, mods)
 case "drag": // drag <x> <y> <x> <y>
     let from = CGPoint(x: number(1), y: number(2)), to = CGPoint(x: number(3), y: number(4))
     move(from)
-    button("left", true, from, [])
+    button(true, from, [])
     for step in 1...30 {
         let part = CGFloat(step) / 30
         post(CGEvent(mouseEventSource: nil, mouseType: .leftMouseDragged, mouseCursorPosition: CGPoint(x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part), mouseButton: .left), 25_000)
     }
     usleep(500_000)
-    button("left", false, to, [])
-case "scroll": // scroll <x> <y> [mods]
-    move(CGPoint(x: number(1), y: number(2)))
-    for _ in 0..<4 {
-        let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -12, wheel2: 0, wheel3: 0)
-        event?.flags = words.count > 3 ? flags(word(3)) : []
-        post(event, 30_000)
-    }
+    button(false, to, [])
 case "keys": // keys <step...>: cmd down/up is `cmd+` and `cmd-`, 12 a press, 12+ and 12- its halves, wait300 a pause
     let modifiers: [String: (CGKeyCode, CGEventFlags)] = ["cmd": (55, .maskCommand), "shift": (56, .maskShift), "alt": (58, .maskAlternate), "ctrl": (59, .maskControl)]
     var held: CGEventFlags = []

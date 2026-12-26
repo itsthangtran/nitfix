@@ -1,23 +1,24 @@
 {
-  "commit": "8941649126e113cbca8ef149a3347ed779fcd8f8",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
   "macos": "27.3",
   "env": "vm",
   "steps": [
     "minimize three windows and activate TextEdit",
-    "mode all",
-    "mode one-if-all-minimized",
+    "minimize only doc1 and activate TextEdit",
+    "kill TextEdit and a test app, open them again, minimize their only window at once and activate them, twice each",
     "doc2 is in fullscreen; minimize doc1 and activate TextEdit",
     "minimize a window on Space 2 and activate TextEdit on Space 1",
     "minimize Finder's window; Calculator quits",
     "minimize Finder's window; Calculator hides",
     "activate Finder from Calculator",
-    "turn unminimize-on-activate off"
+    "turn unminimize-on-activate off",
+    "turn it on and end Nitfix: quit",
+    "turn it on and end Nitfix: kill -9"
   ],
-  "observed": "Activating TextEdit restored all three, only a missing one in mode all, or exactly one, as set; nothing before and once off. Next to a fullscreen window and from another Space nothing was restored. Finder stayed minimized when it came forward because Calculator quit or hid, and was restored when activated",
+  "observed": "Activating TextEdit restored all three, but not a single minimized one next to open windows; nothing before, once off, and after a quit or crash of Nitfix. Next to a fullscreen window and from another Space nothing was restored. Finder stayed minimized when it came forward because Calculator quit or hid, and was restored when activated. It also worked right after each of two relaunches of two apps",
   "artifacts": [
     "verification/scripts/windows/run.py",
-    "verification/scripts/lib/desk.py",
-    "verification/scripts/lib/desk.swift",
-    "verification/scripts/lib/drive.py"
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
   ]
 }

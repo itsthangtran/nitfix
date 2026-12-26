@@ -1,15 +1,15 @@
 {
-  "commit": "7763a2069c3ed306216ace7be93669b80cc83951",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
   "macos": "27.3",
   "env": "vm",
   "steps": [
-    "turn on keep-awake with its active icon and click its row in the menu",
+    "click Keep the Mac awake in the menu",
     "click it again",
-    "click it while holding Option, then once more to end it"
+    "click it, then turn the feature off"
   ],
-  "observed": "the menu named the mode, macOS listed the hold only while it was on, and with Option the mode was 'display may sleep'",
+  "observed": "macOS listed a hold on the display only while the row had its checkmark, and turning the feature off ended it",
   "artifacts": [
-    "verification/scripts/surfaces/live-menu.py",
+    "verification/scripts/menu-bar/actions.py",
     "verification/scripts/lib/drive.py",
     "verification/scripts/lib/ui.swift"
   ]

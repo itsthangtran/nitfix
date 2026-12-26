@@ -1,22 +1,26 @@
 {
-  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
   "macos": "27.3",
   "env": "vm",
   "steps": [
+    "right click the empty area of finder-menu.new-text-file: no New text file row",
     "turn on finder-menu.new-text-file",
-    "right click empty area of finder-menu.new-text-file in Finder and click New Text File",
-    "type notes and Return, because the name is already being edited",
-    "list finder-menu.new-text-file: notes.txt, old.md",
-    "right click empty area of finder-menu.new-text-file in Finder and click New Text File",
-    "type second and Return, because the name is already being edited",
-    "list finder-menu.new-text-file: notes.txt, old.md, second.md",
-    "right click old.md: no New Text File row",
-    "right click empty area of finder-menu.new-text-file: no New Text File row",
-    "turned finder-menu.new-text-file off first, so Finder's menu is back to normal"
+    "right click the empty area of finder-menu.new-text-file in Finder and click New text file",
+    "type a name: the folder has one empty file with that name",
+    "the same in column view",
+    "click Documents in the sidebar, then the same there",
+    "the same on the desktop",
+    "right click note.txt: no New text file row",
+    "kill Nitfix as in a crash",
+    "right click the empty area of finder-menu.new-text-file: no New text file row",
+    "quit Nitfix from its menu",
+    "right click the empty area of finder-menu.new-text-file: no New text file row",
+    "turn off finder-menu.new-text-file",
+    "right click the empty area of finder-menu.new-text-file: no New text file row"
   ],
-  "observed": "an empty Untitled.txt was created with its name open for typing; the options changed it to Draft.md; no row on a file",
+  "observed": "the item made one empty .txt file in list view, column view, after a sidebar click and on the desktop, with its name ready to type",
   "artifacts": [
-    "verification/scripts/finder-menu/move-and-copy.py",
+    "verification/scripts/finder/run.py",
     "verification/scripts/lib/drive.py",
     "verification/scripts/lib/ui.swift"
   ]

@@ -7,7 +7,7 @@ CTL = "/Applications/Nitfix.app/Contents/MacOS/nitfixctl"
 RUNS = pathlib.Path(os.environ["OUT"])
 FINDER = "com.apple.finder"
 ALERTS = "UserNotificationCenter"
-RETURN, TAB, ESCAPE = 36, 48, 53
+RETURN, ESCAPE = 36, 53
 
 
 class Failed(Exception):
@@ -149,23 +149,14 @@ def finder_menu(paths=(), container=None):
     return json.loads(ui("context", FINDER, x, y))
 
 
-def finder_pick(titles, paths=(), container=None, mods="none"):
+def finder_pick(titles, paths=(), container=None):
     """Right clicks, walks the menu by title and clicks the last one."""
     x, y = spot(paths) if paths else (show(container), EMPTY)[1]
-    ui("context", FINDER, x, y, mods, *titles)
+    ui("context", FINDER, x, y, *titles)
 
 
 def titles(rows):
     return [row["title"] for row in rows]
-
-
-def service(title, paths):
-    """Selects files in Finder and clicks the service in the Finder menu bar's Services submenu."""
-    x, y = spot(paths)
-    if len(paths) == 1:
-        ui("click", x, y)  # AppleScript would select what a symlink points to
-        time.sleep(0.3)
-    ui("menubar", FINDER, "Finder", "Services", title)
 
 
 def tray(*titles):
@@ -178,11 +169,6 @@ def tray(*titles):
                 raise
             print("  note: a click on the menu bar icon opened no menu; clicking again", flush=True)
             time.sleep(0.5)
-
-
-def item_id(path):
-    info = os.stat(path, follow_symlinks=False)
-    return info.st_dev, info.st_ino
 
 
 # Alerts -----------------------------------------------------------------------------------------
@@ -218,35 +204,6 @@ def answer(button):
     raise Failed(f"{button} did not close the alert: {ui('texts', ALERTS, check=False)}")
 
 
-def in_panel(path, button):
-    """Answers the open panel Nitfix shows."""
-    until("the panel", lambda: ui("front") == "io.github.itsthangtran.nitfix" and button in ui("texts", "Nitfix"))
-    time.sleep(0.8)
-    shot(f"panel-{button.replace(' ', '-').lower()}")
-    field = lambda: next((line for line in ui("dump", "Nitfix").splitlines() if "PathTextField" in line), "")
-    ui("key", 5, "cmd+shift")
-    until("the Go to Folder field", field)
-    time.sleep(0.5)
-    ui("key", 0, "cmd")
-    ui("type", str(path))
-    time.sleep(1)
-    if str(path) not in field():
-        shot("panel-path")
-        raise Failed(f"typed {path}, the panel has {field().strip() or 'no path field'}")
-    ui("key", RETURN)
-    until("the field to close", lambda: not field())
-    time.sleep(0.8)
-    ui("press", "Nitfix", button, "AXButton")
-    step(f"go to {path.name} in the panel and click {button}")
-
-
-def cancel_panel(button):
-    until("the panel", lambda: button in ui("texts", "Nitfix"))
-    ui("press", "Nitfix", "Cancel", "AXButton")
-    step("open the panel again and cancel it")
-    no_alert()
-
-
 def clear_alerts():
     for _ in range(5):
         done = subprocess.run([UI, "texts", ALERTS], capture_output=True, text=True)
@@ -261,14 +218,18 @@ def clear_alerts():
 
 def prepare():
     """Clears what would cover the targets: banners, password prompts, other windows."""
-    for args in (["launchctl", "bootout", f"gui/{os.getuid()}/com.apple.notificationcenterui.agent"], ["killall", "SecurityAgent", "sfltool", "UserNotificationCenter"], ["killall", "System Settings", "Terminal", "TextEdit", "Calculator", "Calendar", "Notes", "Safari", "Mail", "App Store", "CotEditor", "Shortcuts"]):
+    for args in (["launchctl", "bootout", f"gui/{os.getuid()}/com.apple.notificationcenterui.agent"], ["killall", "SecurityAgent", "sfltool", "UserNotificationCenter"], ["killall", "System Settings", "Terminal", "TextEdit", "Calculator", "Calendar", "Notes", "Safari", "Mail", "App Store", "Shortcuts"]):
         subprocess.run(args, capture_output=True)
     # The first capture on a fresh VM makes macOS ask about the tool that takes it.
     sh("screencapture", "-x", "/tmp/first.png")
-    time.sleep(1)
-    if '"Allow"' in subprocess.run([UI, "texts", ALERTS], capture_output=True, text=True).stdout:
-        ui("press", ALERTS, "Allow")
+    # On a fresh VM the question takes a few seconds to appear.
+    for _ in range(8):
         time.sleep(0.5)
+        if '"Allow"' in subprocess.run([UI, "texts", ALERTS], capture_output=True, text=True).stdout:
+            time.sleep(0.6)
+            ui("press", ALERTS, "Allow")
+            time.sleep(0.5)
+            break
 
 
 def start_app():
@@ -344,7 +305,7 @@ def finder_health():
             shown = titles(finder_menu([file]))
         except Failed as error:
             shown = [str(error)]
-        if "Copy Path" in shown:
+        if "Copy path" in shown:
             print(f"health: rows show after {tried}", flush=True)
             break
         print(f"health: no rows after {tried}; engine offers {ctl('finder-menu', file, check=False)[:120]!r}", flush=True)

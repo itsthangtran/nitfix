@@ -1,39 +1,28 @@
-# toggle-mic-mute. BlackHole 2ch is the microphone, and BlackHole 16ch the output that is listened to:
-# muting an input also silences what its own loopback hands out.
+# toggle-mic-mute. The virtual BlackHole input is the microphone.
 . /tmp/nitfix/scripts/media/lib.sh
-# The golden VM pins this permission to an older build, and macOS then holds back sound to a device that also has inputs.
-grant Microphone
-loopback_on 2ch 16ch; ear=$(device "BlackHole 16ch"); drive set-output "$ear" >/dev/null; osascript -e 'set volume output volume 100 without output muted'
-T=toggle-mic-mute; hotkey $T k; echo "  input $(drive input)"
-mic_is() { [ "$(drive input-muted | cut -d' ' -f1)" = "$1" ]; }
+loopback_on
+T=toggle-mic-mute; item="Mute the microphone"; hotkey $T k; echo "  input $(drive input)"
+mic_is() { [ "$(drive input-muted)" = "$1" ]; }
 shows() { axdump nitfix 3 | grep -q "$1"; }
-hides() { ! shows "$1"; }
-ask() { nitfixctl run $T --args "{\"state\":\"$1\"}"; }
-loud() { awk "BEGIN {exit !(\"$1\" + 0 > 0)}"; }
-press_and_hear() { (sleep 0.7; press 40) & level=$(drive hear "$ear"); wait $!; echo "    level $level"; }
+checked() { tray | python3 -c 'import json, sys
+def rows(all): return [row for one in all for row in [one, *rows(one.get("children", []))]]
+sys.exit(not any(row["title"] == sys.argv[1] and row.get("checked") for row in rows(json.load(sys.stdin))))' "$item"; }
+unchecked() { ! checked; }
 
-check $T "no icon before" hides "Microphone is"
-nitfixctl enable $T; nitfixctl set $T '{"menu-bar-icon":"always","sound-effects":true,"indicator":true}'
-check $T "the icon says the microphone is on" until_true 5 shows "Microphone is on"
-check $T "nothing plays before" eq "$(drive hear "$ear")" 0.0000
-press_and_hear; check $T "the hotkey mutes the input" mic_is 1; check $T "muting plays a sound" loud "$level"
-check $T "the icon follows" until_true 3 shows "Microphone is muted"
-sleep 2; press_and_hear; check $T "again unmutes" mic_is 0; check $T "unmuting plays a sound" loud "$level"; sleep 2
-press 40; check $T "a message says it is muted" until_true 3 shows "Microphone muted"; shot mic-muted; sleep 3
-press 40; check $T "a message says it is on" until_true 3 shows "Microphone on"; shot mic-on; sleep 3
+check $T "the microphone starts on" mic_is 0; check $T "no check mark" unchecked
+tray "$item" >/dev/null; check $T "the menu item mutes it" until_true 5 mic_is 1
+check $T "a message says so" until_true 3 shows "Microphone muted"; shot mic-muted; check $T "check mark" checked
+tray "$item" >/dev/null; check $T "the menu item turns it on" until_true 5 mic_is 0
+check $T "a message says so too" until_true 3 shows "Microphone on"; shot mic-on; check $T "no check mark again" unchecked
+press 40; check $T "the shortcut mutes" until_true 5 mic_is 1; press 40; check $T "and turns it on" until_true 5 mic_is 0
 
-# The sound keeps the first change busy, so the requests in between have to wait.
-drive mute-changes 6 >/tmp/changes & watcher=$!
-sleep 0.5; for state in on off on off on off; do ask $state >/dev/null; sleep 0.05; done; wait $watcher
-check $T "six quick requests change the input twice, to the last one" eq "$(cat /tmp/changes)" "0 1 0"
-
-nitfixctl set $T '{"menu-bar-icon":"muted","sound-effects":false,"indicator":false}'
-check $T "icon only while muted: none" until_true 5 hides "Microphone is"
-press_and_hear; check $T "sound off: silent" eq "$level" 0.0000; check $T "message off: none" hides "Microphone muted"
-check $T "icon only while muted: there" shows "Microphone is muted"; check $T "reports the state" eq "$(ask get)" on
-click_on nitfix "Microphone is muted"; check $T "a click on the icon unmutes" until_true 5 mic_is 0
-tray | grep -i micro; tray "Toggle microphone mute"; check $T "the menu item mutes" until_true 5 mic_is 1
-sleep 0.5; tray "Toggle microphone mute"; check $T "and unmutes" until_true 5 mic_is 0
-nitfixctl disable $T; nitfixctl hotkey $T none; press 40; sleep 1; check $T "off: the hotkey does nothing" mic_is 0; verdict $T
-loopback_off
-log show --last 4m --predicate 'process == "nitfix" AND subsystem CONTAINS "nitfix"' --style compact | tail -8
+drive mute-changes 5 >/tmp/changes & watcher=$!
+sleep 0.5; for n in 1 2 3 4 5; do press 40; done; wait $watcher; echo "    states $(cat /tmp/changes)"
+check $T "five quick presses end muted" mic_is 1
+crash_nitfix; check $T "a mute by hand stays after a crash" mic_is 1; check $T "and the menu shows it" checked
+quit_nitfix; check $T "and after quitting" mic_is 1; start_nitfix
+tray "$item" >/dev/null; check $T "the menu turns it on again" until_true 5 mic_is 0
+crash_nitfix; quit_nitfix; check $T "a microphone that is on stays on" mic_is 0; start_nitfix
+nitfixctl disable $T; check $T "off: not in the menu" eq "$(tray | grep -c "$item")" 0
+press 40; sleep 1; check $T "off: the shortcut does nothing" mic_is 0; verdict $T
+loopback_off; log_tail; exit $FAILED

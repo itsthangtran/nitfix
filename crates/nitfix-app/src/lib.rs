@@ -1,4 +1,4 @@
-//! The menu bar menu and the Settings window, plus the argument parser of `nitfixctl`.
+//! The menu bar menu and the window, plus the argument parser of `nitfixctl`.
 
 pub mod apps;
 pub mod ctl;

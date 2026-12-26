@@ -1,12 +1,11 @@
 use super::{names, options};
 use nitfix_core::{
-    FeatureId, Group, Kind, Permission,
+    CATALOG, FeatureId, Group, Kind, Permission,
     ipc::FeatureState,
     settings::{Control, Hotkey},
 };
-use rune::{LoginItemStatus, TextEdit, Tx};
-use rune_kit::{NumberFieldState, ShortcutRecorderState, shell::PaneState};
-use serde::Deserialize;
+use rune::LoginItemStatus;
+use rune_kit::ShortcutRecorderState;
 use serde_json::{Map, Value};
 use std::{
     collections::{BTreeSet, HashMap},
@@ -17,13 +16,18 @@ use std::{
 /// What the window asks the app to do. State changes at once; the engine's next snapshot corrects it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Command {
-    /// Files that the person opened with this app.
-    ImportSettings(Vec<PathBuf>),
+    /// The whole choice of the first screen.
+    TurnOn(Vec<FeatureId>),
     Enable(FeatureId, bool),
     SetOptions(FeatureId, Value),
     SetHotkey(FeatureId, Option<Hotkey>),
     AllowPermission(Permission),
-    RefreshPermissions,
+    /// Opens the system's list of Finder extensions.
+    ShowFinderExtension,
+    /// Rereads the permissions and the Finder extension. Answers with [`State::set_access`].
+    RefreshAccess,
+    /// Keeps rereading them while the permission step is on screen, so it follows System Settings.
+    WatchAccess(bool),
     LaunchAtLogin(bool),
     OpenLoginSettings,
     ShowWindow,
@@ -34,85 +38,64 @@ pub enum Command {
     },
     /// Looks up display names and answers with [`State::name_apps`].
     NameApps(Vec<String>),
-    /// Starts or stops the shortcut inspector. Findings arrive through [`State::set_inspection`].
-    Inspect(bool),
-    /// Shows what the inspector is doing already.
-    FollowInspector,
-    RevealApp(String),
-    Copy(String),
 }
 
-/// What the shortcut inspector found for one key press.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct Finding {
-    pub combo: String,
-    pub system: Vec<String>,
-    pub apps: Vec<FoundApp>,
-    pub front: Option<FoundApp>,
-    /// Nitfix itself uses the combination.
-    #[serde(default)]
-    pub own: bool,
-    #[serde(default)]
-    pub notes: Vec<String>,
-}
-
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct FoundApp {
-    pub name: String,
-    pub bundle: String,
-    pub path: String,
-    /// `tap` for a process that sees every key, `likely` for one that reacted, `front` for the active one.
-    pub evidence: String,
-}
-
-/// A feature's option, or with an empty key the feature's own hotkey.
+/// A feature and the key of one of its options.
 pub type Slot = (FeatureId, String);
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Screen {
+    /// Before the person confirmed anything, with what is selected so far.
+    Welcome {
+        fixes: BTreeSet<FeatureId>,
+        login: bool,
+    },
+    /// Right after the choice: what macOS still has to allow.
+    Access,
+    Settings,
+}
+
+/// What macOS lets Nitfix do.
+#[derive(Default)]
+pub(super) struct Access {
+    pub allowed: Vec<Permission>,
+    pub finder_extension: bool,
+}
+
+/// Something an enabled feature cannot work without.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Page {
-    General,
-    Permissions,
-    ShortcutInspector,
-    Group(Group),
+pub(super) enum Need {
+    Permission(Permission),
+    FinderExtension,
 }
 
 pub struct State {
+    pub(super) screen: Screen,
     pub(super) features: Arc<Vec<FeatureState>>,
-    pub(super) permissions: Vec<(Permission, bool)>,
+    /// Unknown until the first answer, so nothing is reported missing too early.
+    pub(super) access: Option<Access>,
     pub(super) login: LoginItemStatus,
-    pub(super) page: Page,
-    pub(super) search: TextEdit,
     pub(super) notice: Option<String>,
     pub(super) expanded: BTreeSet<FeatureId>,
-    pub(super) texts: HashMap<Slot, TextEdit>,
-    pub(super) numbers: HashMap<Slot, NumberFieldState>,
-    pub(super) recorders: HashMap<Slot, ShortcutRecorderState>,
+    pub(super) recorders: HashMap<FeatureId, ShortcutRecorderState>,
     pub(super) open_choice: Option<Slot>,
     pub(super) app_names: HashMap<String, String>,
-    pub(super) sidebar: PaneState,
-    pub(super) detecting: bool,
-    pub(super) finding: Option<Finding>,
     send: Box<dyn Fn(Command)>,
 }
 
 impl State {
-    pub fn new(send: impl Fn(Command) + 'static) -> Self {
+    pub fn new(first_run: bool, send: impl Fn(Command) + 'static) -> Self {
+        let recommended = || CATALOG.iter().filter(|entry| entry.recommended).map(|entry| entry.id).collect();
         Self {
+            screen: if first_run { Screen::Welcome { fixes: recommended(), login: true } } else { Screen::Settings },
             features: Arc::default(),
-            permissions: Vec::new(),
+            access: None,
             login: LoginItemStatus::Disabled,
-            page: Page::General,
-            search: TextEdit::new(""),
             notice: None,
             expanded: BTreeSet::new(),
-            texts: HashMap::new(),
-            numbers: HashMap::new(),
             recorders: HashMap::new(),
             open_choice: None,
             app_names: HashMap::new(),
-            sidebar: PaneState::new(216.0).range(190.0, 300.0),
-            detecting: false,
-            finding: None,
             send: Box::new(send),
         }
     }
@@ -121,7 +104,7 @@ impl State {
         (self.send)(command);
     }
 
-    pub fn feature(&self, id: FeatureId) -> Option<&FeatureState> {
+    pub(super) fn feature(&self, id: FeatureId) -> Option<&FeatureState> {
         self.features.binary_search_by_key(&id, |state| state.id).ok().map(|index| &self.features[index])
     }
 
@@ -139,8 +122,8 @@ impl State {
         }
     }
 
-    pub fn set_permissions(&mut self, permissions: Vec<(Permission, bool)>) {
-        self.permissions = permissions;
+    pub fn set_access(&mut self, allowed: Vec<Permission>, finder_extension: bool) {
+        self.access = Some(Access { allowed, finder_extension });
     }
 
     pub fn set_login(&mut self, login: LoginItemStatus) {
@@ -151,95 +134,96 @@ impl State {
         self.notice = Some(notice);
     }
 
-    pub(super) fn is_missing(&self, permission: Permission) -> bool {
-        self.permissions.contains(&(permission, false))
+    pub fn screen(&self) -> &Screen {
+        &self.screen
     }
 
-    /// Saves edits and stops listening for keys, because the page is going away.
+    pub(super) fn choose(&mut self, id: FeatureId) {
+        if let Screen::Welcome { fixes, .. } = &mut self.screen
+            && !fixes.remove(&id)
+        {
+            fixes.insert(id);
+        }
+    }
+
+    pub(super) fn choose_login(&mut self, on: bool) {
+        if let Screen::Welcome { login, .. } = &mut self.screen {
+            *login = on;
+        }
+    }
+
+    /// An entry waiting for approval is registered too.
+    pub(super) fn is_registered(&self) -> bool {
+        self.login.is_enabled() || self.login == LoginItemStatus::RequiresApproval
+    }
+
+    pub(super) fn launch_at_login(&mut self, on: bool) {
+        self.login = if on { LoginItemStatus::Enabled } else { LoginItemStatus::Disabled };
+        self.send(Command::LaunchAtLogin(on));
+    }
+
+    /// Turns on the chosen fixes and everything that waits for a click.
+    pub fn confirm(&mut self) {
+        let Screen::Welcome { fixes, login } = std::mem::replace(&mut self.screen, Screen::Access) else { return };
+        let wanted = |id: &FeatureId| id.descriptor().kind != Kind::Behavior || fixes.contains(id);
+        let ids: Vec<_> = CATALOG.iter().map(|entry| entry.id).filter(wanted).collect();
+        for state in Arc::make_mut(&mut self.features) {
+            state.enabled |= wanted(&state.id);
+        }
+        self.send(Command::TurnOn(ids));
+        if login != self.is_registered() {
+            self.launch_at_login(login);
+        }
+        if self.missing().is_empty() {
+            self.screen = Screen::Settings;
+        } else {
+            self.send(Command::WatchAccess(true));
+        }
+    }
+
+    /// Everything the enabled features need, most needed first.
+    pub(super) fn needs(&self) -> Vec<Need> {
+        let enabled = || self.features.iter().filter(|state| state.enabled).map(|state| state.id.descriptor());
+        let permissions = names::PERMISSIONS
+            .into_iter()
+            .filter(|permission| enabled().any(|entry| entry.needs.contains(permission)))
+            .map(Need::Permission);
+        let extension = enabled().any(|entry| entry.kind == Kind::FinderItem).then_some(Need::FinderExtension);
+        permissions.chain(extension).collect()
+    }
+
+    pub(super) fn has(&self, need: Need) -> bool {
+        self.access.as_ref().is_none_or(|access| match need {
+            Need::Permission(permission) => access.allowed.contains(&permission),
+            Need::FinderExtension => access.finder_extension,
+        })
+    }
+
+    pub(super) fn missing(&self) -> Vec<Need> {
+        let mut needs = self.needs();
+        needs.retain(|need| !self.has(*need));
+        needs
+    }
+
+    /// The window is closing. An unconfirmed first screen stays for the next time.
     pub fn leave(&mut self) {
-        self.commit_fields();
-        if self.detecting {
-            self.inspect(false);
-        }
-    }
-
-    pub(super) fn inspect(&mut self, on: bool) {
-        self.detecting = on;
-        if on {
-            self.finding = None;
-        }
-        self.send(Command::Inspect(on));
-    }
-
-    /// `finding` is the inspector's JSON, `null` before the first key press.
-    pub fn set_inspection(&mut self, detecting: bool, finding: &str) {
-        self.detecting = detecting;
-        if let Ok(Some(finding)) = serde_json::from_str(finding) {
-            self.finding = Some(finding);
-        }
-    }
-
-    pub fn show(&mut self, page: Page) {
-        self.leave();
-        self.search = TextEdit::new("");
         self.open_choice = None;
-        self.page = page;
-        match page {
-            Page::Permissions => self.send(Command::RefreshPermissions),
-            Page::ShortcutInspector if self.is_enabled(FeatureId::ShortcutInspector) => {
-                self.send(Command::FollowInspector)
-            }
-            _ => {}
+        if self.screen == Screen::Access {
+            self.screen = Screen::Settings;
+            self.send(Command::WatchAccess(false));
         }
     }
 
     /// Rereads what can change in System Settings while the window is in the background.
     pub fn refresh(&self) {
-        self.send(Command::RefreshPermissions);
+        self.send(Command::RefreshAccess);
     }
 
     pub fn show_window(&self) {
         self.send(Command::ShowWindow);
     }
 
-    /// Handles `nitfix://permissions`, `nitfix://feature/<slug>`, and anything else as General.
-    /// Links come from any web page, so they only navigate.
-    pub fn open_url(&mut self, url: &str, tx: &mut Tx) {
-        let target = url.split_once("://").map_or("", |(_, rest)| rest.trim_end_matches('/'));
-        let feature = target.strip_prefix("feature/").and_then(FeatureId::from_slug);
-        match feature {
-            Some(id) => self.go_to(id, tx),
-            None if target == "permissions" => self.show(Page::Permissions),
-            None => self.show(Page::General),
-        }
-        self.send(Command::ShowWindow);
-    }
-
-    pub fn go_to(&mut self, id: FeatureId, tx: &mut Tx) {
-        self.reveal(id);
-        tx.scroll_into_view(id.slug());
-    }
-
-    pub(super) fn is_enabled(&self, id: FeatureId) -> bool {
-        self.feature(id).is_some_and(|state| state.enabled)
-    }
-
-    pub fn open_files(&mut self, paths: &[PathBuf], _tx: &mut Tx) {
-        self.send(Command::ImportSettings(paths.to_vec()));
-    }
-
-    /// Shows a feature on its own page with its options open.
-    pub fn reveal(&mut self, id: FeatureId) {
-        self.show(Page::Group(id.descriptor().group));
-        self.expand(id, true);
-    }
-
-    pub fn search_for(&mut self, query: &str) {
-        self.search = TextEdit::new(query);
-    }
-
     pub(super) fn enable(&mut self, id: FeatureId, on: bool) {
-        self.commit_fields();
         let Some(state) = self.feature_mut(id) else { return };
         state.enabled = on;
         state.problem = None;
@@ -249,10 +233,9 @@ impl State {
         self.send(Command::Enable(id, on));
     }
 
-    pub(super) fn expand(&mut self, id: FeatureId, on: bool) {
-        self.commit_fields();
+    pub fn expand(&mut self, id: FeatureId, on: bool) {
         self.open_choice = None;
-        if on && self.feature(id).is_some_and(has_options) {
+        if on {
             self.expanded.insert(id);
             self.load_editors(id);
         } else {
@@ -271,110 +254,47 @@ impl State {
         self.send(Command::SetOptions(*id, options));
     }
 
-    pub(super) fn set_hotkey(&mut self, slot: &Slot, hotkey: Option<Hotkey>) {
-        if !slot.1.is_empty() {
-            return self.set_option(slot, serde_json::json!(hotkey));
-        }
-        if let Some(state) = self.feature_mut(slot.0) {
+    pub(super) fn set_hotkey(&mut self, id: FeatureId, hotkey: Option<Hotkey>) {
+        if let Some(state) = self.feature_mut(id) {
             state.hotkey = hotkey;
-            self.send(Command::SetHotkey(slot.0, hotkey));
+            self.send(Command::SetHotkey(id, hotkey));
         }
     }
 
     pub fn add_app(&mut self, slot: &Slot, bundle: String, name: String) {
         self.app_names.insert(bundle.clone(), name);
-        self.add_item(slot, bundle);
-    }
-
-    /// Appends to a list option, or replaces a single one.
-    pub(super) fn add_item(&mut self, slot: &Slot, item: String) {
         let Some(state) = self.feature(slot.0) else { return };
-        let list = state
-            .specs
-            .iter()
-            .any(|spec| spec.key == slot.1 && matches!(spec.control, Control::AppList | Control::FolderList));
-        if !list {
-            return self.set_option(slot, item.into());
-        }
-        let mut items = options::list(state, &slot.1);
-        if !items.contains(&item) {
-            items.push(item);
-            self.set_option(slot, items.into());
+        let mut apps = options::apps(state, &slot.1);
+        if !apps.contains(&bundle) {
+            apps.push(bundle);
+            self.set_option(slot, apps.into());
         }
     }
 
-    pub(super) fn remove_from_list(&mut self, slot: &Slot, item: &str) {
+    pub(super) fn remove_app(&mut self, slot: &Slot, bundle: &str) {
         let Some(state) = self.feature(slot.0) else { return };
-        let mut items = options::list(state, &slot.1);
-        items.retain(|kept| kept != item);
-        self.set_option(slot, items.into());
+        let mut apps = options::apps(state, &slot.1);
+        apps.retain(|kept| kept != bundle);
+        self.set_option(slot, apps.into());
     }
 
     pub fn name_apps(&mut self, names: Vec<(String, String)>) {
         self.app_names.extend(names);
     }
 
-    /// Saves text and numbers still being typed. A field that leaves the window gets no blur event.
-    pub fn commit_fields(&mut self) {
-        let mut changed = Vec::new();
-        for &id in &self.expanded {
-            let Some(state) = self.feature(id) else { continue };
-            for spec in &state.specs {
-                let slot = (id, spec.key.clone());
-                let value = match &spec.control {
-                    Control::Text { default } => self
-                        .texts
-                        .get(&slot)
-                        .filter(|edit| edit.text != options::text(state, &spec.key, default))
-                        .map(|edit| Value::String(edit.text.clone())),
-                    Control::Number { default, min, max, .. } => self
-                        .numbers
-                        .get(&slot)
-                        .and_then(NumberFieldState::value)
-                        .map(|value| value.clamp(*min, *max))
-                        .filter(|value| *value != options::number(state, &spec.key, *default))
-                        .map(options::number_value),
-                    _ => None,
-                };
-                changed.extend(value.map(|value| (slot, value)));
-            }
-        }
-        for (slot, value) in changed {
-            self.set_option(&slot, value);
-        }
-    }
-
-    /// Fills the field state behind an expanded feature, leaving a field in use alone.
+    /// Fills what the options of an expanded feature show, leaving a recorder in use alone.
     fn load_editors(&mut self, id: FeatureId) {
-        let Ok(index) = self.features.binary_search_by_key(&id, |state| state.id) else { return };
-        let features = Arc::clone(&self.features);
-        let state = &features[index];
-        let mut unnamed = Vec::new();
-        if state.id.descriptor().kind == Kind::Action {
-            self.load_recorder((id, String::new()), state.hotkey);
-        }
+        let Some(state) = self.feature(id) else { return };
+        let mut unnamed: Vec<String> = Vec::new();
         for spec in &state.specs {
-            let slot = (id, spec.key.clone());
-            match &spec.control {
-                Control::Text { default } => {
-                    let saved = options::text(state, &spec.key, default);
-                    let edit = self.texts.entry(slot).or_insert_with(|| TextEdit::new(saved));
-                    if !edit.focused && edit.text != saved {
-                        *edit = TextEdit::new(saved);
-                    }
-                }
-                Control::Number { default, .. } => {
-                    let saved = options::number(state, &spec.key, *default);
-                    let field = self.numbers.entry(slot).or_insert_with(|| NumberFieldState::new(Some(saved)));
-                    if !field.is_focused() && field.value() != Some(saved) {
-                        field.set_value(Some(saved));
-                    }
-                }
-                Control::Hotkey => self.load_recorder(slot, options::hotkey(state, &spec.key)),
-                Control::App => unnamed.extend(options::string(state, &spec.key).map(str::to_owned)),
-                Control::AppList => unnamed.extend(options::list(state, &spec.key)),
-                Control::Switch { .. } | Control::Choice { .. } | Control::Folder | Control::FolderList => {}
+            if matches!(spec.control, Control::AppList) {
+                unnamed.extend(options::apps(state, &spec.key));
             }
+        }
+        let saved = state.hotkey.and_then(crate::hotkey::to_shortcut);
+        let recorder = self.recorders.entry(id).or_default();
+        if !recorder.is_recording() && recorder.shortcut() != saved.as_ref() {
+            *recorder = ShortcutRecorderState::new(saved);
         }
         unnamed.retain(|bundle| !self.app_names.contains_key(bundle));
         if !unnamed.is_empty() {
@@ -382,24 +302,7 @@ impl State {
         }
     }
 
-    fn load_recorder(&mut self, slot: Slot, hotkey: Option<Hotkey>) {
-        let saved = hotkey.and_then(crate::hotkey::to_shortcut);
-        let recorder = self.recorders.entry(slot).or_default();
-        if !recorder.is_recording() && recorder.shortcut() != saved.as_ref() {
-            *recorder = ShortcutRecorderState::new(saved);
-        }
+    pub(super) fn members(&self, group: Group) -> impl Iterator<Item = &FeatureState> {
+        self.features.iter().filter(move |state| state.id.descriptor().group == group)
     }
-
-    pub(super) fn groups(&self) -> impl Iterator<Item = (Group, usize)> {
-        names::GROUPS.into_iter().filter_map(|group| {
-            let mut members = self.features.iter().filter(|state| state.id.descriptor().group == group).peekable();
-            members.peek()?;
-            Some((group, members.filter(|state| state.enabled).count()))
-        })
-    }
-}
-
-/// Actions always offer a hotkey.
-pub(super) fn has_options(state: &FeatureState) -> bool {
-    state.enabled && (!state.specs.is_empty() || state.id.descriptor().kind == Kind::Action)
 }

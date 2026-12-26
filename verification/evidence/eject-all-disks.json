@@ -1,16 +1,16 @@
 {
-  "commit": "bdc2e4d110bdb26e4ce187132c6d43e8e1f4f48c",
+  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
   "macos": "27.3",
   "env": "vm",
   "steps": [
     "turn on eject-all-disks",
-    "attach two disk images, click Eject all disks in the menu bar menu: both are gone",
-    "exclude NitfixTwo and click again: only NitfixOne is gone",
-    "turn it off: the row is gone and the disk stays"
+    "attach two disk images and click Eject all disks in the menu: both are gone",
+    "click it again with no disk: an alert says that no external disk is connected",
+    "turn it off: the row is gone"
   ],
-  "observed": "two mounted disk images were ejected; an excluded one stayed mounted",
+  "observed": "both disk images were ejected at once, and without a disk the app said so",
   "artifacts": [
-    "verification/scripts/files/downloads-and-disks.py",
+    "verification/scripts/finder/run.py",
     "verification/scripts/lib/drive.py",
     "verification/scripts/lib/ui.swift"
   ]
