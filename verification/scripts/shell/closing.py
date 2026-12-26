@@ -9,7 +9,7 @@ import json, pathlib, subprocess, sys, time
 import drive as d
 
 APP = "io.github.itsthangtran.nitfix"
-LAUNCHED = d.HOME / "Library/Application Support/Nitfix/launched"
+SETTINGS = d.HOME / "Library/Application Support/Nitfix/settings.json"
 SLUG = "screenshot-auto-preview"
 SETTING = ("com.apple.screencapture", "show-thumbnail")
 OFF, ON = "0", "1"
@@ -32,7 +32,7 @@ def tray(row):
 def first_launch():
     subprocess.run(["pkill", "-x", "nitfix"])
     d.until("the old copy to end", lambda: not pid())
-    LAUNCHED.unlink(missing_ok=True)
+    SETTINGS.unlink(missing_ok=True)
     d.start_app()
     d.until("the first window", window, 12)
     time.sleep(1)
