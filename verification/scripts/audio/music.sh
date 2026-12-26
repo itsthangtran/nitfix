@@ -8,6 +8,7 @@ drive media 16; check $B "off: the play key opens Music" until_true 12 running; 
 nitfixctl enable $B; sleep 1; drive media 16; until_true 8 running && echo "  Music started"; check $B "on: Music quits again" until_true 8 stopped; sleep 4; check $B "on: and stays closed" stopped
 sleep 8; drive click 700 400; open -a Music; check $B "on: opening it by hand works" until_true 10 running; sleep 4; check $B "on: and it stays open" running; stop
 nitfixctl set $B '{"only-media-keys":false}'; drive click 700 400; open -a Music; sleep 5; check $B "always: it quits" until_true 5 stopped
+drive hold-shift 9 & sleep 0.5; open -a Music; sleep 6; check $B "always, with Shift held: Music opens" running; wait $!; sleep 2; check $B "and stays open after that" running; stop
 nitfixctl set $B '{"only-media-keys":false,"launch-instead":"com.apple.TextEdit"}'; killall TextEdit 2>/dev/null; open -a Music; other() { pgrep -x TextEdit >/dev/null; }
 check $B "always: another app opens instead" until_true 10 other; killall TextEdit; nitfixctl disable $B; sleep 1
 open -a Music; sleep 4; check $B "off again: Music opens" running; verdict $B
@@ -20,6 +21,9 @@ osascript -e 'tell application "Music" to play playlist 1'; sleep 2; player; son
 open -a TextEdit; sleep 2; nitfixctl enable $K; sleep 1; drive media 16; check $K "play starts Music in the background" until_true 6 is playing
 check $K "TextEdit stays in front" eq "$(osascript -e 'tell application "System Events" to get name of first process whose frontmost is true')" TextEdit
 before=$(song); drive media 17; sleep 2; check $K "next goes to the other song" [ "$(song)" != "$before" ]
+second=$(song); osascript -e 'tell application "Music" to set player position to 10'; drive media 18; sleep 1.5
+check $K "previous goes to the start of the song" eq "$(song) $(osascript -e 'tell application "Music" to (player position < 8)')" "$second true"
+drive media 18; sleep 1.5; check $K "previous again goes to the song before" eq "$(song)" "$before"
 drive media 16; check $K "play again pauses" until_true 6 is paused
 stop; drive media 16; check $K "opens Music when it is closed" until_true 15 running
 nitfixctl disable $K; stop; killall TextEdit; verdict $K

@@ -1,0 +1,23 @@
+{
+  "commit": "925002abb03db714ed3bc5df77de5e2bf61a1095",
+  "macos": "27.3",
+  "env": "simulated",
+  "steps": [
+    "The media key and Shift are posted events, not presses on a keyboard.",
+    "tools/vm.sh lease a verification/scripts/audio/music.sh",
+    "off: the play key opens Music",
+    "on: Music quits again",
+    "on: and stays closed",
+    "on: opening it by hand works",
+    "on: and it stays open",
+    "always: it quits",
+    "always, with Shift held: Music opens",
+    "and stays open after that",
+    "always: another app opens instead",
+    "off again: Music opens"
+  ],
+  "observed": "The process list showed Music quitting after the play key opened it, staying open when opened by hand, quitting always with that option on, staying open with Shift held, and TextEdit opening in its place.",
+  "artifacts": [
+    "verification/scripts/audio/music.sh"
+  ]
+}

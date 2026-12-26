@@ -1,0 +1,33 @@
+{
+  "commit": "925002abb03db714ed3bc5df77de5e2bf61a1095",
+  "macos": "27.3",
+  "env": "simulated",
+  "steps": [
+    "The microphone is a stand-in: the virtual BlackHole 2ch input. The hotkey is a posted key.",
+    "tools/vm.sh lease a verification/scripts/audio/microphone.sh",
+    "no icon before",
+    "the icon says the microphone is on",
+    "nothing plays before",
+    "the hotkey mutes the input",
+    "muting plays a sound",
+    "the icon follows",
+    "again unmutes",
+    "unmuting plays a sound",
+    "a message says it is muted",
+    "a message says it is on",
+    "six quick requests change the input twice, to the last one",
+    "icon only while muted: none",
+    "sound off: silent",
+    "message off: none",
+    "icon only while muted: there",
+    "reports the state",
+    "a click on the icon unmutes",
+    "the menu item mutes",
+    "and unmutes",
+    "off: the hotkey does nothing"
+  ],
+  "observed": "Core Audio, read by a separate program, showed the input muted and unmuted by the hotkey, the menu item and a click on the icon. A second virtual device received both sounds, and none with the option off. A screenshot shows the message and the slashed icon. Six quick requests changed the input only twice and ended at the last one.",
+  "artifacts": [
+    "verification/scripts/audio/microphone.sh"
+  ]
+}

@@ -47,6 +47,12 @@ CLIENTS
 }
 # Compares the clipboard without printing what it holds.
 clip_is() { [ "$(pbpaste)" = "$1" ] || { echo "       the clipboard holds something else than '$1'"; return 1; }; }
+# tray [item]: prints the rows of Nitfix's menu, or clicks one.
+tray() {
+  local source=/tmp/nitfix/scripts/lib/ui.swift
+  if ! cmp -s "$source" ~/v/ui.swift || [ ! -x ~/v/ui ]; then swiftc -swift-version 5 -suppress-warnings -o ~/v/ui "$source" && cp "$source" ~/v/ui.swift; fi
+  ~/v/ui tray io.github.itsthangtran.nitfix "$@"
+}
 # loopback_on <2ch|16ch>...: BlackHole gives the guest inputs, and outputs that can be listened to.
 # Left behind it slows the whole lane down, so it goes before the lease limit, also after a hang.
 loopback_on() {

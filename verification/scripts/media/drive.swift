@@ -126,6 +126,25 @@ case "input-muted": // mute switch and volume of the default input
     address.mSelector = kAudioDevicePropertyVolumeScalar
     AudioObjectGetPropertyData(input, &address, 0, nil, &size, &volume)
     print(muted == 9 ? "none" : "\(muted)", volume)
+case "mute-changes": // mute-changes <seconds>: every state the default input goes through
+    let input = audio(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultInputDevice, AudioObjectID(0))
+    let end = Date().addingTimeInterval(numbers[0])
+    var seen: [UInt32] = []
+    while Date() < end {
+        var state = UInt32(9), size = UInt32(4)
+        var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyMute, mScope: kAudioObjectPropertyScopeInput, mElement: 0)
+        AudioObjectGetPropertyData(input, &address, 0, nil, &size, &state)
+        if seen.last != state { seen.append(state) }
+        usleep(3_000)
+    }
+    print(seen.map(String.init).joined(separator: " "))
+case "hold-shift": // hold-shift <seconds>
+    for down in [true, false] {
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: 56, keyDown: down)!
+        event.flags = down ? .maskShift : []
+        event.post(tap: .cghidEventTap)
+        if down { usleep(UInt32(numbers[0] * 1_000_000)) }
+    }
 case "set-output":
     var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: 0)
     var id = AudioObjectID(numbers[0])
