@@ -19,8 +19,8 @@ shot() { screencapture -x "$OUT/$1.png"; }
 axdump() { drive tree "$@"; }
 eq() { [ "$1" = "$2" ] || { echo "       got '$1', wanted '$2'"; return 1; }; }
 pbcount() { osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSPasteboard.generalPasteboard.changeCount'; }
-# hotkey <slug> <key letter>: sets control+option+command+<key>, and press <key code> presses it.
-hotkey() { nitfixctl hotkey "$1" "ctrl+alt+cmd+$2" || nitfixctl hotkey "$1" "ctrl+opt+cmd+$2"; }
+# hotkey <slug> <key letter>: turns an action on with control+option+command+<key>; press <key code> presses it.
+hotkey() { nitfixctl enable "$1"; nitfixctl hotkey "$1" "ctrl+alt+cmd+$2" || nitfixctl hotkey "$1" "ctrl+opt+cmd+$2"; }
 press() { drive key "$1" ctrl opt cmd; }
 click_on() { # click_on <process> <pattern>: the middle of the first matching element.
   read -r x y w h <<<"$(axdump "$1" 12 | grep -m1 -- "$2" | sed -E 's/.*\|(-?[0-9]+),(-?[0-9]+)\|([0-9]+),([0-9]+)\|[^|]*$/\1 \2 \3 \4/')"
@@ -42,6 +42,12 @@ tray() {
   if ! cmp -s "$source" ~/v/ui.swift || [ ! -x ~/v/ui ]; then swiftc -swift-version 5 -suppress-warnings -o ~/v/ui "$source" && cp "$source" ~/v/ui.swift; fi
   ~/v/ui tray io.github.itsthangtran.nitfix "$@"
 }
+# Ends Nitfix the way a person does, or without warning, and starts it again.
+answers() { nitfixctl ping >/dev/null 2>&1; }
+ended() { ! pgrep -x nitfix >/dev/null; }
+quit_nitfix() { tray "Quit Nitfix" >/dev/null; until_true 10 ended || echo "  BAD  Nitfix did not quit"; }
+start_nitfix() { open -a Nitfix; until_true 15 answers; sleep 2; }
+crash_nitfix() { pkill -9 -x nitfix; until_true 5 ended; sleep 1; start_nitfix; }
 # loopback_on: BlackHole gives the guest a microphone. Left behind it slows the whole lane down,
 # so it goes before the lease limit, also after a hang.
 loopback_on() {
@@ -53,6 +59,10 @@ loopback_on() {
 }
 has_loopback() { drive outputs | grep -q "BlackHole 2ch"; }
 loopback_off() { trap - EXIT; [ -z "${GUARD:-}" ] || kill $GUARD 2>/dev/null; sudo rm -rf /Library/Audio/Plug-Ins/HAL/BlackHole*.driver; sudo killall coreaudiod; sleep 2; }
+
+# The guest agent's own question about screen recording covers the middle of the screen.
+allow_agent() { osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to click button "Allow" of window 1' >/dev/null 2>&1; }
+screencapture -x /tmp/prompt.png; until_true 3 allow_agent
 
 # Earlier leases can leave windows, settings and drivers behind.
 rm -f /tmp/nitfix/bad

@@ -23,6 +23,8 @@ check $C "a custom name works" [ "$(pbcount)" -gt "$count" ]; ls $dir; defaults 
 sips -s format png "$(newest)" --out /tmp/plain.png >/dev/null; xattr -c /tmp/plain.png; cp /tmp/plain.png $dir/photo.png; sleep 2
 check $C "another picture is not copied" eq "$(pbcount)" "$count"
 nitfixctl disable $C; count=$(pbcount); take; sleep 1.5; check $C "off again: nothing copied" eq "$(pbcount)" "$count"
+nitfixctl enable $C; quit_nitfix; count=$(pbcount); take; sleep 1.5; check $C "Nitfix quit: nothing copied" eq "$(pbcount)" "$count"
+start_nitfix; check $C "older screenshots are not copied at launch" eq "$(pbcount)" "$count"; take; sleep 1.5; check $C "started again: the next one is" [ "$(pbcount)" -gt "$count" ]
 osascript -e 'tell application "Finder" to close every window'
 verdict $C
 
