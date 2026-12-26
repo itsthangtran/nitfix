@@ -3,7 +3,7 @@
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 UI=/tmp/nitfix/ui
 ONLY="$*"
-[ -x "$UI" ] || clang -fobjc-arc -w -framework AppKit -framework ApplicationServices -framework Carbon -o "$UI" "$here/ui.m" || exit 1
+[ -x "$UI" ] || clang -fobjc-arc -w -framework AppKit -framework ApplicationServices -framework Carbon -framework AudioToolbox -framework CoreAudio -o "$UI" "$here/ui.m" || exit 1
 # Screenshots make macOS ask once more, in front of everything.
 [ -z "$("$UI" tree com.apple.UserNotificationCenter 1)" ] || osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to click button "Allow" of window 1' >/dev/null
 # A password prompt that an earlier run left open turns Secure Keyboard Entry on.
@@ -65,3 +65,27 @@ PLIST
   open -n "$app" --args "$2"
   within 8 pgrep -xq "$1"; sleep 1.5
 }
+
+# Starts Nitfix again with the stand-in for trackpad and wake (see stand-in.m) loaded. The app's code
+# stays as built; only the copy in the guest is signed again, without the runtime that refuses it.
+load_stand_in() {
+  local library=/tmp/nitfix/stand-in.dylib app=/Applications/Nitfix.app
+  TOUCH=/tmp/nitfix/touch
+  clang -dynamiclib -fobjc-arc -w -framework AppKit -o $library "$here/stand-in.m" || exit 1
+  codesign --force --sign - $library
+  pkill -x nitfix; within 5 not pgrep -xq nitfix
+  sudo codesign --force --sign - --preserve-metadata=identifier,entitlements $app 2>/dev/null
+  [ -p $TOUCH ] || mkfifo $TOUCH
+  exec 8<>$TOUCH
+  open --env DYLD_INSERT_LIBRARIES=$library --env NITFIX_STAND_IN=$TOUCH $app
+  within 15 nitfixctl ping >/dev/null; sleep 1
+  vmmap "$(pgrep -x nitfix)" 2>/dev/null | grep -q stand-in.dylib || { echo "the stand-in is not loaded" >&2; exit 1; }
+}
+# touch_done: waits until every frame written so far is delivered.
+touch_done() { rm -f /tmp/nitfix/done; echo "done /tmp/nitfix/done" >$TOUCH; within 10 test -e /tmp/nitfix/done; sleep "${1:-0.4}"; }
+# frames <count> <ms>: that many fingers resting in a row, for that long, one frame every 8 ms.
+frames() { awk -v n="$1" -v ms="$2" 'BEGIN { for (t = 0; t < ms; t += 8) { printf "8 %d", n; for (i = 0; i < n; i++) printf " %.3f 0.5", 0.25 + i * 0.1; print "" } }'; }
+# tap <count>: fingers land and lift one after the other, timed like the taps recorded on a MacBook.
+tap() { { frames 1 8; [ "$1" -lt 3 ] || frames $(($1 - 1)) 8; frames "$1" 64; frames 1 16; echo "8 0"; } >$TOUCH; }
+# slide <x> <from y> <to y> [count]: fingers beside each other move in 50 frames, then lift.
+slide() { awk -v x="$1" -v a="$2" -v b="$3" -v n="${4:-1}" 'BEGIN { for (s = 0; s <= 50; s++) { printf "8 %d", n; for (i = 0; i < n; i++) printf " %.3f %.4f", x + i * 0.1, a + (b - a) * s / 50; print "" } print "8 0" }' >$TOUCH; }
