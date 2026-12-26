@@ -66,6 +66,24 @@ impl Store {
         self.settings.features.get(&id)
     }
 
+    /// No feature of this version was ever changed.
+    pub fn is_new(&self) -> bool {
+        self.settings.features.is_empty()
+    }
+
+    /// Turns features on with a single write.
+    pub fn enable_all(&mut self, ids: &[FeatureId]) -> Result<()> {
+        let old = self.settings.features.clone();
+        for id in ids {
+            self.settings.features.entry(*id).or_default().enabled = true;
+        }
+        let saved = self.save();
+        if saved.is_err() {
+            self.settings.features = old;
+        }
+        saved
+    }
+
     /// Changes one entry and saves. The change is undone when saving fails.
     pub fn update(&mut self, id: FeatureId, change: impl FnOnce(&mut Entry)) -> Result<()> {
         let old = self.settings.features.get(&id).cloned();

@@ -56,13 +56,9 @@ final class FinderSync: FIFinderSync {
             if let symbol = entry.symbol {
                 item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
             }
-            if entry.children.isEmpty {
-                // No target: Finder sends the action to this extension's principal object.
-                item.action = #selector(runPick(_:))
-                item.tag = picks.add(Pick(id: entry.id, arg: entry.arg, invocation: invocation))
-            } else {
-                item.submenu = makeMenu(entry.children, invocation: invocation, picks: &picks)
-            }
+            // No target: Finder sends the action to this extension's principal object.
+            item.action = #selector(runPick(_:))
+            item.tag = picks.add(Pick(id: entry.id, arg: entry.arg, invocation: invocation))
             menu.addItem(item)
         }
         return menu
