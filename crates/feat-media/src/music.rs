@@ -292,7 +292,12 @@ fn control(bundle: &str, command: Command) -> Result<()> {
         if bundle == MUSIC {
             OWN_LAUNCH.mark();
         }
+        let front = apps::frontmost();
         apps::launch(bundle, false)?;
+        if let Some(front) = front {
+            let player = bundle.to_owned();
+            std::thread::Builder::new().name("nitfix-front".into()).spawn(move || keep_front(&front, &player))?;
+        }
     }
     // A player that has just started refuses commands until its library is loaded.
     let deadline = Instant::now() + Duration::from_secs(if started { 12 } else { 1 });
@@ -305,6 +310,25 @@ fn control(bundle: &str, command: Command) -> Result<()> {
             return Err(error);
         }
         std::thread::sleep(Duration::from_millis(500));
+    }
+}
+
+/// Spotify comes to the front when it starts, even when opened in the background. Gives the front
+/// back once, so a user who then goes to the player stays there.
+fn keep_front(front: &apps::App, player: &str) {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while Instant::now() < deadline {
+        match apps::frontmost() {
+            Some(now) if now.bundle == player => {
+                if let Err(error) = apps::activate(front.pid) {
+                    log::error(format_args!("{} did not come back to the front: {error:#}", front.bundle));
+                }
+                return;
+            }
+            // The user went somewhere else.
+            Some(now) if now.pid != front.pid => return,
+            _ => std::thread::sleep(Duration::from_millis(50)),
+        }
     }
 }
 
@@ -393,6 +417,7 @@ mod tests {
         assert_eq!(order(&json!(0), &json!({ "target": "podcasts" }))?, None);
         Ok(())
     }
+
     #[test]
     fn media_keys_are_taken_once_per_press_and_volume_keys_pass() {
         let sent = Arc::new(Mutex::new(Vec::new()));
