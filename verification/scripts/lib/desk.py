@@ -233,10 +233,10 @@ def run_desk(cases, artifact, cleanup):
                     except Exception as error:
                         print(f"  cleanup: {error}")
         return run
-    # Without saved settings the welcome window opens and would lie among the test windows.
+    # Without a saved choice the welcome window opens and would lie among the test windows.
     sh("pkill", "-x", "nitfix", check=False)
     until("the app to end", ended)
-    write(HOME / "Library/Application Support/Nitfix/settings.json", '{"features": {}}')
+    write(HOME / "Library/Application Support/Nitfix/settings.json", '{"features": {"keep-awake": {"enabled": false}}}')
     try:
         run_cases({slug: tidy(slug, case) for slug, case in cases.items()}, artifact)
     finally:
