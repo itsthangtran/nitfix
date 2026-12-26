@@ -1,6 +1,8 @@
 # Rows that need an input device: cycle-audio-input, toggle-mic-mute, sound-menu-inputs.
 . /tmp/nitfix/scripts/media/lib.sh
-loopback_on 2ch 16ch; hole=$(device "BlackHole 2ch"); echo "  input $(drive input)"; state() { drive input-muted | cut -d' ' -f1; }
+# The golden VM pins this permission to an older build, and macOS then holds back sound to a device that also has inputs.
+grant Microphone
+loopback_on 2ch 16ch; hole=$(device "BlackHole 2ch"); other_hole=$(device "BlackHole 16ch"); echo "  input $(drive input)"; state() { drive input-muted | cut -d' ' -f1; }
 input_is() { [ "$(drive input)" = "$1" ]; }; mic_is() { [ "$(state)" = "$1" ]; }
 
 C=cycle-audio-input; first=$(drive input); [ "$first" = "BlackHole 2ch" ] && other="BlackHole 16ch" || other="BlackHole 2ch"
@@ -12,7 +14,10 @@ T=toggle-mic-mute; hotkey $T k; icon() { axdump nitfix 3 | grep -q "$1"; }; no_i
 check $T "no icon before" no_icon
 nitfixctl enable $T; nitfixctl set $T '{"menu-bar-icon":"always","sound-effects":true,"indicator":true}'
 check $T "the icon says the microphone is on" until_true 5 icon "Microphone is on"
-drive set-output "$hole"; osascript -e 'set volume output volume 100 without output muted'; (sleep 0.7; press 40) & level=$(drive hear "$hole"); wait $!
+# Listen on the device that is not the microphone: muting an input also silences what its own loopback hands out.
+echo "  input $(drive input)"; drive set-output "$other_hole"; osascript -e 'set volume output volume 100 without output muted'
+level=$(drive hear "$other_hole"); check $T "nothing plays before" eq "$level" 0.0000
+(sleep 0.7; press 40) & level=$(drive hear "$other_hole"); wait $!
 check $T "the hotkey mutes" until_true 5 mic_is 1; echo "    level $level"; check $T "with a sound" awk "BEGIN {exit !(\"$level\" + 0 > 0)}"; check $T "the icon follows" until_true 5 icon "Microphone is muted"
 press 40; check $T "again unmutes" until_true 5 mic_is 0; sleep 2; press 40; until_true 5 icon "Microphone is muted"; shot mic-muted; check $T "reports the state" eq "$(nitfixctl run $T --args '{"state":"get"}')" on
 click_on nitfix "Microphone is muted"; check $T "a click on the icon unmutes" until_true 5 mic_is 0
