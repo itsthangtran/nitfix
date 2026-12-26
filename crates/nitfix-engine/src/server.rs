@@ -1,7 +1,7 @@
-//! The socket that the Finder extension and Shortcuts talk to, and `nitfixctl` in control builds.
+//! The socket that the Finder extension talks to, and `nitfixctl` in control builds.
 
 use crate::{
-    gate::{self, Gate},
+    gate::Gate,
     handle::StartError,
     runtime::{Command, MENU_BUDGET},
 };
@@ -137,7 +137,7 @@ fn converse(stream: &UnixStream, commands: &Sender<Command>, gate: &dyn Gate) ->
         log::error(format_args!("control connection refused: {error:#}"));
         return send(
             stream,
-            &Response::Error { message: "Nitfix only accepts requests from its own extensions".into() },
+            &Response::Error { message: "Nitfix only accepts requests from its own extension".into() },
         );
     }
     stream.set_read_timeout(Some(IO_TIMEOUT))?;
@@ -147,23 +147,14 @@ fn converse(stream: &UnixStream, commands: &Sender<Command>, gate: &dyn Gate) ->
         return Ok(());
     }
     let response = match serde_json::from_str(&line) {
-        Ok(request) => respond(request, commands, gate, start),
+        Ok(request) => respond(request, commands, start),
         Err(error) => Response::Error { message: format!("Unreadable request: {error}") },
     };
     send(stream, &response)
 }
 
-fn respond(mut request: Request, commands: &Sender<Command>, gate: &dyn Gate, start: Instant) -> Response {
+fn respond(request: Request, commands: &Sender<Command>, start: Instant) -> Response {
     let quitting = || Response::Error { message: "Nitfix is quitting".into() };
-    if !gate.is_unattended()
-        && let Some(question) = gate::question(&mut request)
-    {
-        match gate.confirm(&question) {
-            Ok(true) => {}
-            Ok(false) => return Response::Error { message: "Cancelled".into() },
-            Err(error) => return Response::Error { message: format!("{error:#}") },
-        }
-    }
     match request {
         // Answered here so that a busy engine still counts as running.
         Request::Ping => Response::Pong { version: env!("CARGO_PKG_VERSION").into(), pid: std::process::id() },

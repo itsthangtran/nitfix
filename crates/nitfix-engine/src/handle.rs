@@ -9,13 +9,13 @@ use crate::{
     store::Store,
     system::{Mac, System},
 };
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow};
 use nitfix_core::{
-    Feature, FeatureId, Invocation, Kind, Output, Permission,
+    Feature, FeatureId, Invocation, Output, Permission,
     ipc::{FeatureState, Request, Response},
     settings::Hotkey,
 };
-use nitfix_platform::{apps, log, main_thread, panels, paths, permissions, services};
+use nitfix_platform::{apps, log, main_thread, paths, permissions};
 use serde_json::Value;
 use std::{
     fmt,
@@ -28,8 +28,6 @@ use std::{
 
 const PERMISSION_POLL: Duration = Duration::from_secs(2);
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
-/// macOS gives up on a service after about 30 seconds.
-const SERVICE_TIMEOUT: Duration = Duration::from_secs(25);
 
 #[derive(Debug)]
 pub enum StartError {
@@ -83,10 +81,7 @@ impl Engine {
             gate: Arc::new(OwnParts::default()),
             poll: PERMISSION_POLL,
         };
-        let handle = Self::start_with(parts, Box::new(on_change))?;
-        let service = handle.clone();
-        services::register(move |request| service.serve(request));
-        Ok(handle)
+        Self::start_with(parts, Box::new(on_change))
     }
 
     pub(crate) fn start_with(parts: Parts, on_change: OnChange) -> Result<EngineHandle, StartError> {
@@ -193,29 +188,5 @@ impl EngineHandle {
         {
             reply(Response::Error { message: "Nitfix is quitting".into() });
         }
-    }
-
-    fn serve(&self, request: services::Request) -> Result<Option<String>> {
-        let id = FeatureId::from_slug(&request.slug)
-            .filter(|id| id.descriptor().kind == Kind::Service)
-            .ok_or_else(|| anyhow!("Unknown service {}", request.slug))?;
-        if !self.snapshot().iter().any(|state| state.id == id && state.enabled) {
-            // macOS lists every service, also the ones that are off, and shows no error of ours.
-            let title = id.descriptor().title;
-            let message = format!("Turn on {title} in Nitfix first");
-            panels::offer(title, &message, "Open Settings", move || {
-                if let Err(error) = apps::open_url(&format!("nitfix://feature/{}", id.slug())) {
-                    log::error(format_args!("the page of {} did not open: {error:#}", id.slug()));
-                }
-            });
-            bail!(message);
-        }
-        let (tx, rx) = mpsc::channel();
-        let invocation = Invocation { paths: request.paths, text: request.text, ..Invocation::default() };
-        self.run(id, invocation, move |result| {
-            let _ = tx.send(result);
-        });
-        let output = main_thread::wait(&rx, SERVICE_TIMEOUT).ok_or_else(|| anyhow!("The service took too long"))??;
-        Ok(output.text)
     }
 }

@@ -1,14 +1,25 @@
 # Nitfix
 
-More than 200 small macOS fixes in one menu bar app. Each fix is off until you turn it on.
+Fixes a few things in macOS that annoy people every day. Works right after you turn it on.
 
-Cut and paste files in Finder. Close windows from Mission Control. Make the green button fill the screen. Copy text from any part of the screen. The [feature list](docs/features.md) has every fix and its status.
+**It fixes**
 
-Nitfix is free, open source and collects no data. It needs macOS 27 on Apple silicon.
+- Cut and paste files in Finder with Command+X and Command+V
+- Make an empty text file in Finder with Option+N
+- No more apps lost to an accidental Command+Q
+- Click the Dock icon of the app you are using to hide it
+- Minimized windows come back when you switch to their app
+- The play key no longer opens Music
+- Apps quit when you close their last window
+- The green button fills the screen instead of opening a new Space
 
-## Status
+**It adds to the menu bar:** keep the Mac awake, mute the microphone, next sound output, clear all notifications, eject all disks, show or hide desktop icons.
 
-This is an early release. Settings marks a feature **Experimental** until someone has watched it work in the running app and recorded the evidence. Experimental features may fail or do nothing. If one misbehaves, turn it off and [open an issue](https://github.com/itsthangtran/nitfix/issues).
+**It captures the screen:** copy text from any part of it, scan QR codes, pick a color, copy new screenshots, open new screenshots for markup.
+
+**It adds to the Finder menu:** Open in Terminal, Open in a code editor, Copy path, New text file.
+
+That is the whole app: [23 features](docs/features.md). Nitfix is free, open source and collects no data. It needs macOS 27 on Apple silicon.
 
 ## Install
 
@@ -16,23 +27,23 @@ This is an early release. Settings marks a feature **Experimental** until someon
 2. Move Nitfix to the Applications folder.
 3. Open Nitfix. macOS blocks it, because this release is not notarized by Apple.
 4. Open System Settings > Privacy & Security, scroll to the message about Nitfix and click **Open Anyway**.
+5. Choose the fixes you want and click **Turn on**. Nothing on your Mac changes before that.
 
 The app is signed without an Apple Developer ID, so macOS may ask for its permissions again after an update.
 
 ## Permissions
 
-Nitfix asks for a permission only when you turn on a feature that needs it. The Permissions page in Settings shows what each one is for.
-
 | Permission | Used for |
 | --- | --- |
 | Accessibility | Keys, clicks and windows of other apps |
-| Screen Recording | Text, code and color capture |
-| Full Disk Access | Settings of some Apple apps |
-| Automation | Finder and other apps you control with Nitfix |
+| Screen Recording | Copying text and scanning codes on the screen |
+| Automation | Making files in Finder and opening your terminal |
 
 System Settings gives Accessibility another name in newer versions of macOS: "Device Control and Data Access" in 27.2.1 and "System & App Protection Override" in 27.3. Nitfix shows the name that your Mac uses.
 
 macOS may also say that Nitfix wants to "bypass the system private window picker". It asks this about apps that capture a part of the screen you choose, and it asks again from time to time.
+
+When you turn a fix off or quit Nitfix, your Mac works as it did before.
 
 ## Build
 
@@ -52,13 +63,13 @@ open build/Nitfix.app
 
 | Path | Contents |
 | --- | --- |
-| `catalog/` | Every feature. Settings, Services and the feature list are generated from it. |
+| `catalog/` | Every feature. The app and the feature list are generated from it. |
 | `crates/nitfix-core` | Types with no Apple APIs |
 | `crates/nitfix-platform` | The only crate that calls Apple APIs or uses `unsafe` |
-| `crates/feat-*` | The features, by area |
+| `crates/nitfix-features` | The features |
 | `crates/nitfix-engine` | Runs features on one thread and serves the socket |
-| `crates/nitfix-app` | Menu bar and Settings, drawn with [Rune](https://github.com/anomalyco/rune) |
-| `apple/` | Finder extension, Shortcuts actions and the Apple Intelligence helper, in Swift |
+| `crates/nitfix-app` | Menu bar and window, drawn with [Rune](https://github.com/anomalyco/rune) |
+| `apple/` | Finder extension, in Swift |
 | `verification/` | Scripts that drive the app in a VM, and the evidence they produced |
 
 ## Work on it with coding agents
@@ -69,7 +80,9 @@ The order of trust is types and crate boundaries first, then lints and tests, th
 
 ## Thanks
 
-The feature set is inspired by [Supercharge](https://sindresorhus.com/supercharge) by Sindre Sorhus, a polished paid app worth buying. Nitfix is an independent project that shares no code with it. The event format for switching Spaces was learned from InstantSpaceSwitcher.
+Many of these ideas come from [Supercharge](https://sindresorhus.com/supercharge) by Sindre Sorhus, a polished paid app that does far more. Nitfix is an independent project that shares no code with it.
+
+Nitfix 0.1 had 296 features. The [last version of it](https://github.com/itsthangtran/nitfix/tree/v0.1.2) stays available as source.
 
 ## License
 

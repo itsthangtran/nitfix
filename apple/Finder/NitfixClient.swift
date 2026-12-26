@@ -47,8 +47,6 @@ enum JSONValue: Codable, Hashable, Sendable {
 struct Invocation: Encodable, Sendable {
     var paths: [String] = []
     var container: String?
-    var text: String?
-    var args: JSONValue = .null
 }
 
 struct Request: Encodable, Sendable {
@@ -56,22 +54,6 @@ struct Request: Encodable, Sendable {
     var id: String?
     var arg: JSONValue?
     var invocation: Invocation?
-    var on: Bool?
-    var options: JSONValue?
-
-    static let list = Request(op: "list")
-
-    static func enable(_ id: String, _ on: Bool) -> Request {
-        Request(op: "enable", id: id, on: on)
-    }
-
-    static func setOptions(_ id: String, _ options: JSONValue) -> Request {
-        Request(op: "set-options", id: id, options: options)
-    }
-
-    static func run(_ id: String, _ invocation: Invocation) -> Request {
-        Request(op: "run", id: id, invocation: invocation)
-    }
 
     static func finderMenu(_ invocation: Invocation) -> Request {
         Request(op: "finder-menu", invocation: invocation)
@@ -101,23 +83,9 @@ struct MenuEntry: Decodable, Sendable {
     }
 }
 
-struct Output: Decodable, Sendable {
-    let text: String?
-    let paths: [String]?
-}
-
-struct FeatureState: Decodable, Sendable {
-    let id: String
-    let enabled: Bool
-    let options: JSONValue?
-    let problem: String?
-}
-
 struct Response: Decodable, Sendable {
     let status: String
-    let features: [FeatureState]?
     let entries: [MenuEntry]?
-    let output: Output?
     let message: String?
 }
 

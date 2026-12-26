@@ -27,20 +27,8 @@ pub enum Signal {
         bundle: String,
         pid: i32,
     },
-    VolumeMounted {
-        path: PathBuf,
-    },
-    WillSleep,
     DidWake,
-    ScreenLocked,
     ScreenUnlocked,
-    PasteboardChanged {
-        count: i64,
-    },
-    /// A path changed under a directory passed to `Host::watch`.
-    PathChanged {
-        path: PathBuf,
-    },
     /// A `Host::wake_after` timer fired.
     Timer {
         token: u64,
@@ -74,29 +62,16 @@ pub struct Output {
     pub paths: Vec<PathBuf>,
 }
 
-pub enum FilterSlot {
-    /// Sees events first. Only the hyper key and input locks.
-    Early,
-    Normal,
-}
-
 /// What the engine offers a running feature.
 pub trait Host {
-    fn add_filter(&self, id: FeatureId, slot: FilterSlot, filter: Box<dyn InputFilter>);
+    fn add_filter(&self, id: FeatureId, filter: Box<dyn InputFilter>);
     fn remove_filters(&self, id: FeatureId);
     /// Cloneable sender for filters and worker threads. Arrives as `Signal::Custom`.
     fn poster(&self, id: FeatureId) -> Box<dyn Fn(&'static str, Value) + Send + Sync>;
     fn wake_after(&self, id: FeatureId, delay: Duration, token: u64);
-    fn watch(&self, id: FeatureId, dir: PathBuf);
-    fn unwatch(&self, id: FeatureId);
     /// This feature's saved options. `Null` until the user changes one.
     fn options(&self, id: FeatureId) -> Value;
     fn set_options(&self, id: FeatureId, value: Value);
-    /// Runs another feature's action.
-    fn invoke(&self, id: FeatureId, invocation: Invocation);
-    /// Flips a switch as if the user did, and saves it. Takes effect after the current call
-    /// returns, so a feature may turn itself off from any of its methods.
-    fn set_enabled(&self, id: FeatureId, on: bool);
 }
 
 pub trait Feature: Send {
@@ -116,7 +91,6 @@ pub trait Feature: Send {
         Ok(())
     }
 
-    /// The engine answers `args.state` (`get`, `on`, `off`, `toggle`) of behaviors itself.
     fn run(&mut self, _invocation: &Invocation, _host: &dyn Host) -> Result<Output> {
         bail!("{} is not an action", self.id().slug())
     }
