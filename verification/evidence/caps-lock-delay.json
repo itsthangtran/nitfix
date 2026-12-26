@@ -1,0 +1,18 @@
+{
+  "commit": "925002abb03db714ed3bc5df77de5e2bf61a1095",
+  "macos": "27.3",
+  "env": "simulated",
+  "steps": [
+    "The wake is a posted wake notice, because the VM cannot sleep; Caps Lock itself was pressed on a real MacBook Air, not in the VM",
+    "MacBook Air (M2, macOS 27.2.1), 25 December, app installed with tools/host.sh at 187a88a: the owner tapped Caps Lock quickly with the feature on, while a separate program logged the Caps Lock state",
+    "VM: tools/vm.sh lease b verification/scripts/keyboard/run.sh caps-lock-setting, which reads the setting CapsLockDelayOverride with hidutil",
+    "restart the guest, then tools/vm.sh lease b verification/scripts/keyboard/run.sh caps-lock-restarted"
+  ],
+  "observed": "MacBook: every quick tap changed the light, and the log shows each change. VM: hidutil read 0 after turning the feature on. Another program set it to 250; after the posted wake notice it was 0 again, and after quitting and opening Nitfix too. Once off, the wake notice changed nothing and the value stayed 0 until the restart; after the restart the setting was gone, which is the normal delay of macOS. Tapping Caps Lock after a real sleep was not tried.",
+  "artifacts": [
+    "verification/scripts/keyboard/run.sh",
+    "verification/scripts/input/lib.sh",
+    "verification/scripts/input/stand-in.m",
+    ".claude/skills/verify-nitfix/features/keyboard.md"
+  ]
+}
