@@ -126,23 +126,6 @@ fn message(error: *mut NSError) -> Option<String> {
     unsafe { error.as_ref() }.map(|error| error.localizedDescription().to_string())
 }
 
-/// Starts the app, or brings a running one forward when `activate` is set.
-pub fn launch(bundle: &str, activate: bool) -> Result<()> {
-    let app = app_url(bundle)?;
-    let configuration = NSWorkspaceOpenConfiguration::configuration();
-    configuration.setActivates(activate);
-    let (tx, rx) = mpsc::channel();
-    let done = RcBlock::new(move |_: *mut NSRunningApplication, error: *mut NSError| {
-        let _ = tx.send(message(error));
-    });
-    NSWorkspace::sharedWorkspace().openApplicationAtURL_configuration_completionHandler(
-        &app,
-        &configuration,
-        Some(&done),
-    );
-    settled(&rx)
-}
-
 /// Opens a web link, a deep link, or a settings pane in its default app.
 pub fn open_url(target: &str) -> Result<()> {
     if NSWorkspace::sharedWorkspace().openURL(&*url(target)?) {

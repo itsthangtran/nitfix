@@ -2,7 +2,7 @@
 
 use super::Prefs;
 use anyhow::Result;
-use nitfix_platform::{log, signals, spotlight_meta};
+use nitfix_platform::{file_meta, log, signals};
 use std::{
     collections::HashSet,
     ffi::OsStr,
@@ -116,8 +116,8 @@ fn is_screenshot(path: &Path, own_name: Option<&str>) -> bool {
     let ending = path.extension().and_then(OsStr::to_str).unwrap_or_default();
     !name.starts_with('.')
         && PICTURES.iter().any(|known| known.eq_ignore_ascii_case(ending))
-        && !spotlight_meta::is_download(path)
-        && (spotlight_meta::is_capture(path) || own_name.is_some_and(|own| name.starts_with(own)))
+        && !file_meta::is_download(path)
+        && (file_meta::is_capture(path) || own_name.is_some_and(|own| name.starts_with(own)))
 }
 
 struct Known {

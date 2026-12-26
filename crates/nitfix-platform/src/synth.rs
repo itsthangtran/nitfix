@@ -12,24 +12,6 @@ pub fn post(events: &[Synth]) {
     events.iter().flat_map(build).for_each(|event| send(&event));
 }
 
-/// Posts keys to one app, also while another one has the keyboard.
-pub fn post_to(pid: i32, events: &[Synth]) {
-    events.iter().flat_map(build).for_each(|event| CGEvent::post_to_pid(pid, Some(&event)));
-}
-
-pub fn move_pointer((x, y): (f64, f64)) {
-    if let Some(event) = CGEvent::new_mouse_event(None, CGEventType::MouseMoved, CGPoint { x, y }, CGMouseButton::Left)
-    {
-        send(&mark(event));
-    }
-}
-
-/// Global position of the pointer.
-pub fn pointer() -> (f64, f64) {
-    let point = CGEvent::location(CGEvent::new(None).as_deref());
-    (point.x, point.y)
-}
-
 fn send(event: &CGEvent) {
     CGEvent::post(CGEventTapLocation::SessionEventTap, Some(event));
 }
