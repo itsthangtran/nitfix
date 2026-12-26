@@ -1,6 +1,6 @@
 # Nitfix
 
-Fixes a few things in macOS that annoy people every day. Works right after you turn it on.
+Fixes a few things in macOS that annoy people every day. Works right after you turn it on and allow what macOS asks.
 
 **It fixes**
 
@@ -37,13 +37,13 @@ The app is signed without an Apple Developer ID, so macOS may ask for its permis
 | --- | --- |
 | Accessibility | Keys, clicks and windows of other apps |
 | Screen Recording | Copying text and scanning codes on the screen |
-| Automation | Making files in Finder and opening your terminal |
+| Automation | Making files in Finder |
 
 System Settings gives Accessibility another name in newer versions of macOS: "Device Control and Data Access" in 27.2.1 and "System & App Protection Override" in 27.3. Nitfix shows the name that your Mac uses.
 
 macOS may also say that Nitfix wants to "bypass the system private window picker". It asks this about apps that capture a part of the screen you choose, and it asks again from time to time.
 
-When you turn a fix off or quit Nitfix, your Mac works as it did before.
+When you turn a fix off or quit Nitfix, your Mac works as it did before. Two menu actions last until you undo them: a muted microphone stays muted, and hidden desktop icons stay hidden.
 
 ## Build
 
