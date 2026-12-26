@@ -92,7 +92,7 @@ fn turning_on_enables_the_choice_and_everything_that_waits_for_a_click() {
     window.click("choose-finder-cut-paste");
     window.click("choose-screenshot-copy");
     window.click("turn-on");
-    let expected: Vec<_> = CATALOG
+    let mut expected: Vec<_> = CATALOG
         .iter()
         .filter(|entry| match entry.id {
             FeatureId::FinderCutPaste => false,
@@ -101,7 +101,25 @@ fn turning_on_enables_the_choice_and_everything_that_waits_for_a_click() {
         })
         .map(|entry| Command::Enable(entry.id, true))
         .collect();
+    expected.push(Command::LaunchAtLogin(true));
     assert_eq!(*window.sent.borrow(), expected);
+}
+
+#[test]
+fn launch_at_login_can_be_declined_on_the_first_screen() {
+    let mut window = Window::first_run();
+    window.click("choose-launch-at-login");
+    assert_eq!(*window.sent.borrow(), []);
+    window.click("turn-on");
+    assert!(!window.sent.borrow().iter().any(|command| matches!(command, Command::LaunchAtLogin(_))));
+}
+
+#[test]
+fn a_failed_login_item_is_reported_after_the_first_run_is_done() {
+    let mut window = Window::first_run();
+    window.click("turn-on");
+    window.update(|state| state.set_notice("macOS refused.".into()));
+    assert!(window.shows("macOS refused.") && window.shows("One more step"));
 }
 
 #[test]

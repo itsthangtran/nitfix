@@ -196,7 +196,7 @@ fn run() -> anyhow::Result<()> {
         .accessory()
         .standard_menus()
         .windowless()
-        // `release_gpu_when_closed` corrupts the hidden view of this Rune version at the next update.
+        // Leave out `release_gpu_when_closed`: it corrupts the hidden view of this Rune version at the next update.
         .on_close(|state, _| state.leave())
         .on_quit(|state, _| state.leave())
         // A menu bar app has no main menu that would answer Command+Q.

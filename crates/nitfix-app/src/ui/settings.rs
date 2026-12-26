@@ -26,7 +26,7 @@ pub(super) fn page(s: &State, k: &Kit, layer: &mut Vec<El>) -> El {
             page.child(section(names::group(group), k).child(small(names::group_note(group), k).px(4.0)).child(card));
     }
     page = page.child(section("Nitfix", k).child(card(login_lines(s, k).into_iter(), k))).child(about(k));
-    scroll("scroll-settings", Some(s), page, k)
+    scroll("scroll-settings", s, page, k)
 }
 
 fn section(name: &str, k: &Kit) -> El {
@@ -34,15 +34,10 @@ fn section(name: &str, k: &Kit) -> El {
 }
 
 fn login_lines(s: &State, k: &Kit) -> Vec<El> {
-    // An entry waiting for approval is registered, so the switch must be able to remove it.
-    let waiting = s.login == LoginItemStatus::RequiresApproval;
-    let on = s.login.is_enabled() || waiting;
+    let on = s.is_registered();
     let control = switch(on, "Launch at login", k)
         .key("switch-launch-at-login")
-        .on_toggle(move |s: &mut State| {
-            s.login = if on { LoginItemStatus::Disabled } else { LoginItemStatus::Enabled };
-            s.send(Command::LaunchAtLogin(!on));
-        })
+        .on_toggle(move |s: &mut State| s.launch_at_login(!on))
         .build(k);
     let mut rows = vec![line(
         "launch-at-login",
@@ -51,7 +46,7 @@ fn login_lines(s: &State, k: &Kit) -> Vec<El> {
         control,
         k,
     )];
-    if waiting {
+    if s.login == LoginItemStatus::RequiresApproval {
         let open = Button::new("Open Settings")
             .on_press(|s: &mut State| s.send(Command::OpenLoginSettings))
             .build(k)

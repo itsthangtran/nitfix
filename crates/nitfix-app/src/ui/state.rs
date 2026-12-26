@@ -41,8 +41,11 @@ pub type Slot = (FeatureId, String);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Screen {
-    /// Before the person chose anything, with the fixes selected so far.
-    Welcome(BTreeSet<FeatureId>),
+    /// Before the person confirmed anything, with what is selected so far.
+    Welcome {
+        fixes: BTreeSet<FeatureId>,
+        login: bool,
+    },
     /// Right after the choice: what macOS still has to allow.
     Access,
     Settings,
@@ -80,7 +83,7 @@ impl State {
     pub fn new(first_run: bool, send: impl Fn(Command) + 'static) -> Self {
         let recommended = || CATALOG.iter().filter(|entry| entry.recommended).map(|entry| entry.id).collect();
         Self {
-            screen: if first_run { Screen::Welcome(recommended()) } else { Screen::Settings },
+            screen: if first_run { Screen::Welcome { fixes: recommended(), login: true } } else { Screen::Settings },
             features: Arc::default(),
             access: None,
             login: LoginItemStatus::Disabled,
@@ -132,20 +135,39 @@ impl State {
     }
 
     pub(super) fn choose(&mut self, id: FeatureId) {
-        if let Screen::Welcome(chosen) = &mut self.screen
-            && !chosen.remove(&id)
+        if let Screen::Welcome { fixes, .. } = &mut self.screen
+            && !fixes.remove(&id)
         {
-            chosen.insert(id);
+            fixes.insert(id);
         }
+    }
+
+    pub(super) fn choose_login(&mut self, on: bool) {
+        if let Screen::Welcome { login, .. } = &mut self.screen {
+            *login = on;
+        }
+    }
+
+    /// An entry waiting for approval is registered too.
+    pub(super) fn is_registered(&self) -> bool {
+        self.login.is_enabled() || self.login == LoginItemStatus::RequiresApproval
+    }
+
+    pub(super) fn launch_at_login(&mut self, on: bool) {
+        self.login = if on { LoginItemStatus::Enabled } else { LoginItemStatus::Disabled };
+        self.send(Command::LaunchAtLogin(on));
     }
 
     /// Turns on the chosen fixes and everything that waits for a click.
     pub fn confirm(&mut self) {
-        let Screen::Welcome(chosen) = std::mem::replace(&mut self.screen, Screen::Access) else { return };
+        let Screen::Welcome { fixes, login } = std::mem::replace(&mut self.screen, Screen::Access) else { return };
         for entry in CATALOG {
-            if entry.kind != Kind::Behavior || chosen.contains(&entry.id) {
+            if entry.kind != Kind::Behavior || fixes.contains(&entry.id) {
                 self.enable(entry.id, true);
             }
+        }
+        if login != self.is_registered() {
+            self.launch_at_login(login);
         }
         if self.missing().is_empty() {
             self.screen = Screen::Settings;

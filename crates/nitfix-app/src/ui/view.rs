@@ -28,7 +28,7 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
     let k = kit(cx);
     let mut layer = Vec::new();
     let screen = match &s.screen {
-        Screen::Welcome(chosen) => first_run::welcome(chosen, &k),
+        Screen::Welcome { fixes, login } => first_run::welcome(s, fixes, *login, &k),
         Screen::Access => first_run::access(s, &k),
         Screen::Settings => settings::page(s, &k, &mut layer),
     };
@@ -36,9 +36,9 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
 }
 
 /// The scrolling part of a screen. A new key starts at its top.
-pub(super) fn scroll(key: &str, s: Option<&State>, body: El, k: &Kit) -> El {
+pub(super) fn scroll(key: &str, s: &State, body: El, k: &Kit) -> El {
     let mut page = col().w_full().px(20.0).py(20.0).gap(16.0);
-    if let Some(notice) = s.and_then(|s| s.notice.as_ref()) {
+    if let Some(notice) = &s.notice {
         page = page.child(
             Callout::warning().description(notice).on_close(|s: &mut State| s.notice = None).build(k).key("notice"),
         );
