@@ -1,36 +1,27 @@
-//! Dismisses and opens notifications through the interface of Notification Center.
+//! Clears notifications through the interface of Notification Center.
 
-use crate::{
-    elements::{self, MENU_BAR_AGENT},
-    util,
-};
-use anyhow::{Result, bail};
-use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, Signal};
+use anyhow::{Context, Result, bail};
+use nitfix_core::{Feature, FeatureId, Host, Invocation, Output};
 use nitfix_platform::{
-    ax::{Element, Observer},
-    log, system_strings,
+    apps,
+    ax::{Element, Error},
+    log, panels, system_strings,
 };
-use serde_json::Value;
 use std::{
     path::Path,
-    sync::{
-        Arc, LazyLock, Mutex,
-        atomic::{AtomicBool, Ordering},
-    },
+    sync::{LazyLock, Mutex},
+    thread,
     time::{Duration, Instant},
 };
 
 const CENTER: &str = "com.apple.notificationcenterui";
+const MENU_BAR_AGENT: &str = "com.apple.MenuBarAgent";
 const CLOCK: &str = "com.apple.menuextra.clock";
 /// Exists only while Notification Center is open.
 const OPEN_MARK: &str = "widget-editor-button";
 const CLEAR_MENU: &str = "xmark";
 const WORDS: &str = "/System/Library/CoreServices/NotificationCenter.app/Contents/Resources/Localizable.loctable";
-const AUTOMATION_WORDS: &str =
-    "/System/Library/PrivateFrameworks/VoiceShortcuts.framework/Resources/Localizable.loctable";
 const TIME_LIMIT: Duration = Duration::from_secs(12);
-/// Notification Center can restart, which ends the watch.
-const RECHECK: Duration = Duration::from_secs(20);
 
 /// Two jobs at once would press things the other one is about to press.
 static WORK: Mutex<()> = Mutex::new(());
@@ -56,79 +47,105 @@ fn action_named<'a>(actions: &'a [String], words: &[String]) -> Option<&'a str> 
     actions.iter().rev().find(is_match).map(String::as_str)
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Kind {
-    Single,
-    Stack,
-    /// Titles the older notifications below the visible ones.
-    Heading,
+fn app(bundle: &str) -> Option<Element> {
+    apps::find(bundle).first().map(|app| Element::app(app.pid))
 }
 
-fn kind(role: &str, subrole: &str) -> Option<Kind> {
-    match subrole {
-        "AXNotificationCenterBanner" | "AXNotificationCenterAlert" => Some(Kind::Single),
-        "AXNotificationCenterBannerStack" | "AXNotificationCenterAlertStack" => Some(Kind::Stack),
-        _ => (role == "AXHeading").then_some(Kind::Heading),
+fn has(element: &Element, attribute: &str, value: &str) -> bool {
+    element.string(attribute).is_ok_and(|found| found == value)
+}
+
+/// Depth-first search through children, `depth` levels down.
+fn search(root: &Element, depth: usize, wanted: &dyn Fn(&Element) -> bool) -> Option<Element> {
+    if wanted(root) {
+        return Some(root.clone());
+    }
+    let children = if depth == 0 { return None } else { root.elements("AXChildren").unwrap_or_default() };
+    children.iter().find_map(|child| search(child, depth - 1, wanted))
+}
+
+/// Every match in reading order, without looking inside a match.
+fn collect(element: &Element, depth: usize, wanted: &dyn Fn(&Element) -> bool, found: &mut Vec<Element>) {
+    if wanted(element) {
+        found.push(element.clone());
+    } else if depth > 0 {
+        let children = element.elements("AXChildren").unwrap_or_default();
+        children.iter().for_each(|child| collect(child, depth - 1, wanted, found));
     }
 }
 
-struct Item {
-    element: Element,
-    kind: Kind,
-    id: String,
+/// An app that shows a menu or closes a window may answer too late, which is not a failure.
+fn act(element: &Element, action: &str) -> Result<()> {
+    match element.perform(action) {
+        Ok(()) | Err(Error::Timeout | Error::Gone) => Ok(()),
+        Err(error) => Err(error.into()),
+    }
 }
 
-fn collect(element: &Element, depth: usize, items: &mut Vec<Item>) {
-    let text = |name| element.string(name).unwrap_or_default();
-    if let Some(kind) = kind(&text("AXRole"), &text("AXSubrole")) {
-        items.push(Item { element: element.clone(), kind, id: text("AXIdentifier") });
-    } else if depth > 0 {
-        element.elements("AXChildren").unwrap_or_default().iter().for_each(|child| collect(child, depth - 1, items));
+fn press(element: &Element) -> Result<()> {
+    act(element, "AXPress")
+}
+
+/// Polls until `check` finds something.
+fn wait<T>(limit: Duration, check: impl Fn() -> Option<T>) -> Option<T> {
+    let end = Instant::now() + limit;
+    loop {
+        if let Some(found) = check() {
+            return Some(found);
+        }
+        if Instant::now() >= end {
+            return None;
+        }
+        thread::sleep(Duration::from_millis(20));
     }
 }
 
 /// The windows of Notification Center without desktop widgets.
-fn panels() -> Vec<Element> {
-    let Some((_, app)) = elements::app(CENTER) else { return Vec::new() };
-    let windows = app.windows().unwrap_or_default();
-    windows.into_iter().filter(|window| !elements::has(window, "AXSubrole", "AXUnknown")).collect()
-}
-
-/// Everything listed, newest first.
-fn listed() -> Vec<Item> {
-    let mut items = Vec::new();
-    panels().iter().for_each(|window| collect(window, 12, &mut items));
-    items
-}
-
-/// Only what is on screen as a banner or alert.
-fn visible() -> Vec<Item> {
-    let mut items = listed();
-    let end = items.iter().position(|item| item.kind == Kind::Heading).unwrap_or(items.len());
-    items.truncate(end);
-    items
+fn center_windows() -> Vec<Element> {
+    let windows = app(CENTER).and_then(|app| app.windows().ok()).unwrap_or_default();
+    windows.into_iter().filter(|window| !has(window, "AXSubrole", "AXUnknown")).collect()
 }
 
 fn find(id: &str) -> Option<Element> {
-    panels()
-        .iter()
-        .find_map(|window| elements::search(window, 12, &|element| elements::has(element, "AXIdentifier", id)))
+    center_windows().iter().find_map(|window| search(window, 12, &|element| has(element, "AXIdentifier", id)))
 }
 
-fn dismiss(item: &Item) -> Result<()> {
-    let actions = item.element.actions()?;
+fn is_notification(subrole: &str) -> bool {
+    matches!(
+        subrole,
+        "AXNotificationCenterBanner"
+            | "AXNotificationCenterAlert"
+            | "AXNotificationCenterBannerStack"
+            | "AXNotificationCenterAlertStack"
+    )
+}
+
+/// Banners on the screen and everything in Notification Center while it is open, newest first.
+fn notifications() -> Vec<Element> {
+    let mut found = Vec::new();
+    let wanted = |element: &Element| element.string("AXSubrole").is_ok_and(|subrole| is_notification(&subrole));
+    center_windows().iter().for_each(|window| collect(window, 12, &wanted, &mut found));
+    found
+}
+
+fn id(notification: &Element) -> String {
+    notification.string("AXIdentifier").unwrap_or_default()
+}
+
+fn dismiss(notification: &Element) -> Result<()> {
+    let actions = notification.actions()?;
     match action_named(&actions, &CLOSE_WORDS).or_else(|| action_named(&actions, &CLEAR_WORDS)) {
-        Some(action) => elements::act(&item.element, action),
+        Some(action) => act(notification, action),
         None => bail!("This notification has no button to close it"),
     }
 }
 
 /// Dismisses until the notification is really gone: one that still slides in ignores the first try.
-fn close(item: &Item, read: fn() -> Vec<Item>) -> Result<()> {
-    let is_gone = || read().iter().all(|other| other.id != item.id).then_some(());
+fn close(notification: &Element, name: &str) -> Result<()> {
+    let is_gone = || notifications().iter().all(|other| id(other) != name).then_some(());
     for _ in 0..3 {
-        let result = dismiss(item);
-        if elements::wait(Duration::from_millis(700), is_gone).is_some() {
+        let result = dismiss(notification);
+        if wait(Duration::from_millis(700), is_gone).is_some() {
             return Ok(());
         }
         result?;
@@ -137,16 +154,15 @@ fn close(item: &Item, read: fn() -> Vec<Item>) -> Result<()> {
 }
 
 /// Dismisses one after the other and reads the list again each time, since the rest moves up.
-fn dismiss_every(read: fn() -> Vec<Item>, wanted: impl Fn(&Item) -> bool) -> Result<()> {
+fn dismiss_every() -> Result<()> {
     let start = Instant::now();
     let mut stuck: Vec<String> = Vec::new();
     while start.elapsed() < TIME_LIMIT {
-        let next =
-            read().into_iter().find(|item| item.kind != Kind::Heading && !stuck.contains(&item.id) && wanted(item));
-        let Some(item) = next else { break };
-        if let Err(error) = close(&item, read) {
+        let next = notifications().into_iter().map(|item| (id(&item), item)).find(|(name, _)| !stuck.contains(name));
+        let Some((name, notification)) = next else { break };
+        if let Err(error) = close(&notification, &name) {
             log::error(format_args!("notification: {error:#}"));
-            stuck.push(item.id);
+            stuck.push(name);
         }
     }
     if !stuck.is_empty() {
@@ -156,19 +172,21 @@ fn dismiss_every(read: fn() -> Vec<Item>, wanted: impl Fn(&Item) -> bool) -> Res
 }
 
 fn press_clock() -> Result<()> {
-    let (_, clock) = elements::menu_bar_item(MENU_BAR_AGENT, &[CLOCK])?;
-    elements::press(&clock)
+    let bar = app(MENU_BAR_AGENT).context("The menu bar is not running")?.element("AXExtrasMenuBar")?;
+    let is_clock = |element: &Element| has(element, "AXRole", "AXMenuBarItem") && has(element, "AXIdentifier", CLOCK);
+    press(&search(&bar, 3, &is_clock).context("The clock is not in the menu bar")?)
 }
 
 fn clear_all() -> Result<()> {
+    let Ok(_working) = WORK.lock() else { bail!("Notifications stopped after an internal error") };
     let was_open = find(OPEN_MARK).is_some();
     if !was_open {
         press_clock()?;
-        if elements::wait(Duration::from_secs(3), || find(OPEN_MARK)).is_none() {
+        if wait(Duration::from_secs(3), || find(OPEN_MARK)).is_none() {
             bail!("Notification Center did not open");
         }
         // Older notifications slide in after the panel.
-        elements::wait(Duration::from_millis(700), || find(CLEAR_MENU));
+        wait(Duration::from_millis(700), || find(CLEAR_MENU));
     }
     let result = clear_open_center();
     if !was_open && find(OPEN_MARK).is_some() {
@@ -179,198 +197,38 @@ fn clear_all() -> Result<()> {
 
 fn clear_open_center() -> Result<()> {
     if let Some(menu) = find(CLEAR_MENU) {
-        elements::press(&menu)?;
+        press(&menu)?;
         // The last entry clears everything and the one before only banners.
-        let last = elements::wait(Duration::from_secs(2), || {
+        let last = wait(Duration::from_secs(2), || {
             let mut entries = Vec::new();
-            panels().iter().for_each(|window| menu_items(window, 14, &mut entries));
+            let wanted = |element: &Element| has(element, "AXRole", "AXMenuItem");
+            center_windows().iter().for_each(|window| collect(window, 14, &wanted, &mut entries));
             entries.pop()
         });
         if let Some(entry) = last {
-            elements::press(&entry)?;
-            elements::wait(Duration::from_secs(2), || {
-                listed().iter().all(|item| item.kind == Kind::Heading).then_some(())
-            });
+            press(&entry)?;
+            wait(Duration::from_secs(2), || notifications().is_empty().then_some(()));
         }
     }
-    dismiss_every(listed, |_| true)
+    dismiss_every()
 }
 
-fn menu_items(element: &Element, depth: usize, found: &mut Vec<Element>) {
-    if elements::has(element, "AXRole", "AXMenuItem") {
-        found.push(element.clone());
-    } else if depth > 0 {
-        element.elements("AXChildren").unwrap_or_default().iter().for_each(|child| menu_items(child, depth - 1, found));
-    }
-}
+pub struct ClearNotifications;
 
-/// The newest notification. A stack without the wanted action opens first.
-fn top(is_enough: impl Fn(&Item) -> bool) -> Result<Option<Item>> {
-    let first = || visible().into_iter().next();
-    let Some(item) = first() else { return Ok(None) };
-    if item.kind != Kind::Stack || is_enough(&item) {
-        return Ok(Some(item));
-    }
-    elements::press(&item.element)?;
-    let expanded = elements::wait(Duration::from_secs(2), || first().filter(|item| item.kind == Kind::Single));
-    Ok(Some(expanded.unwrap_or(item)))
-}
-
-#[derive(Clone, Copy)]
-pub enum Action {
-    ClearAll,
-    ClearVisible,
-    ClearTop,
-    ClickTop,
-}
-
-impl Action {
-    fn perform(self) -> Result<()> {
-        let Ok(_working) = WORK.lock() else { bail!("Notifications stopped after an internal error") };
-        match self {
-            Self::ClearAll => clear_all(),
-            Self::ClearVisible => dismiss_every(visible, |_| true),
-            Self::ClearTop => {
-                let can_close = |item: &Item| {
-                    item.element.actions().is_ok_and(|actions| action_named(&actions, &CLOSE_WORDS).is_some())
-                };
-                top(can_close)?.map_or(Ok(()), |item| close(&item, visible))
-            }
-            Self::ClickTop => top(|_| false)?.map_or(Ok(()), |item| elements::press(&item.element)),
-        }
-    }
-}
-
-impl Feature for Action {
+impl Feature for ClearNotifications {
     fn id(&self) -> FeatureId {
-        match self {
-            Self::ClearAll => FeatureId::ClearAllNotifications,
-            Self::ClearVisible => FeatureId::ClearVisibleNotifications,
-            Self::ClearTop => FeatureId::ClearTopNotification,
-            Self::ClickTop => FeatureId::ClickTopNotification,
-        }
+        FeatureId::ClearAllNotifications
     }
 
     fn run(&mut self, _: &Invocation, _: &dyn Host) -> Result<Output> {
-        let action = *self;
-        util::act(self.id(), move || action.perform())?;
+        let title = self.id().descriptor().title;
+        thread::Builder::new().name("nitfix-notifications".into()).spawn(move || {
+            if let Err(error) = clear_all() {
+                panels::failure(&format!("{title} did not work"), &error);
+                log::error(format_args!("clear notifications: {error:#}"));
+            }
+        })?;
         Ok(Output::default())
-    }
-}
-
-/// `Running your automation` in every language.
-fn notices() -> Vec<String> {
-    const PATTERN: &str = "Running %@";
-    const SUBJECT: &str = "your automation";
-    let rows = system_strings::read(Path::new(AUTOMATION_WORDS), &[PATTERN, SUBJECT]);
-    let mut notices: Vec<String> = rows.iter().map(|row| normal(&row[PATTERN].replace("%@", &row[SUBJECT]))).collect();
-    notices.push(normal(&PATTERN.replace("%@", SUBJECT)));
-    notices
-}
-
-fn normal(text: &str) -> String {
-    text.trim().trim_end_matches(['.', '…']).to_lowercase()
-}
-
-fn is_notice(notices: &[String], texts: &[String]) -> bool {
-    texts.iter().any(|text| notices.contains(&normal(text)))
-}
-
-fn texts(item: &Item) -> Vec<String> {
-    ["title", "body"]
-        .iter()
-        .filter_map(|id| {
-            elements::search(&item.element, 4, &|element| elements::has(element, "AXIdentifier", id))?
-                .string("AXValue")
-                .ok()
-        })
-        .collect()
-}
-
-#[derive(Default)]
-struct Scan {
-    running: AtomicBool,
-    again: AtomicBool,
-}
-
-#[derive(Default)]
-pub struct AutomationNotices {
-    notices: Arc<Vec<String>>,
-    scan: Arc<Scan>,
-    watch: Option<(i32, Observer)>,
-}
-
-impl AutomationNotices {
-    /// Attaches to Notification Center again if it restarted.
-    fn attach(&mut self, host: &dyn Host) -> Result<()> {
-        let Some((pid, _)) = elements::app(CENTER) else {
-            self.watch = None;
-            return Ok(());
-        };
-        if self.watch.as_ref().is_some_and(|(watched, _)| *watched == pid) {
-            return Ok(());
-        }
-        let post = host.poster(self.id());
-        let observer = Observer::new(pid, move |_, _| post("changed", Value::Null))?;
-        for notification in ["AXWindowCreated", "AXLayoutChanged"] {
-            observer.add(None, notification)?;
-        }
-        self.watch = Some((pid, observer));
-        self.look()
-    }
-
-    fn look(&self) -> Result<()> {
-        self.scan.again.store(true, Ordering::Release);
-        if self.scan.running.swap(true, Ordering::AcqRel) {
-            return Ok(());
-        }
-        let (scan, notices) = (self.scan.clone(), self.notices.clone());
-        util::background("automation-notices", move || {
-            let mut result = Ok(());
-            loop {
-                while scan.again.swap(false, Ordering::AcqRel) {
-                    let _working = WORK.lock();
-                    result = dismiss_every(visible, |item| is_notice(&notices, &texts(item)));
-                }
-                scan.running.store(false, Ordering::Release);
-                // A change between these two lines found the scan still running.
-                if !scan.again.load(Ordering::Acquire) || scan.running.swap(true, Ordering::AcqRel) {
-                    return result;
-                }
-            }
-        })
-        .inspect_err(|_| self.scan.running.store(false, Ordering::Release))
-    }
-}
-
-impl Feature for AutomationNotices {
-    fn id(&self) -> FeatureId {
-        FeatureId::DismissAutomationNotices
-    }
-
-    fn enable(&mut self, host: &dyn Host) -> Result<()> {
-        if self.notices.is_empty() {
-            self.notices = Arc::new(notices());
-        }
-        self.watch = None;
-        host.wake_after(self.id(), RECHECK, 1);
-        self.attach(host)
-    }
-
-    fn disable(&mut self, _: &dyn Host) -> Result<()> {
-        self.watch = None;
-        Ok(())
-    }
-
-    fn on_signal(&mut self, signal: &Signal, host: &dyn Host) -> Result<()> {
-        match signal {
-            Signal::Custom { name: "changed", .. } => self.look(),
-            Signal::Timer { .. } => {
-                host.wake_after(self.id(), RECHECK, 1);
-                self.attach(host)
-            }
-            _ => Ok(()),
-        }
     }
 }
 
@@ -399,20 +257,8 @@ mod tests {
     }
 
     #[test]
-    fn only_the_exact_notice_is_recognised() {
-        let notices = notices();
-        assert!(is_notice(&notices, &actions(&["Running your automation"])));
-        assert!(is_notice(&notices, &actions(&["Shortcuts", "Running your automation…"])));
-        assert!(is_notice(&notices, &actions(&["deine Automation läuft"])));
-        assert!(!is_notice(&notices, &actions(&["Mia", "I am running your automation again"])));
-        assert!(!is_notice(&notices, &[]));
-    }
-
-    #[test]
-    fn stacks_and_headings_are_told_apart() {
-        assert_eq!(kind("AXGroup", "AXNotificationCenterAlert"), Some(Kind::Single));
-        assert_eq!(kind("AXGroup", "AXNotificationCenterBannerStack"), Some(Kind::Stack));
-        assert_eq!(kind("AXHeading", ""), Some(Kind::Heading));
-        assert_eq!(kind("AXGroup", ""), None);
+    fn widgets_and_headings_are_not_notifications() {
+        assert!(is_notification("AXNotificationCenterAlert") && is_notification("AXNotificationCenterBannerStack"));
+        assert!(!is_notification("AXUnknown") && !is_notification(""));
     }
 }
