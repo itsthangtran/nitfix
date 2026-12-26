@@ -184,15 +184,6 @@ impl Element {
         copy(&value, AXValueType::CFRange)
     }
 
-    /// The text nearest to a global point, in an element with text.
-    pub fn range_at(&self, (x, y): (f64, f64)) -> Result<CFRange> {
-        let mut point = CGPoint { x, y };
-        let point = unsafe { AXValue::new(AXValueType::CGPoint, NonNull::from(&mut point).cast()) };
-        let point = point.ok_or(Error::WrongType)?;
-        let range = self.ask("AXRangeForPosition", &point)?;
-        copy(&range, AXValueType::CFRange)
-    }
-
     /// Where a part of the text is on the screen.
     pub fn bounds(&self, mut range: CFRange) -> Result<Rect> {
         let range = unsafe { AXValue::new(AXValueType::CFRange, NonNull::from(&mut range).cast()) };
@@ -216,10 +207,6 @@ impl Element {
         Ok(Rect { x, y, width, height })
     }
 
-    pub fn set_string(&self, name: &str, value: &str) -> Result<()> {
-        self.set(name, &CFString::from_str(value))
-    }
-
     pub fn set_flag(&self, name: &str, value: bool) -> Result<()> {
         self.set(name, CFBoolean::new(value))
     }
@@ -230,10 +217,6 @@ impl Element {
 
     pub fn set_size(&self, name: &str, (width, height): (f64, f64)) -> Result<()> {
         self.pack(name, AXValueType::CGSize, CGSize { width, height })
-    }
-
-    pub fn set_element(&self, name: &str, value: &Self) -> Result<()> {
-        self.set(name, &value.0)
     }
 
     pub fn set_elements(&self, name: &str, values: &[Self]) -> Result<()> {
@@ -248,12 +231,6 @@ impl Element {
         self.set_size("AXSize", size)?;
         self.set_point("AXPosition", (frame.x, frame.y))?;
         self.set_size("AXSize", size)
-    }
-
-    pub fn is_settable(&self, name: &str) -> Result<bool> {
-        let mut settable = 0;
-        status(unsafe { self.0.is_attribute_settable(&CFString::from_str(name), NonNull::from(&mut settable)) })?;
-        Ok(settable != 0)
     }
 
     pub fn actions(&self) -> Result<Vec<String>> {

@@ -1,6 +1,6 @@
 //! Running apps, launching, and default handlers.
 
-use crate::{main_thread, spaces, windows};
+use crate::{main_thread, spaces};
 use anyhow::{Context, Result, anyhow, bail};
 use block2::RcBlock;
 use objc2::{rc::Retained, rc::autoreleasepool};
@@ -12,7 +12,7 @@ use objc2_foundation::{NSArray, NSBundle, NSError, NSString, NSURL};
 use std::{
     path::{Path, PathBuf},
     sync::mpsc,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 const OPEN_TIMEOUT: Duration = Duration::from_secs(5);
@@ -50,35 +50,9 @@ pub fn running() -> Vec<App> {
     autoreleasepool(|_| NSWorkspace::sharedWorkspace().runningApplications().iter().map(|app| describe(&app)).collect())
 }
 
-/// Asks whether a shortcut may run, and stays in front of the person's app while the allowed action works.
-const SHORTCUTS_QUESTION: &str = "com.apple.WorkflowKit.ShortcutsViewService";
-
 /// The app a person works in.
 pub fn frontmost() -> Option<App> {
-    autoreleasepool(|_| {
-        let front = describe(&*by_pid(spaces::front_pid().ok()?).ok()?);
-        if front.bundle != SHORTCUTS_QUESTION {
-            return Some(front);
-        }
-        let behind = windows::on_screen().into_iter().find(|window| window.layer == 0 && window.pid != front.pid);
-        Some(describe(&*by_pid(behind?.pid).ok()?))
-    })
-}
-
-/// Whether Shortcuts asks if a shortcut may run, or runs the action that was just allowed.
-pub fn shortcuts_question_in_front() -> bool {
-    autoreleasepool(|_| {
-        let front = spaces::front_pid().and_then(by_pid);
-        front.is_ok_and(|app| app.bundleIdentifier().is_some_and(|id| id.to_string() == SHORTCUTS_QUESTION))
-    })
-}
-
-/// Waits until the question is gone, at most `limit`. Its end is an app switch, which closes an open menu bar window.
-pub fn wait_for_shortcuts_question(limit: Duration) {
-    let end = Instant::now() + limit;
-    while shortcuts_question_in_front() && Instant::now() < end {
-        std::thread::sleep(Duration::from_millis(50));
-    }
+    autoreleasepool(|_| Some(describe(&*by_pid(spaces::front_pid().ok()?).ok()?)))
 }
 
 pub fn find(bundle: &str) -> Vec<App> {
@@ -108,10 +82,6 @@ pub fn activate(pid: i32) -> Result<()> {
 pub fn hide(pid: i32) -> Result<()> {
     by_pid(pid)?.hide();
     Ok(())
-}
-
-pub fn unhide(pid: i32) -> Result<()> {
-    accepted(by_pid(pid)?.unhide(), "show")
 }
 
 /// Asks the app to quit, which may show its save dialogs. `force` ends it at once.
@@ -182,10 +152,6 @@ pub fn open_url(target: &str) -> Result<()> {
     }
 }
 
-pub fn open_url_with(target: &str, bundle: &str) -> Result<()> {
-    open_with(&[url(target)?], &*app_url(bundle)?)
-}
-
 /// Opens files and folders, in `bundle` when given, otherwise in each item's default app.
 pub fn open_paths(paths: &[PathBuf], bundle: Option<&str>) -> Result<()> {
     let urls = paths.iter().map(|path| file_url(path)).collect::<Result<Vec<_>>>()?;
@@ -221,12 +187,6 @@ pub fn default_for_scheme(scheme: &str) -> Option<String> {
     bundle_id(&app.to_file_path()?)
 }
 
-/// Bundle id of the default app for this file.
-pub fn default_for_file(path: &Path) -> Option<String> {
-    let app = NSWorkspace::sharedWorkspace().URLForApplicationToOpenURL(&*file_url(path).ok()?)?;
-    bundle_id(&app.to_file_path()?)
-}
-
 /// Every installed app able to open the file, best match first.
 pub fn handlers_for_file(path: &Path) -> Vec<PathBuf> {
     let Ok(url) = file_url(path) else { return Vec::new() };
@@ -235,32 +195,4 @@ pub fn handlers_for_file(path: &Path) -> Vec<PathBuf> {
         .iter()
         .filter_map(|app| app.to_file_path())
         .collect()
-}
-
-/// The system may ask the user to confirm a new browser or mail app.
-pub fn set_default_for_scheme(scheme: &str, bundle: &str) -> Result<()> {
-    let (tx, rx) = mpsc::channel();
-    let done = RcBlock::new(move |error: *mut NSError| {
-        let _ = tx.send(message(error));
-    });
-    NSWorkspace::sharedWorkspace().setDefaultApplicationAtURL_toOpenURLsWithScheme_completionHandler(
-        &*app_url(bundle)?,
-        &NSString::from_str(scheme),
-        Some(&done),
-    );
-    settled(&rx)
-}
-
-/// Makes `bundle` the default for every file of this file's type.
-pub fn set_default_for_type_of(path: &Path, bundle: &str) -> Result<()> {
-    let (tx, rx) = mpsc::channel();
-    let done = RcBlock::new(move |error: *mut NSError| {
-        let _ = tx.send(message(error));
-    });
-    NSWorkspace::sharedWorkspace().setDefaultApplicationAtURL_toOpenContentTypeOfFileAtURL_completionHandler(
-        &*app_url(bundle)?,
-        &*file_url(path)?,
-        Some(&done),
-    );
-    settled(&rx)
 }

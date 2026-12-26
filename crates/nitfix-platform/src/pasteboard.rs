@@ -6,10 +6,7 @@ use objc2::{
     rc::autoreleasepool,
     runtime::{AnyClass, AnyObject, ProtocolObject},
 };
-use objc2_app_kit::{
-    NSPasteboard, NSPasteboardTypePNG, NSPasteboardTypeString, NSPasteboardURLReadingFileURLsOnlyKey,
-    NSPasteboardWriting,
-};
+use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString, NSPasteboardURLReadingFileURLsOnlyKey, NSPasteboardWriting};
 use objc2_foundation::{NSArray, NSData, NSDictionary, NSNumber, NSString, NSURL};
 use std::path::PathBuf;
 
@@ -34,10 +31,6 @@ pub fn text() -> Option<String> {
 /// Copied files and folders.
 pub fn paths() -> Vec<PathBuf> {
     autoreleasepool(|_| read_paths(&NSPasteboard::generalPasteboard()))
-}
-
-pub fn png() -> Option<Vec<u8>> {
-    data(&unsafe { NSPasteboardTypePNG }.to_string())
 }
 
 pub fn data(kind: &str) -> Option<Vec<u8>> {

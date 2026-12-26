@@ -3,13 +3,8 @@
 use anyhow::{Result, anyhow};
 use objc2::{AllocAnyThread, rc::autoreleasepool};
 use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep};
-use objc2_foundation::{NSArray, NSData, NSDictionary, NSLocale};
+use objc2_foundation::{NSArray, NSData, NSDictionary};
 use objc2_vision::{VNImageRequestHandler, VNRecognizeTextRequest, VNRequest};
-
-/// The languages the user reads, best first, for example `en-US`.
-pub fn preferred_languages() -> Vec<String> {
-    autoreleasepool(|_| NSLocale::preferredLanguages().iter().map(|language| language.to_string()).collect())
-}
 
 fn perform(image: &[u8], request: &VNRequest) -> Result<()> {
     let handler = VNImageRequestHandler::initWithData_options(

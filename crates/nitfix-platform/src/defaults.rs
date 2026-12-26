@@ -2,13 +2,12 @@
 //!
 //! A feature reads the old value before writing, and writes it back in `disable`.
 
-use crate::{cf, log, paths, process};
+use crate::{cf, log, process};
 use anyhow::{Context, Result, bail};
 use objc2_core_foundation::{
     CFPreferencesCopyValue, CFPreferencesSetValue, CFPreferencesSynchronize, CFString, kCFPreferencesAnyApplication,
-    kCFPreferencesAnyHost, kCFPreferencesCurrentHost, kCFPreferencesCurrentUser,
+    kCFPreferencesAnyHost, kCFPreferencesCurrentUser,
 };
-use objc2_foundation::{NSDistributedNotificationCenter, NSString};
 use serde_json::Value;
 use std::{collections::BTreeSet, sync::Mutex, time::Duration};
 
@@ -18,36 +17,27 @@ const RESTART_DELAY: Duration = Duration::from_millis(400);
 pub struct Domain {
     /// `None` is the global domain.
     app: Option<String>,
-    by_host: bool,
 }
 
 impl Domain {
     /// For example `com.apple.dock`.
     pub fn app(id: impl Into<String>) -> Self {
-        Self { app: Some(id.into()), by_host: false }
+        Self { app: Some(id.into()) }
     }
 
     /// What `defaults` calls `-g`.
     pub fn global() -> Self {
-        Self { app: None, by_host: false }
-    }
-
-    /// Preferences a sandboxed app keeps in its container. Needs Full Disk Access.
-    pub fn container(bundle: &str) -> Self {
-        let file = format!("Library/Containers/{bundle}/Data/Library/Preferences/{bundle}");
-        Self::app(paths::home().join(file).to_string_lossy())
-    }
-
-    /// The per-machine variant, `defaults -currentHost`.
-    pub fn by_host(self) -> Self {
-        Self { by_host: true, ..self }
+        Self { app: None }
     }
 
     fn with<R>(&self, work: impl FnOnce(&CFString, &CFString, &CFString) -> R) -> R {
         let name = self.app.as_deref().map(CFString::from_str);
         unsafe {
-            let host = if self.by_host { kCFPreferencesCurrentHost } else { kCFPreferencesAnyHost };
-            work(name.as_deref().unwrap_or(kCFPreferencesAnyApplication), kCFPreferencesCurrentUser, host)
+            work(
+                name.as_deref().unwrap_or(kCFPreferencesAnyApplication),
+                kCFPreferencesCurrentUser,
+                kCFPreferencesAnyHost,
+            )
         }
     }
 
@@ -77,18 +67,6 @@ impl Domain {
             bail!("The {key} preference could not be saved");
         }
         Ok(true)
-    }
-}
-
-/// Posts a distributed notification that some system processes reload on.
-pub fn notify(name: &str) {
-    unsafe {
-        NSDistributedNotificationCenter::defaultCenter().postNotificationName_object_userInfo_deliverImmediately(
-            &NSString::from_str(name),
-            None,
-            None,
-            true,
-        );
     }
 }
 

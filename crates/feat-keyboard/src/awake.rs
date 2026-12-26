@@ -32,7 +32,7 @@ impl Feature for KeepAwake {
     }
 
     fn run(&mut self, _: &Invocation, host: &dyn Host) -> Result<Output> {
-        let next = if self.session.is_none() { Some(power::keep_awake(true)?) } else { None };
+        let next = if self.session.is_none() { Some(power::keep_awake()?) } else { None };
         self.set(next, host);
         Ok(Output::default())
     }

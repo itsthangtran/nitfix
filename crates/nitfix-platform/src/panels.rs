@@ -144,15 +144,6 @@ pub fn alert(title: &str, message: &str) {
     );
 }
 
-/// Shows a message with a button that does something about it, and returns at once. `act` runs on
-/// its own thread. Shows nothing while an alert with the same message is open.
-pub fn offer(title: &str, message: &str, button: &str, act: impl FnOnce() + Send + 'static) {
-    if !is_open(message) {
-        let level = kCFUserNotificationPlainAlertLevel;
-        notify(Dialog { title, message, button, cancel: Some("Cancel"), choices: &[], level }, act);
-    }
-}
-
 fn notify(dialog: Dialog, act: impl FnOnce() + Send + 'static) {
     let open = Open::new(dialog.message);
     match dialog.show() {

@@ -29,7 +29,7 @@ unsafe extern "C" {
 }
 
 /// True while an app such as a password field hides typing from everyone else.
-pub fn secure_input() -> bool {
+fn secure_input() -> bool {
     unsafe { IsSecureEventInputEnabled() != 0 }
 }
 
@@ -329,6 +329,8 @@ fn decode(kind: CGEventType, event: &CGEvent, fn_held: bool) -> Option<Input> {
 mod tests {
     use super::*;
     use nitfix_core::Synth;
+    use objc2_app_kit::{NSEventModifierFlags, NSEventType};
+    use objc2_core_foundation::CGPoint;
 
     const LEFT_ARROW: Key = Key(123);
 
@@ -375,10 +377,27 @@ mod tests {
         assert_eq!(decode_media(0x0007_0B00), (7, false, false));
     }
 
+    fn media_event(code: u8, down: bool) -> Option<CFRetained<CGEvent>> {
+        let state: isize = if down { 0x0A } else { 0x0B };
+        let event =
+            NSEvent::otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2(
+                NSEventType::SystemDefined,
+                CGPoint { x: 0.0, y: 0.0 },
+                NSEventModifierFlags(0),
+                0.0,
+                0,
+                None,
+                MEDIA_SUBTYPE,
+                (isize::from(code) << 16) | (state << 8),
+                -1,
+            )?;
+        Some(event.CGEvent()?.into())
+    }
+
     #[test]
     fn media_events_decode_from_a_real_event() {
         for (down, code) in [(true, 16), (false, 7)] {
-            let event = synth::media_event(code, down).expect("media event");
+            let event = media_event(code, down).expect("media event");
             let kind = CGEvent::r#type(Some(&event));
             assert_eq!(kind, SYSTEM_DEFINED);
             assert_eq!(

@@ -25,20 +25,6 @@ pub(crate) fn connection() -> Result<i32> {
     Ok(unsafe { main() })
 }
 
-/// Calls `handler` with the event number each time the window server reports `event`.
-pub(crate) fn on_server_event(
-    event: u32,
-    handler: unsafe extern "C" fn(u32, *mut std::ffi::c_void, usize, *mut std::ffi::c_void),
-) -> Result<()> {
-    type Handler = unsafe extern "C" fn(u32, *mut std::ffi::c_void, usize, *mut std::ffi::c_void);
-    type Register = unsafe extern "C" fn(i32, Handler, u32, *mut std::ffi::c_void) -> i32;
-    let register: Register = unsafe { function(Some(SKYLIGHT), c"SLSRegisterConnectionNotifyProc")? };
-    match unsafe { register(connection()?, handler, event, std::ptr::null_mut()) } {
-        0 => Ok(()),
-        code => bail!("The window server refused event {event} ({code})"),
-    }
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Display {
     pub id: String,
