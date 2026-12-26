@@ -26,6 +26,8 @@ pub enum Command {
     ShowFinderExtension,
     /// Rereads the permissions and the Finder extension. Answers with [`State::set_access`].
     RefreshAccess,
+    /// Keeps rereading them while the permission step is on screen, so it follows System Settings.
+    WatchAccess(bool),
     LaunchAtLogin(bool),
     OpenLoginSettings,
     ShowWindow,
@@ -174,6 +176,8 @@ impl State {
         }
         if self.missing().is_empty() {
             self.screen = Screen::Settings;
+        } else {
+            self.send(Command::WatchAccess(true));
         }
     }
 
@@ -206,6 +210,7 @@ impl State {
         self.open_choice = None;
         if self.screen == Screen::Access {
             self.screen = Screen::Settings;
+            self.send(Command::WatchAccess(false));
         }
     }
 

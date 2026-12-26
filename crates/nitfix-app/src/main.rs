@@ -25,6 +25,7 @@ use std::{
 const APP_ID: &str = "io.github.itsthangtran.nitfix";
 /// How long features may take to answer before the menu opens without them.
 const MENU_BUDGET: Duration = Duration::from_millis(150);
+const ACCESS_POLL: Duration = Duration::from_secs(1);
 
 /// What the menu, the window and the engine share.
 struct Shell {
@@ -34,6 +35,8 @@ struct Shell {
     login: AtomicBool,
     /// Features that answered that they are on, since the menu last opened.
     on: Mutex<HashSet<FeatureId>>,
+    /// The permission step is on screen.
+    watching: AtomicBool,
 }
 
 impl Shell {
@@ -92,6 +95,13 @@ impl Shell {
         self.app.update(move |state, _| state.set_access(allowed, extension));
     }
 
+    fn watch_access(&self) {
+        while self.watching.load(Ordering::Relaxed) {
+            self.refresh_access();
+            std::thread::sleep(ACCESS_POLL);
+        }
+    }
+
     fn login_changed(&self, status: LoginItemStatus) {
         self.login.store(status.is_enabled(), Ordering::Relaxed);
         self.app.update(move |state, _| state.set_login(status));
@@ -144,6 +154,12 @@ impl Shell {
                 }
             }),
             Command::RefreshAccess => self.background(Self::refresh_access),
+            Command::WatchAccess(on) => {
+                self.watching.store(on, Ordering::Relaxed);
+                if on {
+                    self.background(Self::watch_access);
+                }
+            }
             Command::LaunchAtLogin(on) => self.background(move |shell| {
                 if let Err(error) = login_item::set_enabled(on) {
                     shell.notice(format!("Could not change launch at login: {error}"));
@@ -225,6 +241,7 @@ fn run() -> anyhow::Result<()> {
         tray: OnceLock::new(),
         login: AtomicBool::new(false),
         on: Mutex::default(),
+        watching: AtomicBool::new(false),
     });
     let app = app.init({
         let shell = Arc::clone(&shell);

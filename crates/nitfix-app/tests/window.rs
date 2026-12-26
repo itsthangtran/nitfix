@@ -101,7 +101,7 @@ fn turning_on_enables_the_choice_and_everything_that_waits_for_a_click() {
         })
         .map(|entry| entry.id)
         .collect();
-    assert_eq!(*window.sent.borrow(), [Command::TurnOn(ids), Command::LaunchAtLogin(true)]);
+    assert_eq!(*window.sent.borrow(), [Command::TurnOn(ids), Command::LaunchAtLogin(true), Command::WatchAccess(true)]);
 }
 
 #[test]
@@ -141,7 +141,9 @@ fn the_permission_step_offers_each_missing_need_until_it_is_met() {
     let all = vec![Permission::Accessibility, Permission::ScreenRecording, Permission::Automation];
     window.update(|state| state.set_access(all, true));
     assert!(window.rt.find("open-accessibility").is_none() && window.shows("Everything is ready."));
+    window.sent.borrow_mut().clear();
     window.click("finish");
+    assert_eq!(*window.sent.borrow(), [Command::WatchAccess(false)]);
     assert!(window.rt.find("switch-finder-cut-paste").is_some());
 }
 
