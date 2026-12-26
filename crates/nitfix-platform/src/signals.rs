@@ -8,9 +8,8 @@ use nitfix_core::Signal;
 use objc2::{Message, rc::Retained, runtime::ProtocolObject};
 use objc2_app_kit::{
     NSRunningApplication, NSWorkspace, NSWorkspaceApplicationKey, NSWorkspaceDidActivateApplicationNotification,
-    NSWorkspaceDidDeactivateApplicationNotification, NSWorkspaceDidHideApplicationNotification,
-    NSWorkspaceDidLaunchApplicationNotification, NSWorkspaceDidTerminateApplicationNotification,
-    NSWorkspaceDidWakeNotification,
+    NSWorkspaceDidHideApplicationNotification, NSWorkspaceDidLaunchApplicationNotification,
+    NSWorkspaceDidTerminateApplicationNotification, NSWorkspaceDidWakeNotification,
 };
 use objc2_core_foundation::{CFArray, CFString};
 use objc2_core_services::{
@@ -45,11 +44,10 @@ pub fn watch_workspace(sink: impl Fn(Signal) + Send + Sync + 'static) -> Workspa
     let sink: Sink = Arc::new(sink);
     let center = NSWorkspace::sharedWorkspace().notificationCenter();
     let mut tokens = Vec::new();
-    let app_events: [AppEvent; 5] = unsafe {
+    let app_events: [AppEvent; 4] = unsafe {
         [
             (NSWorkspaceDidLaunchApplicationNotification, |bundle, pid| Signal::AppLaunched { bundle, pid }),
             (NSWorkspaceDidActivateApplicationNotification, |bundle, pid| Signal::AppActivated { bundle, pid }),
-            (NSWorkspaceDidDeactivateApplicationNotification, |bundle, pid| Signal::AppDeactivated { bundle, pid }),
             (NSWorkspaceDidHideApplicationNotification, |bundle, pid| Signal::AppHidden { bundle, pid }),
             (NSWorkspaceDidTerminateApplicationNotification, |bundle, pid| Signal::AppTerminated { bundle, pid }),
         ]

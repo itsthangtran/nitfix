@@ -12,5 +12,5 @@ mod system;
 #[cfg(test)]
 mod tests;
 
-pub use handle::{Engine, EngineHandle, StartError};
+pub use handle::{Engine, EngineHandle, StartError, is_first_run};
 pub use nitfix_features::features;

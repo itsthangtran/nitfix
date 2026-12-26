@@ -1,10 +1,10 @@
-Nitfix is now a small app: 23 features instead of 296, and all of them work right after you turn them on.
+Nitfix is now a small app: 23 features instead of 296, and all of them work right after you turn them on and allow what macOS asks.
 
 ## Before you update from 0.1
 
 This version removes most features of 0.1, so it cannot undo what they changed. **In your old version, turn off the features you use, then quit Nitfix.** After that, install this one.
 
-Shortcuts actions, Services and settings of removed features are gone. If you need one of them, stay on [0.1.2](https://github.com/itsthangtran/nitfix/releases/tag/v0.1.2).
+Shortcuts actions and Services are gone. So are most options of the features that stayed: **Quit apps with their last window** now quits on every close (you can name exceptions), **Eject all disks** ejects every disk, and **Prevent accidental Command+Q** covers every app. If you need one of them, stay on [0.1.2](https://github.com/itsthangtran/nitfix/releases/tag/v0.1.2).
 
 ## New
 
