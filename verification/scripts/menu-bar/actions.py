@@ -162,6 +162,7 @@ def desktop_icons(slug):
         before = finder()
         d.tray(row)
         d.until("Finder to restart", lambda: finder() and finder() != before, 15)
+        time.sleep(3)  # the first click after its start opens no menu
         d.same("CreateDesktop", setting(d.FINDER, "CreateDesktop", "1"), "1")
         d.expect("the row has no checkmark", checked(row))
         time.sleep(2)

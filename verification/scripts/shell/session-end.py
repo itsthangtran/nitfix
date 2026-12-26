@@ -2,9 +2,9 @@
 
   prepare <way>   turns every fix on and starts a LaunchDaemon that writes down what happens, since the guest
                   agent ends with the session
-  leave <way>     chooses Log Out or Restart in the Apple menu and confirms it
+  leave <way>     logs out and confirms, or restarts
 """
-import pathlib, plistlib, sys, time
+import pathlib, plistlib, subprocess, sys, time
 
 import drive as d
 
@@ -47,15 +47,19 @@ def prepare(way):
 
 
 def leave(way):
-    if way == "logout":
-        pathlib.Path("/var/tmp/nitfix-log-out").touch()
-    d.sh("open", "-a", "Finder")
-    d.ui("menubar", d.FINDER, "Apple", "Log Out*" if way == "logout" else "Restart…")
-    time.sleep(1.5)
+    say = f"echo $(date +%s) confirmed >>{LOG}"
+    if way == "restart":
+        d.sh("sudo", "bash", "-c", say)
+        d.script('tell application "System Events" to restart')
+        return
+    pathlib.Path("/var/tmp/nitfix-log-out").touch()
+    # Not Shift+Command+Q: while the guard is on, that quits the app in front.
+    subprocess.Popen(["osascript", "-e", 'tell application "System Events" to log out'])
+    time.sleep(3)
     d.shot("session-end")
-    d.sh("ditto", d.RUNS / "session-end.png", f"/Volumes/My Shared Files/runs/session-end-{way}.png", check=False)
-    d.sh("sudo", "bash", "-c", f"echo {time.time():.2f} confirmed >>{LOG}")
-    d.ui("key", d.RETURN)
+    d.sh("sudo", "cp", d.RUNS / "session-end.png", "/var/tmp/session-end.png")
+    d.sh("sudo", "bash", "-c", say)
+    d.ui("key", d.RETURN, check=False)  # the session can end before this answers
 
 
 {"prepare": prepare, "leave": leave}[sys.argv[1]](sys.argv[2])
