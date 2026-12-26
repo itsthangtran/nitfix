@@ -1,0 +1,24 @@
+{
+  "commit": "145aa1925a7332f5b7f7a3a5c5ed15b712d2a14d",
+  "macos": "27.3",
+  "env": "simulated",
+  "steps": [
+    "The media key is a posted event, not a press on a keyboard",
+    "tools/vm.sh lease a verification/scripts/audio/players.sh installs Spotify",
+    "tools/vm.sh lease a verification/scripts/shortcuts/run.sh set-media-keys-target",
+    "the three players are installed: ['Podcasts', 'Music', 'Spotify']",
+    "set-media-keys-target-podcasts finishes",
+    "after Podcasts, the play key opens: ['Podcasts']",
+    "set-media-keys-target-music finishes",
+    "after Music, the play key opens: ['Music']",
+    "set-media-keys-target-spotify finishes",
+    "after Spotify, the play key opens: ['Spotify']",
+    "set-media-keys-target-system finishes",
+    "after System default, the play key opens: ['Music']",
+    "after System default, Nitfix leaves the keys alone: off"
+  ],
+  "observed": "Each choice was made by a real shortcut. The process list then showed the play key opening only Podcasts, only Music and only Spotify. After System default, Nitfix left the key alone and macOS opened Music.",
+  "artifacts": [
+    "verification/scripts/shortcuts/run.py"
+  ]
+}

@@ -52,7 +52,7 @@ def spec():
     for slug, action in {"set-function-keys": "SetFunctionKeys", "set-ios-notifications": "SetIOSNotifications"}.items():
         for name, value in (("on", True), ("off", False)):
             made[f"nf-{slug}-{name}"] = [{"action": action, "args": {"enabled": value}, "returns": False}]
-    for target in ("Music", "Podcasts", "System default"):
+    for target in ("Music", "Podcasts", "Spotify", "System default"):
         made[f"nf-set-media-keys-target-{target.split()[0].lower()}"] = [
             {"action": "SetMediaKeysTarget", "args": {"target": pick(target)}, "returns": False}]
     for direction in ("Next", "Previous"):
@@ -239,17 +239,42 @@ if wanted("toggle-hot-corners"):
 
 if wanted("set-function-keys"):
     with Case("intent.set-function-keys") as case:
+        # The mode that the keyboard driver itself reports for every keyboard.
+        driver = lambda: set(re.findall(r"<key>FnKeyMode</key>\s*<integer>(\d)", sh("hidutil", "dump", "services")))
         for name, value in (("on", "1"), ("off", "0")):
             finishes(case, f"set-function-keys-{name}")
             case.equal(f"the setting after {name}", default("-g", "com.apple.keyboard.fnState"), value)
+            case.check(f"the keyboard driver after {name}: {value}", until(lambda: driver() == {value}, 4), driver())
 
 if wanted("set-media-keys-target") or wanted("get-media-keys-target"):
     with Case("intent.set-media-keys-target") as case, Case("intent.get-media-keys-target") as read:
-        for target, title in (("music", "Music"), ("podcasts", "Podcasts"), ("system", "System default")):
+        players = ("Podcasts", "Music", "Spotify")
+        # audio/players.sh installs the real Spotify. The key is a posted media key.
+        found = [name for name in players if os.path.isdir(f"/Applications/{name}.app") or os.path.isdir(f"/System/Applications/{name}.app")]
+        case.equal("the three players are installed", found, list(players))
+        for app in ("com.apple.podcasts", "com.spotify.client", "com.apple.Music"):
+            sh("bash", "-c", f". {HERE}/../media/lib.sh; grant AppleEvents {app}", timeout=90)
+        opened = lambda: [name for name in players if sh("pgrep", "-x", name)]
+
+        def press():
+            """Closes the players, presses play and returns which of them opened."""
+            for name in players: sh("killall", name)
+            until(lambda: not opened(), 8)
+            time.sleep(1)
+            media("media 16")
+            until(opened, 15)
+            # The first command waits up to 12 s for a starting player, and would open it again.
+            time.sleep(13)
+            return opened()
+
+        # Music comes after Podcasts, because macOS itself also opens Music.
+        for target, title, effect in (("podcasts", "Podcasts", ["Podcasts"]), ("music", "Music", ["Music"]),
+                                      ("spotify", "Spotify", ["Spotify"]), ("system", "System default", ["Music"])):
             finishes(case, f"set-media-keys-target-{target}")
-            now = state("media-keys-target")
-            case.check(f"Nitfix switched to {target}", now == ("off" if target == "system" else "on"), now)
+            case.equal(f"after {title}, the play key opens", press(), effect)
             read.equal(f"returns after {target}", go(read, "get-media-keys-target"), title)
+        case.equal("after System default, Nitfix leaves the keys alone", state("media-keys-target"), "off")
+        for name in players: sh("killall", name)
 
 for slug, bundle in (("toggle-finder", "com.apple.finder"), ("toggle-terminal", "com.apple.Terminal")):
     if wanted(slug):
@@ -623,10 +648,29 @@ if wanted("rename-files-with-ai"):
 
 if wanted("set-ios-notifications"):
     with Case("intent.set-ios-notifications") as case:
-        finishes(case, "set-ios-notifications-on", seconds=30)
-        time.sleep(6)
-        case.shot()
-        sh("killall", "System Settings")
+        def switch():
+            """The switch in System Settings. No iPhone is connected."""
+            sh("open", "x-apple.systempreferences:com.apple.Notifications-Settings.extension?RemoteNotifications")
+            time.sleep(5)
+            lines = sh(os.path.expanduser("~/v/media-drive"), "tree", "System Settings", "16").splitlines()
+            at = next((n for n, line in enumerate(lines) if "=Allow notifications from iPhone" in line), None)
+            now = next((line.rsplit("=", 1)[-1] for line in lines[at:] if "AXSwitch" in line), None) if at is not None else None
+            sh("killall", "System Settings")
+            until(lambda: not sh("pgrep", "-x", "System Settings"), 8)
+            time.sleep(1)
+            return now
+
+        sh("bash", "-c", f". {HERE}/../media/lib.sh", timeout=90)
+        first = switch()
+        case.check(f"macOS has the switch, now {first}", first in ("0", "1"), first)
+        # Two of each, since a choice that gets lost would toggle.
+        for name, value in (("on", "1"), ("on", "1"), ("off", "0"), ("off", "0")):
+            finishes(case, f"set-ios-notifications-{name}", seconds=30)
+            until(lambda: sh("pgrep", "-x", "System Settings"), 5)
+            until(lambda: not sh("pgrep", "-x", "System Settings"), 15)
+            time.sleep(1)
+            case.equal(f"the switch in System Settings after {name}", switch(), value)
+        if first == "1": go(case, "set-ios-notifications-on")
 
 print("alerts:", tree("UserNotificationCenter", 3)[:500])
 finish("shortcuts")
