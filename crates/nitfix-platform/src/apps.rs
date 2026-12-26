@@ -45,7 +45,8 @@ pub(crate) fn describe(app: &NSRunningApplication) -> App {
     }
 }
 
-/// Can miss an app for a moment after its start.
+/// AppKit's own copy, which can be out of date until something else asks about an app. Ask [`find`]
+/// whether one app runs.
 pub fn running() -> Vec<App> {
     autoreleasepool(|_| NSWorkspace::sharedWorkspace().runningApplications().iter().map(|app| describe(&app)).collect())
 }

@@ -43,15 +43,21 @@ const TERMINALS: [Terminal; 10] = {
 };
 
 /// The first that runs, else the first installed.
-fn pick(running: &[PathBuf], locate: impl Fn(&Terminal) -> Option<PathBuf>) -> Option<(&'static Terminal, PathBuf)> {
+fn pick(
+    runs: impl Fn(&Terminal) -> bool,
+    locate: impl Fn(&Terminal) -> Option<PathBuf>,
+) -> Option<(&'static Terminal, PathBuf)> {
     let mut installed: Vec<_> = TERMINALS.iter().filter_map(|terminal| Some((terminal, locate(terminal)?))).collect();
-    let at = installed.iter().position(|(_, app)| running.contains(app)).unwrap_or(0);
+    let at = installed.iter().position(|(terminal, _)| runs(terminal)).unwrap_or(0);
     (at < installed.len()).then(|| installed.swap_remove(at))
 }
 
 fn terminal() -> Option<(&'static Terminal, PathBuf)> {
-    let running: Vec<PathBuf> = apps::running().into_iter().filter_map(|app| app.path).collect();
-    pick(&running, |terminal| terminal.bundles.iter().find_map(|bundle| apps::locate(bundle)))
+    // The list of all running apps can be out of date; a question about one app is not.
+    pick(
+        |terminal| terminal.bundles.iter().any(|bundle| !apps::find(bundle).is_empty()),
+        |terminal| terminal.bundles.iter().find_map(|bundle| apps::locate(bundle)),
+    )
 }
 
 fn entries(invocation: &Invocation, _options: &Value) -> Vec<MenuEntry> {
@@ -97,10 +103,11 @@ mod tests {
         let installed = |terminal: &Terminal| {
             ["Ghostty", "Warp", "Terminal"].contains(&terminal.name).then(|| terminal.name.into())
         };
-        let name = |running: &[PathBuf]| pick(running, installed).map(|(terminal, _)| terminal.name);
-        assert_eq!(name(&["Finder".into(), "Terminal".into()]), Some("Terminal"));
-        assert_eq!(name(&["Warp".into()]), Some("Warp"));
-        assert_eq!(name(&["kitty".into()]), Some("Ghostty"));
-        assert!(pick(&[], |_| None).is_none());
+        let name =
+            |running: &str| pick(|terminal| terminal.name == running, installed).map(|(terminal, _)| terminal.name);
+        assert_eq!(name("Terminal"), Some("Terminal"));
+        assert_eq!(name("Warp"), Some("Warp"));
+        assert_eq!(name("kitty"), Some("Ghostty"));
+        assert!(pick(|_| true, |_| None).is_none());
     }
 }
