@@ -1,8 +1,8 @@
 //! What the Finder features share: the cached keyboard focus that input filters read, the
-//! keyboard layout, and a few agreements between features.
+//! keyboard layout, and the last check before a key gets a new meaning.
 
 use crate::view::{self, Focus};
-use anyhow::{Result, bail};
+use anyhow::Result;
 use nitfix_core::{FeatureId, Input, Key, Mods, MouseButton, Signal, Synth};
 use nitfix_platform::{apps, ax::Observer, finder_events, log, synth};
 use std::{
@@ -11,7 +11,7 @@ use std::{
         Arc, Mutex, MutexGuard, PoisonError,
         mpsc::{self, Receiver, RecvTimeoutError, Sender},
     },
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 pub const FINDER: &str = "com.apple.finder";
@@ -35,8 +35,8 @@ pub struct Cache {
 }
 
 impl Cache {
-    pub fn allows(&self, places: &[Focus]) -> bool {
-        self.menus == 0 && !self.button_down && self.focus != Focus::Unknown && places.contains(&self.focus)
+    pub fn allows(&self) -> bool {
+        self.menus == 0 && !self.button_down && self.focus == Focus::Files
     }
 
     /// Every filter reports the mouse, so a key pressed during a drag is left alone.
@@ -72,11 +72,6 @@ pub struct Ctx {
     pub cache: Mutex<Cache>,
     keys: Mutex<HashMap<char, u16>>,
     tracker: Mutex<Tracker>,
-    /// The feature that owns the plain Delete key.
-    delete_key: Mutex<Option<FeatureId>>,
-    /// Until then a Finder activation is our own doing.
-    quiet_until: Mutex<Option<Instant>>,
-    opening: Mutex<()>,
 }
 
 impl Ctx {
@@ -201,14 +196,14 @@ impl Ctx {
     }
 
     /// The final check on the engine thread before a key gets a new meaning.
-    pub fn live(&self, places: &[Focus]) -> bool {
+    pub fn live(&self) -> bool {
         let focus = view::focus();
         let menus = {
             let mut cache = lock(&self.cache);
             cache.focus = focus;
             cache.menus
         };
-        menus == 0 && places.contains(&focus) && !view::launcher_open()
+        menus == 0 && focus == Focus::Files && !view::launcher_open()
     }
 
     /// The key that types a letter with Command, or its place on a US keyboard.
@@ -216,47 +211,8 @@ impl Ctx {
         Key(lock(&self.keys).get(&letter).copied().unwrap_or_else(|| us_key(letter)))
     }
 
-    pub fn has_key(&self, letter: char) -> bool {
-        let keys = lock(&self.keys);
-        keys.is_empty() || keys.contains_key(&letter)
-    }
-
     pub fn press(&self, letter: char, mods: Mods) {
         tap(self.key(letter), mods);
-    }
-
-    /// Delete to Trash and Delete to go back exclude each other.
-    pub fn claim_delete(&self, id: FeatureId) -> Result<()> {
-        let mut owner = lock(&self.delete_key);
-        match *owner {
-            Some(other) if other != id => bail!("Turn off {} first", other.descriptor().title),
-            _ => *owner = Some(id),
-        }
-        Ok(())
-    }
-
-    pub fn free_delete(&self, id: FeatureId) {
-        let mut owner = lock(&self.delete_key);
-        if *owner == Some(id) {
-            *owner = None;
-        }
-    }
-
-    pub fn keep_quiet(&self, time: Duration) {
-        *lock(&self.quiet_until) = Some(Instant::now() + time);
-    }
-
-    pub fn is_quiet(&self) -> bool {
-        lock(&self.quiet_until).is_some_and(|until| Instant::now() < until)
-    }
-
-    /// Opens a window when Finder has none. Two features asking at once still open only one.
-    pub fn ensure_window(&self) -> Result<()> {
-        let _one = lock(&self.opening);
-        if finder_events::window_count()? == 0 {
-            finder_events::new_window(None)?;
-        }
-        Ok(())
     }
 }
 
@@ -265,77 +221,12 @@ pub fn tap(key: Key, mods: Mods) {
 }
 
 fn us_key(letter: char) -> u16 {
-    const KEYS: [(char, u16); 28] = [
-        ('a', 0),
-        ('b', 11),
-        ('c', 8),
-        ('d', 2),
-        ('e', 14),
-        ('f', 3),
-        ('g', 5),
-        ('h', 4),
-        ('i', 34),
-        ('j', 38),
-        ('k', 40),
-        ('l', 37),
-        ('m', 46),
-        ('n', 45),
-        ('o', 31),
-        ('p', 35),
-        ('q', 12),
-        ('r', 15),
-        ('s', 1),
-        ('t', 17),
-        ('u', 32),
-        ('v', 9),
-        ('w', 13),
-        ('x', 7),
-        ('y', 16),
-        ('z', 6),
-        ('[', 33),
-        (']', 30),
-    ];
-    KEYS.iter().find(|(known, _)| *known == letter).map_or(u16::MAX, |(_, key)| *key)
-}
-
-type Job = Box<dyn FnOnce() -> Result<()> + Send>;
-
-/// Runs slow work of one feature in order, off the engine thread.
-#[derive(Clone)]
-pub struct Lane(Sender<Job>);
-
-impl Lane {
-    pub fn new(id: FeatureId) -> Self {
-        let (tx, jobs) = mpsc::channel::<Job>();
-        let spawned = std::thread::Builder::new().name("nitfix-finder-work".into()).spawn(move || {
-            for job in jobs {
-                if let Err(problem) = job() {
-                    log::error(format_args!("{}: {problem:#}", id.slug()));
-                }
-            }
-        });
-        if let Err(problem) = spawned {
-            log::error(format_args!("{}: {problem}", id.slug()));
-        }
-        Self(tx)
-    }
-
-    pub fn run(&self, job: impl FnOnce() -> Result<()> + Send + 'static) {
-        let _ = self.0.send(Box::new(job));
-    }
-}
-
-/// Asks again until `ready` answers or the time is up.
-pub fn poll<T>(limit: Duration, mut ready: impl FnMut() -> Option<T>) -> Option<T> {
-    let end = Instant::now() + limit;
-    loop {
-        if let Some(found) = ready() {
-            return Some(found);
-        }
-        if Instant::now() >= end {
-            return None;
-        }
-        std::thread::sleep(Duration::from_millis(60));
+    match letter {
+        'c' => 8,
+        'n' => 45,
+        'v' => 9,
+        'x' => 7,
+        _ => u16::MAX,
     }
 }
 
@@ -348,33 +239,20 @@ mod tests {
         let down = Input::MouseDown { button: MouseButton::Left, at: (0.0, 0.0), mods: Mods::default(), clicks: 1 };
         let up = Input::MouseUp { button: MouseButton::Left, at: (0.0, 0.0), mods: Mods::default() };
         let mut cache = Cache::default();
-        assert!(!cache.allows(&[Focus::Files, Focus::Unknown]));
+        assert!(!cache.allows());
         cache.focus = Focus::Files;
-        assert!(cache.allows(&[Focus::Files]));
-        assert!(!cache.allows(&[Focus::Desktop]));
+        assert!(cache.allows());
         cache.note(&down);
-        assert!(!cache.allows(&[Focus::Files]));
+        assert!(!cache.allows());
         cache.note(&up);
-        assert!(cache.allows(&[Focus::Files]));
+        assert!(cache.allows());
         // A submenu closes before its parent.
         cache.menu(true);
         cache.menu(true);
         cache.menu(false);
-        assert!(!cache.allows(&[Focus::Files]));
+        assert!(!cache.allows());
         cache.menu(false);
         cache.menu(false);
-        assert!(cache.allows(&[Focus::Files]));
-    }
-
-    #[test]
-    fn only_one_feature_owns_the_delete_key() {
-        let ctx = Ctx::default();
-        let (trash, back) = (FeatureId::DeleteKeyTrash, FeatureId::DeleteKeyBack);
-        assert!(ctx.claim_delete(trash).is_ok() && ctx.claim_delete(trash).is_ok());
-        assert!(ctx.claim_delete(back).is_err());
-        ctx.free_delete(back);
-        assert!(ctx.claim_delete(back).is_err());
-        ctx.free_delete(trash);
-        assert!(ctx.claim_delete(back).is_ok());
+        assert!(cache.allows());
     }
 }
