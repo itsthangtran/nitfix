@@ -4,21 +4,7 @@ use super::intake::Intake;
 use anyhow::{Context, Result};
 use nitfix_core::{Feature, FeatureId, Host};
 use nitfix_platform::{log, ocr, pasteboard};
-use std::{
-    ffi::OsStr,
-    fmt::Write,
-    fs,
-    path::{Path, PathBuf},
-    sync::{Mutex, PoisonError},
-};
-
-struct Copied {
-    path: PathBuf,
-    count: i64,
-}
-
-/// What this app copied last, so a rename right after can fix the copied file address.
-static LAST: Mutex<Option<Copied>> = Mutex::new(None);
+use std::{ffi::OsStr, fmt::Write, fs, path::Path};
 
 #[derive(Default)]
 pub struct Copy {
@@ -31,10 +17,8 @@ impl Feature for Copy {
     }
 
     fn enable(&mut self, _: &dyn Host) -> Result<()> {
-        self.intake = Some(Intake::start(|shot, _| {
-            copy(&shot.path)
-                .inspect_err(|error| log::error(format_args!("copying the screenshot failed: {error:#}")))
-                .is_ok()
+        self.intake = Some(Intake::start(|path| {
+            copy(path).inspect_err(|error| log::error(format_args!("copying the screenshot failed: {error:#}"))).is_ok()
         })?);
         Ok(())
     }
@@ -46,24 +30,10 @@ impl Feature for Copy {
 }
 
 fn copy(path: &Path) -> Result<()> {
-    let mut last = LAST.lock().unwrap_or_else(PoisonError::into_inner);
     let bytes = fs::read(path)?;
     let is_png = path.extension().and_then(OsStr::to_str).is_some_and(|ending| ending.eq_ignore_ascii_case("png"));
     let png = if is_png { bytes } else { ocr::to_png(&bytes).context("The image cannot be read")? };
-    pasteboard::set_data(&[("public.file-url", file_url(path).as_bytes()), ("public.png", &png)])?;
-    *last = Some(Copied { path: path.to_owned(), count: pasteboard::change_count() });
-    Ok(())
-}
-
-/// Copies again under the new name, but only while the clipboard still holds that screenshot.
-pub fn renamed(from: &Path, to: &Path) {
-    let current = {
-        let last = LAST.lock().unwrap_or_else(PoisonError::into_inner);
-        last.as_ref().is_some_and(|last| last.path == from && last.count == pasteboard::change_count())
-    };
-    if current && let Err(error) = copy(to) {
-        log::error(format_args!("copying the renamed screenshot failed: {error:#}"));
-    }
+    pasteboard::set_data(&[("public.file-url", file_url(path).as_bytes()), ("public.png", &png)])
 }
 
 fn file_url(path: &Path) -> String {

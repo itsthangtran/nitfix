@@ -1,8 +1,10 @@
 //! Picks a screen color and copies it as text.
 
-use crate::{jobs, options};
 use anyhow::Result;
-use nitfix_core::{Feature, FeatureId, Host, Invocation, Output, settings::OptionSpec};
+use nitfix_core::{
+    Feature, FeatureId, Host, Invocation, Output,
+    settings::{Control, OptionSpec},
+};
 use nitfix_platform::{
     color::{self, Rgb},
     log, pasteboard, result_panel,
@@ -15,31 +17,29 @@ impl Feature for PickColor {
         FeatureId::PickColor
     }
 
-    fn run(&mut self, invocation: &Invocation, host: &dyn Host) -> Result<Output> {
-        if let Some(answer) = jobs::poll(&invocation.args) {
-            return answer;
-        }
-        let format = options::text(&host.options(self.id()), "format", "hex").to_owned();
-        let ticket = jobs::Ticket::open(&invocation.args);
+    fn run(&mut self, _: &Invocation, host: &dyn Host) -> Result<Output> {
+        let options = host.options(self.id());
         color::pick(move |color| {
-            let Some(color) = color else { return drop(ticket) };
-            let text = write(color, &format);
+            let Some(color) = color else { return };
+            let text = write(color, options["format"].as_str().unwrap_or("hex"));
             if let Err(error) = pasteboard::set_text(&text) {
                 log::error(format_args!("copying the color failed: {error}"));
             } else {
                 result_panel::show_message("eyedropper", &text);
             }
-            ticket.close(Ok(text));
         });
         Ok(Output::default())
     }
 
     fn option_specs(&self) -> Vec<OptionSpec> {
-        vec![options::choice("format", "Copy as", "hex", &[("hex", "Hex"), ("rgb", "RGB"), ("oklch", "OKLCH")])]
+        let choices = [("hex", "Hex"), ("rgb", "RGB"), ("oklch", "OKLCH")];
+        let choices = choices.map(|(id, label)| (id.into(), label.into())).into();
+        let control = Control::Choice { default: "hex".into(), choices };
+        vec![OptionSpec { key: "format".into(), label: "Copy as".into(), control }]
     }
 }
 
-pub fn write(color: Rgb, format: &str) -> String {
+fn write(color: Rgb, format: &str) -> String {
     let [red, green, blue] = color.map(|part| (part.clamp(0.0, 1.0) * 255.0).round() as u8);
     match format {
         "rgb" => format!("rgb({red}, {green}, {blue})"),
