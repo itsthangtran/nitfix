@@ -74,13 +74,13 @@ def settings_survive_closing():
 def finder_menu_works():
     file = d.write(d.fresh("release") / "a.txt")
     d.set_clipboard("before")
-    d.expect("Copy Path shows while off", "Copy Path" not in d.titles(d.finder_menu([file])))
+    d.expect("Copy path shows while off", "Copy path" not in d.titles(d.finder_menu([file])))
     d.sh("open", f"nitfix://feature/{SLUG}")
     d.until("the switch", lambda: f"switch-{SLUG}" in d.ui("dump", APP))
     d.ui("press", APP, f"switch-{SLUG}")
     d.until("the switch to be saved", switched)
-    d.until("Copy Path in Finder", lambda: "Copy Path" in d.titles(d.finder_menu([file])), 25)
-    d.finder_pick(["Copy Path"], [file])
+    d.until("Copy path in Finder", lambda: "Copy path" in d.titles(d.finder_menu([file])), 25)
+    d.finder_pick(["Copy path"], [file])
     d.until("the path on the clipboard", lambda: d.clipboard() == str(file))
 
 

@@ -1,24 +1,17 @@
-# Finder group
+# Finder and disks
 
-Six scripts prove the group: `keys.sh`, `actions.sh`, `transfer.sh`, `volume.sh`, `columns.sh` and `dock.sh` in `verification/scripts/finder/`. Each prints `PASS` or `FAIL` per slug. `evidence.sh <log> <script> <commit> <slug>` writes the evidence file and refuses when the log has a failure for that slug.
+`verification/scripts/finder/run.py` proves cut and paste, Option+N, the four Finder menu items and Eject all disks. Run `verification/scripts/run.sh bundle` once per app commit, then `verification/scripts/run.sh <a|b> finder/run.py [slug…]`. It leases the lane, prints PASS or FAIL per slug and writes evidence for each pass. A lease ends after 280 seconds, so split the slugs over two runs.
 
-## Reach
-
-- `input.js` posts keys, clicks and held modifiers through the window server, so the event tap sees them.
-- Use `osascript` for setup and for reading Finder. The keys and clicks under test must come from `input.js`.
-- `fit-columns-now`, `invert-finder-selection`, `move-selection-to` and `copy-selection-to` have a shortcut only while the feature is on.
+- **Keys and clicks:** the ones under test come from `lib/ui.swift`, which posts them through the window server. AppleScript is only for setup and for reading Finder.
+- **Results:** slow items return at once and report failures in an alert. Check files, disks, shells and windows, never the output of `nitfixctl`.
+- **Fixtures:** `drive.fresh(slug)` gives an empty folder in `~/Documents/verify`.
+- **Stand-in:** a small app with Warp's identifier takes the place of Warp. CotEditor comes from Homebrew, so the first run of `finder-menu.open-in-app` needs the network.
 
 ## Gotchas
 
-- A run before yours may leave the display asleep, alerts on screen, Mission Control open or the Dock hidden. `lib.sh` clears the first three and prints `BLOCKED` when Finder cannot come to the front; `dock.sh` shows the Dock.
-- An alert from an earlier failure stays on screen. Read the first failure in a log and distrust the ones after it.
-- Plain Finder has its own Control+I and changes the selection. Compare with the inverted result, not with the old selection.
-- Plain Finder pastes text as a `.textClipping` file and an image as a PNG. Only a `.txt` file, or a JPEG with the JPEG option, proves `paste-as-file`.
-- `show-hidden-files` and `auto-column-width` restart Finder when switched on and off. Wait four seconds.
-- Finder reports an object instead of an alias for `insertion location`. Ask that object for its `URL`.
-
-ForkLift: `forklift.sh` downloads the official app into the VM and uses its trial. After each `open` it adds a tab, so quit it before a check that needs a clean list.
-
-## Not provable here
-
-- Names from Apple Intelligence need a Mac that has it.
+- Finder offers its own rows with the same titles. Ours comes last.
+- Menus also hold hidden Option key variants. `ui.swift` skips them.
+- An item can be on while its row is missing, if the Finder extension is not running. The script prints a `health:` line about it.
+- Alerts belong to UserNotificationCenter: use `drive.alert()` and `drive.answer(button)`. An old alert stays on screen, so read the first failure in a log and distrust the ones after it.
+- Plain Finder pastes text as a `.textClipping` file and pastes copied files. A file in the folder proves nothing until you check that the original left.
+- Terminal must be closed before the Warp check, because a running terminal wins.

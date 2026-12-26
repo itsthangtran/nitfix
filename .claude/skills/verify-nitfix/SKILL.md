@@ -19,7 +19,7 @@ tools/vm.sh install a  # replace the app after a rebuild
 macOS allows two running VMs, so the lanes are `a` and `b`. Agents share them through leases:
 
 ```sh
-tools/vm.sh lease b verification/scripts/finder/keys.sh
+tools/vm.sh lease b verification/scripts/lib/guest.sh finder/run.py finder-cut-paste
 ```
 
 A lease waits for the lane, installs this worktree's bundle with clean settings, runs the script in the guest and copies `$OUT` to `verification/runs/`. Put everything a run needs in the script, restore what it changes, and keep one lease under five minutes. The tool stops a script at 280 seconds; never wrap `lease` in your own `timeout`, because that counts the queue and frees the lane too early. Think, edit and build outside the lease.

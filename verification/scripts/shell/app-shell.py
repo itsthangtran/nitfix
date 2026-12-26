@@ -123,7 +123,7 @@ def quit_works():
     old = pid()
     d.ui("tray", APP, "Quit Nitfix")
     d.until("the app to quit", lambda: not pid())
-    d.expect("Finder still shows Nitfix rows", "Copy Path" not in d.titles(d.finder_menu(container=d.fresh("quit"))))
+    d.expect("Finder still shows Nitfix rows", "Copy path" not in d.titles(d.finder_menu(container=d.fresh("quit"))))
     d.start_app()
     return f"pid {old} ended, then the app started again as {pid()}"
 
