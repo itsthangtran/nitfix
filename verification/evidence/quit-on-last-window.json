@@ -1,5 +1,5 @@
 {
-  "commit": "e154f82c78789d38665143a8a22bfd9bbfd9149c",
+  "commit": "c3617955cef2c805a66c4846b91930265b6f052f",
   "macos": "27.3",
   "env": "vm",
   "steps": [
@@ -12,11 +12,12 @@
     "close the only window of a menu bar app",
     "close the only window of a menu bar app",
     "close the same window in an app with a Dock icon",
+    "kill TextEdit and a test app, open them again and close their window at once, twice by button and twice with Command+W",
     "turn quit-on-last-window off",
     "turn it on and end Nitfix: quit",
     "turn it on and end Nitfix: kill -9"
   ],
-  "observed": "Closing the last window by button, also close to a system alert, or by Command+W quit TextEdit; excluded, once off, and after a quit or crash of Nitfix it kept running. The red button of a fullscreen window and closing the only window of a menu bar app did not quit; the same app with a Dock icon did",
+  "observed": "Closing the last window by button, also close to a system alert, or by Command+W quit TextEdit; excluded, once off, and after a quit or crash of Nitfix it kept running. The red button of a fullscreen window and closing the only window of a menu bar app did not quit; the same app with a Dock icon did, and so did both apps right after each of four relaunches",
   "artifacts": [
     "verification/scripts/windows/run.py",
     "verification/scripts/lib/drive.py",
