@@ -9,6 +9,7 @@ import drive as d
 ME = "finder/run.py"
 A, C, N, V, X, Z = 0, 8, 45, 9, 7, 6
 DESKTOP = d.HOME / "Desktop"
+BESIDE = (120, 560)  # on the desktop, beside the window Nitfix shows on its first start
 
 
 def names(folder):
@@ -264,7 +265,7 @@ def new_text_file(slug):
 
     d.script('tell application "Finder"\nactivate\nclose every Finder window\nend tell')
     time.sleep(1)
-    made(DESKTOP, set(names(DESKTOP)), lambda: d.ui("context", d.FINDER, *d.EMPTY, title))
+    made(DESKTOP, set(names(DESKTOP)), lambda: d.ui("context", d.FINDER, *BESIDE, title))
     d.step("the same on the desktop")
 
     note = d.write(f / "note.txt")
@@ -366,7 +367,7 @@ def terminal(slug):
         d.until("the folder in Warp", lambda: log.read_text().splitlines() == [str(box)], 15)
         d.step("quit Terminal: the stand-in for Warp gets the folder")
     finally:
-        quit("Warp", "main")
+        quit("main")
         d.sh("rm", "-rf", app)
     without_app(lambda: absent(title, [box]))
     off(slug, title, [box])
@@ -378,28 +379,31 @@ def titles_of(bundle):
 
 
 def in_app(slug):
-    editor, bundle = "Open in CotEditor", "com.coteditor.CotEditor"
+    app = pathlib.Path("/Applications/Visual Studio Code.app")
+    d.expect("a real Visual Studio Code is installed here", not app.exists())
+    try:
+        return in_editor(slug, "Open in Visual Studio Code", stand_in("Visual Studio Code", "com.microsoft.VSCode"))
+    finally:
+        quit("main")
+        d.sh("rm", "-rf", app)
+
+
+def in_editor(slug, editor, log):
     f = d.fresh(slug)
     box, note, binary = f / "box", d.write(f / "note.txt", "hello"), d.write(f / "data.bin", b"\0\1\2")
     box.mkdir()
-    if not pathlib.Path("/Applications/CotEditor.app").exists():
-        d.sh("brew", "install", "--cask", "coteditor", timeout=200)
-        d.sh("xattr", "-dr", "com.apple.quarantine", "/Applications/CotEditor.app", check=False)
-    absent(editor, [note])
+    d.step("install a stand-in with the identifier of Visual Studio Code, which writes down what it gets")
+    absent("Open in", [note])
     d.ctl("set", slug, "null")
     on(slug)
-    d.step("change no option; CotEditor is the code editor on this Mac")
-    for where in ({"paths": [box]}, {"container": f}):
-        d.expect(f"no {editor} for {where}", editor in rows(**where))
-    d.step("its row shows for a folder and for the empty area")
+    d.step("change no option")
     absent("Open in", [binary])
-    pick(editor, [note])
-    d.until("note.txt in CotEditor", lambda: any("note" in title for title in titles_of(bundle)), 30)
-    d.step("CotEditor has a window with note.txt")
-    pick(editor, [box])
-    d.until("box in CotEditor", lambda: any("box" in title for title in titles_of(bundle)), 30)
-    d.step("CotEditor has a window with the folder box")
-    quit("CotEditor")
+    opened = []
+    for where, path in (({"paths": [note]}, note), ({"paths": [box]}, box), ({"container": f}, f)):
+        pick(editor, **where)
+        opened.append(str(path))
+        d.until(f"{path.name} in the editor", lambda: log.read_text().splitlines() == opened, 15)
+    d.step("read the log of the stand-in: it got the text file, the folder and the open folder")
 
     d.ctl("set", slug, json.dumps({"apps": ["com.apple.TextEdit"]}))
     d.step("choose TextEdit in the options")
@@ -415,7 +419,7 @@ def in_app(slug):
     d.step("remove every chosen app: the code editor is back")
     without_app(lambda: absent("Open in", [note]))
     off(slug, "Open in", [note])
-    return "without any setup the installed code editor opened a text file and a folder; the chosen TextEdit then took its place"
+    return "without any setup the installed code editor got a text file, a folder and the open folder; the chosen TextEdit then took its place"
 
 
 # Disks ------------------------------------------------------------------------------------------
