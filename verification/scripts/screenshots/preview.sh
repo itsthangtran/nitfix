@@ -32,7 +32,10 @@ nitfixctl disable $A; plain "off again" off-again
 setting() { defaults read com.apple.screencapture show-thumbnail; }
 defaults write com.apple.screencapture show-thumbnail -bool false; nitfixctl enable $A; sleep 1
 check $A "turns the thumbnail on" eq "$(setting)" 1
-pkill -9 -x nitfix; sleep 1; open -a Nitfix; until_true 15 eval 'nitfixctl ping >/dev/null 2>&1'; sleep 1
-nitfixctl disable $A; sleep 1; check $A "puts it back, also after a crash" eq "$(setting)" 0
+nitfixctl disable $A; sleep 1; check $A "off: puts it back" eq "$(setting)" 0
+nitfixctl enable $A; sleep 1; quit_nitfix; check $A "quit: puts it back" eq "$(setting)" 0
+start_nitfix; check $A "started again: on" eq "$(setting)" 1
+crash_nitfix; nitfixctl disable $A; sleep 1; check $A "off after a crash: puts it back" eq "$(setting)" 0
+nitfixctl enable $A; sleep 1; crash_nitfix; quit_nitfix; check $A "quit after a crash: puts it back" eq "$(setting)" 0
 defaults delete com.apple.screencapture show-thumbnail; killall screencaptureui 2>/dev/null; rm -f ~/Desktop/*.png
 verdict $A; log_tail; exit $FAILED

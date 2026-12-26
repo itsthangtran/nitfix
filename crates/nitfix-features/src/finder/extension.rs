@@ -47,9 +47,8 @@ pub fn turn_on() -> Result<()> {
             thread::Builder::new().name("nitfix-finder-extension".into()).spawn(revive)?;
         }
         Some("default") => elect("use")?,
-        Some(_) => bail!(
-            "The Nitfix Finder extension is off. Turn it on in System Settings > General > Login Items & Extensions."
-        ),
+        // The window says so, and the items show up as soon as the user turns it on.
+        Some(_) => log::error(format_args!("the Finder extension is turned off in System Settings")),
         None => {
             bail!("macOS does not know the Nitfix Finder extension yet. Move Nitfix to Applications and open it again.")
         }
