@@ -2,8 +2,6 @@
 // clicks and types through the window server. Runs inside the VM only.
 import AppKit
 import ApplicationServices
-import CoreImage
-import ImageIO
 
 func fail(_ text: String) -> Never {
     FileHandle.standardError.write(Data("ui: \(text)\n".utf8))
@@ -77,10 +75,10 @@ func wait<T>(_ seconds: Double, _ look: () -> T?) -> T? {
     }
 }
 
-func post(_ type: CGEventType, _ at: CGPoint, _ button: CGMouseButton = .left, clicks: Int64 = 1, flags: CGEventFlags = []) {
+func post(_ type: CGEventType, _ at: CGPoint, _ button: CGMouseButton = .left) {
     let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: at, mouseButton: button)!
-    event.setIntegerValueField(.mouseEventClickState, value: clicks)
-    event.flags = flags
+    event.setIntegerValueField(.mouseEventClickState, value: 1)
+    event.flags = []
     event.post(tap: .cghidEventTap)
     usleep(30_000)
 }
@@ -94,13 +92,11 @@ func move(_ to: CGPoint) {
 }
 /// How long a person holds the button.
 let hold = UInt32(ProcessInfo.processInfo.environment["HOLD_MS"] ?? "80")! * 1000
-func click(_ at: CGPoint, right: Bool = false, count: Int64 = 1, flags: CGEventFlags = []) {
+func click(_ at: CGPoint, right: Bool = false) {
     post(.mouseMoved, at)
-    for number in 1...count {
-        post(right ? .rightMouseDown : .leftMouseDown, at, right ? .right : .left, clicks: number, flags: flags)
-        usleep(hold)
-        post(right ? .rightMouseUp : .leftMouseUp, at, right ? .right : .left, clicks: number, flags: flags)
-    }
+    post(right ? .rightMouseDown : .leftMouseDown, at, right ? .right : .left)
+    usleep(hold)
+    post(right ? .rightMouseUp : .leftMouseUp, at, right ? .right : .left)
 }
 func center(_ element: AXUIElement) -> CGPoint {
     guard let rect = frame(element), rect.width > 0 else { fail("\(label(element)) has no place on screen") }
@@ -196,7 +192,7 @@ func scroll(to item: AXUIElement, in menu: AXUIElement) {
     FileHandle.standardError.write("row at \(center(item)), menu \(frame(menu) ?? .zero), bottom \(bottom)\n".data(using: .utf8)!)
 }
 
-func choose(_ root: AXUIElement, _ start: AXUIElement, _ path: [String], _ mods: CGEventFlags) {
+func choose(_ start: AXUIElement, _ path: [String]) {
     var menu = start
     for (index, wanted) in path.enumerated() {
         let item = wait(2.5) { () -> AXUIElement? in
@@ -213,7 +209,7 @@ func choose(_ root: AXUIElement, _ start: AXUIElement, _ path: [String], _ mods:
         move(spot)
         usleep(150_000)
         if index == path.count - 1 {
-            click(spot, flags: mods)
+            click(spot)
         } else {
             guard let sub = wait(3, { children(item).first.flatMap { children($0).isEmpty || (frame($0)?.width ?? 0) == 0 ? nil : $0 } }) else {
                 key(53, []); fail("\(wanted) did not open")
@@ -257,85 +253,39 @@ case "press": // press <app> <id or label> [role]: a real click on its center
 case "value": // value <app> <id>
     guard let found = find(app(word(1)), 40, { text($0, "AXIdentifier") == word(2) }) else { fail("no \(word(2))") }
     print(text(found, "AXValue"))
-case "click", "right", "double":
-    click(CGPoint(x: number(1), y: number(2)), right: command == "right", count: command == "double" ? 2 : 1)
-case "move":
-    move(CGPoint(x: number(1), y: number(2)))
-case "drag": // drag x1 y1 x2 y2
-    let from = CGPoint(x: number(1), y: number(2)), to = CGPoint(x: number(3), y: number(4))
-    post(.mouseMoved, from); post(.leftMouseDown, from); usleep(300_000)
-    for step in 1...25 {
-        let part = CGFloat(step) / 25
-        post(.leftMouseDragged, CGPoint(x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part))
-    }
-    usleep(500_000); post(.leftMouseUp, to)
+case "click":
+    click(CGPoint(x: number(1), y: number(2)))
 case "key": // key <code> [cmd+shift]
     key(CGKeyCode(number(1)), words.count > 2 ? flags(word(2)) : [])
 case "type":
     typeText(word(1))
-case "context": // context <app> <x> <y> <mods> [title...]: right click there, then list the menu or click through it
+case "context": // context <app> <x> <y> [title...]: right click there, then list the menu or click through it
     let root = app(word(1))
     click(CGPoint(x: number(2), y: number(3)), right: true)
     guard let menu = wait(6, { openMenu(root) ?? menuAt(CGPoint(x: number(2) + 12, y: number(3) + 12)) }) else { fail("no context menu opened") }
     usleep(500_000)
-    if words.count > 5 {
-        choose(root, menu, Array(words[5...]), flags(word(4)))
+    if words.count > 4 {
+        choose(menu, Array(words[4...]))
     } else {
         show(rows(menu))
         key(53, [])
     }
-case "menubar": // menubar <app> <title...>
-    let root = app(word(1))
-    guard let bar = attribute(root, "AXMenuBar"), let top = children(bar as! AXUIElement).first(where: { label($0) == word(2) }) else { fail("no menu \(word(2))") }
-    click(center(top))
-    guard let menu = wait(3, { children(top).first.flatMap { (frame($0)?.width ?? 0) == 0 ? nil : $0 } }) else { fail("\(word(2)) did not open") }
-    usleep(400_000)
-    if words.count > 3 { choose(root, menu, Array(words[3...]), []) } else { show(rows(menu)); key(53, []) }
+case "item": // item <app> <id>: clicks a menu bar item of an app that has several
+    guard let bar = attribute(app(word(1)), "AXExtrasMenuBar"), let found = find(bar as! AXUIElement, 4, { text($0, "AXIdentifier") == word(2) }) else { fail("no \(word(2)) in the menu bar") }
+    click(center(found))
 case "tray": // tray <app> [title...]
     let root = app(word(1))
     guard let bar = attribute(root, "AXExtrasMenuBar"), let top = children(bar as! AXUIElement).first else { fail("no menu bar icon") }
     click(center(top))
     guard let menu = wait(3, { children(top).first.flatMap { (frame($0)?.width ?? 0) == 0 ? nil : $0 } }) else { fail("the menu did not open") }
     usleep(300_000)
-    if words.count > 2 { choose(root, menu, Array(words[2...]), []) } else if ProcessInfo.processInfo.environment["KEEP"] != nil { show(rows(menu)) } else { show(rows(menu)); key(53, []) }
-case "service": // service <menu title> file <path...> | text <text>
-    let board = NSPasteboard(name: NSPasteboard.Name("nitfix-verify-\(getpid())"))
-    board.clearContents()
-    if word(2) == "file" { board.writeObjects(words[3...].map { URL(filePath: $0) as NSURL }) } else { board.setString(word(3), forType: .string) }
-    if !NSPerformService(word(1), board) { fail("\(word(1)) was refused") }
+    if words.count > 2 { choose(menu, Array(words[2...])) } else { show(rows(menu)); key(53, []) }
 case "scroll": // scroll <x> <y> <points>: positive shows what is further down
     move(CGPoint(x: number(1), y: number(2)))
     usleep(100_000)
     CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(-number(3)), wheel2: 0, wheel3: 0)!.post(tap: .cghidEventTap)
 case "front":
     print(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "")
-case "image": // image <path> <width> <height> [gps]: a photo with camera data, and a place when asked
-    let (path, width, height) = (word(1), Int(number(2)), Int(number(3)))
-    let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-    context.setFillColor(CGColor(red: 0.2, green: 0.5, blue: 0.9, alpha: 1))
-    context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-    let types = ["jpg": "public.jpeg", "heic": "public.heic", "png": "public.png", "tiff": "public.tiff"]
-    guard let type = types[URL(filePath: path).pathExtension], let out = CGImageDestinationCreateWithURL(URL(filePath: path) as CFURL, type as CFString, 1, nil) else { fail("cannot write \(path)") }
-    var facts: [CFString: Any] = [
-        kCGImagePropertyOrientation: 6,
-        kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFMake: "NitfixCam", kCGImagePropertyTIFFOrientation: 6] as [CFString: Any],
-        kCGImagePropertyExifDictionary: [kCGImagePropertyExifUserComment: "private note"] as [CFString: Any],
-    ]
-    if words.contains("gps") {
-        facts[kCGImagePropertyGPSDictionary] = [kCGImagePropertyGPSLatitude: 10.5, kCGImagePropertyGPSLatitudeRef: "N", kCGImagePropertyGPSLongitude: 106.5, kCGImagePropertyGPSLongitudeRef: "E"] as [CFString: Any]
-    }
-    CGImageDestinationAddImage(out, context.makeImage()!, facts as CFDictionary)
-    if !CGImageDestinationFinalize(out) { fail("cannot write \(path)") }
-case "imageinfo": // imageinfo <path>
-    guard let source = CGImageSourceCreateWithURL(URL(filePath: word(1)) as CFURL, nil), let facts = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else { fail("not an image") }
-    let tiff = facts[kCGImagePropertyTIFFDictionary] as? [CFString: Any], exif = facts[kCGImagePropertyExifDictionary] as? [CFString: Any]
-    show(["gps": facts[kCGImagePropertyGPSDictionary] != nil, "make": tiff?[kCGImagePropertyTIFFMake] ?? "", "comment": exif?[kCGImagePropertyExifUserComment] ?? "", "orientation": facts[kCGImagePropertyOrientation] ?? 1, "width": facts[kCGImagePropertyPixelWidth] ?? 0])
-case "qr": // qr <path.png> <text>
-    let filter = CIFilter(name: "CIQRCodeGenerator")!
-    filter.setValue(Data(word(2).utf8), forKey: "inputMessage")
-    let big = filter.outputImage!.transformed(by: CGAffineTransform(scaleX: 12, y: 12))
-    let padded = big.composited(over: CIImage(color: .white).cropped(to: big.extent.insetBy(dx: -60, dy: -60)))
-    try! CIContext().writePNGRepresentation(of: padded, to: URL(filePath: word(1)), format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!)
 default:
     fail("unknown command \(command)")
 }

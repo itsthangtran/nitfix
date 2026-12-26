@@ -1,14 +1,9 @@
 //! The general clipboard.
 
 use anyhow::{Result, bail};
-use objc2::{
-    ClassType,
-    rc::autoreleasepool,
-    runtime::{AnyClass, AnyObject},
-};
-use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString, NSPasteboardURLReadingFileURLsOnlyKey};
-use objc2_foundation::{NSArray, NSData, NSDictionary, NSNumber, NSString, NSURL};
-use std::path::PathBuf;
+use objc2::rc::autoreleasepool;
+use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
+use objc2_foundation::{NSData, NSString};
 
 pub fn change_count() -> i64 {
     autoreleasepool(|_| NSPasteboard::generalPasteboard().changeCount() as i64)
@@ -36,15 +31,4 @@ pub fn set_data(items: &[(&str, &[u8])]) -> Result<()> {
 
 fn written(done: bool) -> Result<()> {
     if done { Ok(()) } else { bail!("The clipboard could not be changed") }
-}
-
-pub(crate) fn read_paths(board: &NSPasteboard) -> Vec<PathBuf> {
-    let classes: &[&AnyClass] = &[NSURL::class()];
-    let yes = NSNumber::new_bool(true);
-    let yes: &AnyObject = &yes;
-    let options = NSDictionary::from_slices(&[unsafe { NSPasteboardURLReadingFileURLsOnlyKey }], &[yes]);
-    let objects = unsafe { board.readObjectsForClasses_options(&NSArray::from_slice(classes), Some(&options)) };
-    objects
-        .map(|objects| objects.iter().filter_map(|object| object.downcast::<NSURL>().ok()?.to_file_path()).collect())
-        .unwrap_or_default()
 }

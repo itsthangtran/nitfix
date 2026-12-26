@@ -42,6 +42,8 @@ pub(crate) enum Command {
     /// For one feature.
     Direct(FeatureId, Signal),
     Hotkey(FeatureId),
+    /// The choice made on the first screen.
+    TurnOn(Vec<FeatureId>),
     FilterFailed(FeatureId, String),
     /// Carries the number of the tap that was lost.
     TapLost(u64),
@@ -197,6 +199,12 @@ impl Runtime {
                     self.report(id, &error);
                 }
             }
+            Command::TurnOn(ids) => {
+                if let Err(error) = self.turn_on(&ids) {
+                    log::error(format_args!("first run: {error:#}"));
+                    self.host.system.show_failure("Nitfix could not save your choices", &error);
+                }
+            }
             Command::FilterFailed(id, message) => {
                 if let Ok(index) = self.find(id) {
                     self.crash(index, &message);
@@ -330,6 +338,22 @@ impl Runtime {
         self.set_run(index, Run::Failed("Stopped after an internal error. Turn it off and on to try again.".into()));
     }
 
+    /// Saves every switch at once, so a crash halfway cannot leave a part of the choice.
+    fn turn_on(&mut self, ids: &[FeatureId]) -> Result<()> {
+        {
+            let mut state = self.host.state.borrow_mut();
+            state.changed = true;
+            state.store.enable_all(ids)?;
+        }
+        for id in ids {
+            let index = self.find(*id)?;
+            if self.slots[index].run != Run::Running {
+                self.start(index);
+            }
+        }
+        Ok(())
+    }
+
     fn enable(&mut self, id: FeatureId, on: bool) -> Result<()> {
         let index = self.find(id)?;
         let was_on = self.is_enabled(index) || self.slots[index].run != Run::Off;
@@ -367,9 +391,11 @@ impl Runtime {
         self.host.state.borrow().store.entry(self.slots[index].id)?.hotkey
     }
 
-    /// Actions always answer their hotkey; everything else only while it runs.
+    /// An action that is on always answers, so it can say which permission is missing. Everything else only while it
+    /// runs.
     fn wants_hotkey(&self, index: usize) -> bool {
-        self.slots[index].id.descriptor().kind == Kind::Action || self.slots[index].run == Run::Running
+        self.is_enabled(index)
+            && (self.slots[index].id.descriptor().kind == Kind::Action || self.slots[index].run == Run::Running)
     }
 
     /// Saves a hotkey only once macOS accepted it.
@@ -388,7 +414,8 @@ impl Runtime {
             self.hotkeys.remove(&id);
             return Ok(());
         };
-        let taken = (0..self.slots.len()).find(|other| *other != index && self.hotkey(*other) == hotkey);
+        let taken = (0..self.slots.len())
+            .find(|other| *other != index && self.is_enabled(*other) && self.hotkey(*other) == hotkey);
         if let Some(other) = taken {
             bail!("This shortcut is already used by {}", self.slots[other].id.descriptor().title);
         }

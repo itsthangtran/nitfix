@@ -69,9 +69,8 @@ struct MenuEntry: Decodable, Sendable {
     let title: String
     let arg: JSONValue
     let symbol: String?
-    let children: [MenuEntry]
 
-    private enum Key: CodingKey { case id, title, arg, symbol, children }
+    private enum Key: CodingKey { case id, title, arg, symbol }
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: Key.self)
@@ -79,7 +78,6 @@ struct MenuEntry: Decodable, Sendable {
         title = try container.decode(String.self, forKey: .title)
         arg = try container.decodeIfPresent(JSONValue.self, forKey: .arg) ?? .null
         symbol = try container.decodeIfPresent(String.self, forKey: .symbol)
-        children = try container.decodeIfPresent([MenuEntry].self, forKey: .children) ?? []
     }
 }
 

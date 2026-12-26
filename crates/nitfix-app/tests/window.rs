@@ -92,17 +92,16 @@ fn turning_on_enables_the_choice_and_everything_that_waits_for_a_click() {
     window.click("choose-finder-cut-paste");
     window.click("choose-screenshot-copy");
     window.click("turn-on");
-    let mut expected: Vec<_> = CATALOG
+    let ids: Vec<_> = CATALOG
         .iter()
         .filter(|entry| match entry.id {
             FeatureId::FinderCutPaste => false,
             FeatureId::ScreenshotCopy => true,
             _ => entry.recommended || entry.kind != Kind::Behavior,
         })
-        .map(|entry| Command::Enable(entry.id, true))
+        .map(|entry| entry.id)
         .collect();
-    expected.push(Command::LaunchAtLogin(true));
-    assert_eq!(*window.sent.borrow(), expected);
+    assert_eq!(*window.sent.borrow(), [Command::TurnOn(ids), Command::LaunchAtLogin(true)]);
 }
 
 #[test]

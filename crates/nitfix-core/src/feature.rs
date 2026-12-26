@@ -15,10 +15,6 @@ pub enum Signal {
         bundle: String,
         pid: i32,
     },
-    AppDeactivated {
-        bundle: String,
-        pid: i32,
-    },
     AppHidden {
         bundle: String,
         pid: i32,
@@ -48,8 +44,6 @@ pub struct Invocation {
     /// Folder whose empty area was clicked, for Finder items.
     #[serde(default)]
     pub container: Option<PathBuf>,
-    #[serde(default)]
-    pub text: Option<String>,
     #[serde(default)]
     pub args: Value,
 }

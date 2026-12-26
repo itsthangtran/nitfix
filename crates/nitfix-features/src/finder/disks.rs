@@ -23,8 +23,12 @@ impl Feature for EjectAll {
 }
 
 fn eject_all() -> Result<()> {
+    let volumes = eject::volumes();
+    if volumes.is_empty() {
+        bail!("No external disk is connected");
+    }
     let mut failed = Vec::new();
-    for volume in eject::volumes() {
+    for volume in volumes {
         if let Err(problem) = eject_one(&volume) {
             failed.push(format!("{}: {problem:#}", volume.file_name().unwrap_or_default().to_string_lossy()));
         }
@@ -39,7 +43,7 @@ fn eject_one(volume: &Path) -> Result<()> {
         if !eject::volumes().iter().any(|mounted| mounted == volume) {
             return Ok(());
         }
-        last = eject::unmount(volume, true);
+        last = eject::unmount(volume);
         if last.is_ok() {
             return last;
         }

@@ -5,7 +5,7 @@ use nitfix_app::{
 };
 use nitfix_core::{FeatureId, Invocation, Output, ipc::FeatureState};
 use nitfix_engine::{Engine, EngineHandle, StartError};
-use nitfix_platform::{finder_extension, main_thread, panels, paths};
+use nitfix_platform::{finder_extension, main_thread, panels};
 use rune::{
     App, AppHandle, AppSpec, LoginItemStatus, QuitKeyEvent, QuitKeyResponse, Tray, TrayEvent, TrayIcon, TraySpec,
     login_item, task,
@@ -129,6 +129,7 @@ impl Shell {
     fn dispatch(self: &Arc<Self>, command: Command) {
         let Some(engine) = self.engine.get() else { return };
         match command {
+            Command::TurnOn(ids) => engine.turn_on(ids),
             Command::Enable(id, on) => engine.set_enabled(id, on),
             Command::SetOptions(id, options) => engine.set_options(id, options),
             Command::SetHotkey(id, hotkey) => engine.set_hotkey(id, hotkey),
@@ -184,8 +185,7 @@ fn tray_icon() -> Result<TrayIcon, rune::TrayError> {
 }
 
 fn run() -> anyhow::Result<()> {
-    // The settings file appears with the first change, so it also tells that a person confirmed the first screen.
-    let first_run = !paths::support_dir().join("settings.json").exists();
+    let first_run = nitfix_engine::is_first_run();
     let spec = AppSpec::<State> {
         min_size: Some((480.0, 400.0)),
         families: ui::FONTS,

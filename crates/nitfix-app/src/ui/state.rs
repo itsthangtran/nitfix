@@ -16,6 +16,8 @@ use std::{
 /// What the window asks the app to do. State changes at once; the engine's next snapshot corrects it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Command {
+    /// The whole choice of the first screen.
+    TurnOn(Vec<FeatureId>),
     Enable(FeatureId, bool),
     SetOptions(FeatureId, Value),
     SetHotkey(FeatureId, Option<Hotkey>),
@@ -161,11 +163,12 @@ impl State {
     /// Turns on the chosen fixes and everything that waits for a click.
     pub fn confirm(&mut self) {
         let Screen::Welcome { fixes, login } = std::mem::replace(&mut self.screen, Screen::Access) else { return };
-        for entry in CATALOG {
-            if entry.kind != Kind::Behavior || fixes.contains(&entry.id) {
-                self.enable(entry.id, true);
-            }
+        let wanted = |id: &FeatureId| id.descriptor().kind != Kind::Behavior || fixes.contains(id);
+        let ids: Vec<_> = CATALOG.iter().map(|entry| entry.id).filter(wanted).collect();
+        for state in Arc::make_mut(&mut self.features) {
+            state.enabled |= wanted(&state.id);
         }
+        self.send(Command::TurnOn(ids));
         if login != self.is_registered() {
             self.launch_at_login(login);
         }

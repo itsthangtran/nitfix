@@ -40,7 +40,7 @@ pub fn permission_reason(permission: Permission) -> String {
     let reason = match permission {
         Permission::Accessibility => "Lets Nitfix react to keys and clicks, and change windows.",
         Permission::ScreenRecording => "Lets Nitfix read text and codes on the screen.",
-        Permission::Automation => "Lets Nitfix ask Finder and your terminal to do things.",
+        Permission::Automation => "Lets Nitfix make new files in Finder.",
     };
     match nitfix_platform::permissions::settings_name(permission) {
         Some(name) => format!("{reason} System Settings calls it “{name}”."),

@@ -72,8 +72,8 @@ def login_item_is_registered():
 def finder_menu_works():
     file = d.write(d.fresh("release") / "a.txt")
     d.set_clipboard("before")
-    d.until("Copy Path in Finder", lambda: "Copy Path" in d.titles(d.finder_menu([file])), 25)
-    d.finder_pick(["Copy Path"], [file])
+    d.until("Copy path in Finder", lambda: "Copy path" in d.titles(d.finder_menu([file])), 25)
+    d.finder_pick(["Copy path"], [file])
     d.until("the path on the clipboard", lambda: d.clipboard() == str(file))
 
 

@@ -25,11 +25,6 @@ pub fn all() -> Result<Vec<Screen>> {
     main_thread::call(|| MainThreadMarker::new().map(read))?.ok_or_else(|| anyhow!("Displays are not available"))
 }
 
-/// The display under a point.
-pub fn at(point: (f64, f64)) -> Result<Option<Screen>> {
-    Ok(all()?.into_iter().find(|screen| screen.frame.contains(point)))
-}
-
 fn read(main: MainThreadMarker) -> Vec<Screen> {
     let screens = NSScreen::screens(main);
     let height = screens.firstObject().map_or(0.0, |screen| screen.frame().size.height);
