@@ -1,13 +1,18 @@
-"""Closing Settings and quitting: the app must live on after the first and put settings back after the second.
+"""Closing Settings, quitting and crashing: the app lives on after the first and puts settings back after the others.
 
+"Open new screenshots for markup" is the one feature that changes a setting of macOS for as long as it is on: it needs
+the floating thumbnail, so it turns that on for a person who had it off.
 These are not catalog features, so this prints PASS or FAIL and writes no evidence.
 """
-import json, subprocess, sys, time
+import json, pathlib, subprocess, sys, time
 
 import drive as d
 
 APP = "io.github.itsthangtran.nitfix"
 LAUNCHED = d.HOME / "Library/Application Support/Nitfix/launched"
+SLUG = "screenshot-auto-preview"
+SETTING = ("com.apple.screencapture", "show-thumbnail")
+OFF, ON = "0", "1"
 W, Q = 13, 12
 
 
@@ -19,11 +24,9 @@ def window():
     return next((one for one in json.loads(d.ui("windows", APP)) if one["title"]), None)
 
 
-def link():
-    d.sh("open", "nitfix://general")
-    d.until("Settings", window, 12)
-    d.until("Settings in front", lambda: d.ui("front") == APP)
-    time.sleep(1)
+def tray(row):
+    # By identifier: the Finder extension is also named Nitfix and comes first once the app restarts.
+    d.ui("tray", APP, row)
 
 
 def first_launch():
@@ -35,14 +38,10 @@ def first_launch():
     time.sleep(1)
 
 
-def tray(row):
-    # By identifier: the Finder extension is also named Nitfix and comes first once the app restarts.
-    d.ui("tray", APP, row)
-
-
 def from_menu():
     tray("Settings…")
     d.until("Settings", window, 12)
+    d.until("Settings in front", lambda: d.ui("front") == APP)
     time.sleep(1)
 
 
@@ -56,7 +55,7 @@ def command_w():
 
 
 def closing_keeps_the_app():
-    for show in (first_launch, from_menu, link):
+    for show in (first_launch, from_menu):
         for close in (red_button, command_w):
             show()
             before = pid()
@@ -64,70 +63,98 @@ def closing_keeps_the_app():
             time.sleep(2.5)
             d.same(f"the process after {show.__name__} and {close.__name__}", pid(), before)
             d.expect(f"{close.__name__} left the window open", not window())
-    return "the red button and Command+W closed the first window, one from the menu and one from a link"
+    return "the red button and Command+W closed the first window and one from the menu"
 
 
 def updates_while_closed():
     before = pid()
-    for turn, page in enumerate(("Finder", "Permissions", "Utilities")):
-        link()
-        d.ui("press", APP, f"page-{page}")
-        time.sleep(0.6)
+    for turn in range(3):
+        from_menu()
         command_w()
         d.until("Settings to close", lambda: not window())
         d.ctl("disable" if turn % 2 else "enable", "keep-awake")
         time.sleep(1)
         d.same("the process after an update", pid(), before)
-        from_menu()
-        d.shot(f"closing-{page}")
-        command_w()
-        time.sleep(1)
+    from_menu()
+    d.shot("closing-reopened")
+    command_w()
+    time.sleep(1)
     d.same("the process at the end", pid(), before)
-    return "changed page, closed, updated and opened Settings three times"
+    d.ctl("disable", "keep-awake")
+    return "closed, updated and opened Settings three times"
+
+
+def thumbnail():
+    return d.sh("defaults", "read", *SETTING, check=False)
+
+
+def changed():
+    """The person has the thumbnail off, and the feature turns it on."""
+    d.ctl("disable", SLUG)
+    d.sh("defaults", "write", *SETTING, "-bool", "false")
+    d.ctl("enable", SLUG)
+    d.until("the feature's change", lambda: thumbnail() == ON)
+
+
+def turned_off():
+    d.ctl("disable", SLUG)
+    d.until("the user's setting after turning it off", lambda: thumbnail() == OFF)
+    d.sh("defaults", "delete", *SETTING)
 
 
 def quitting_restores():
-    slug = "show-hidden-files"
-
-    def hidden():
-        return d.sh("defaults", "read", "com.apple.finder", "AppleShowAllFiles", check=False)
-
     def quit_event():
         d.script(f'tell application id "{APP}" to quit')
 
     def quit_event_with_window():
-        link()
+        from_menu()
         quit_event()
 
     def command_q():
-        link()
+        from_menu()
         d.ui("key", Q, "cmd")
 
     def menu_quit():
         tray("Quit Nitfix")
 
-    d.ctl("disable", slug)
-    d.sh("defaults", "delete", "com.apple.finder", "AppleShowAllFiles", check=False)
-    before = hidden()
-    d.ctl("enable", slug)
-    changed = d.until("the feature's change", lambda: hidden() != before and hidden())
+    changed()
     for way in (quit_event, quit_event_with_window, command_q, menu_quit):
         if not pid():
             d.start_app()
-        d.until("the change after a start", lambda: hidden() == changed)
-        time.sleep(4)  # the feature restarts Finder, which takes the front for itself
+        d.until("the change after a start", lambda: thumbnail() == ON)
+        time.sleep(1)
         way()
         d.until(f"{way.__name__} to end the app", lambda: not pid(), 12)
-        d.same(f"the setting after {way.__name__}", hidden(), before)
+        d.same(f"the setting after {way.__name__}", thumbnail(), OFF)
     d.start_app()
-    d.ctl("disable", slug)
+    turned_off()
     return "a quit event with and without a window, Command+Q and Quit in the menu each put the setting back"
+
+
+def crash_restores():
+    """Killed with the setting changed, then started without the permission the feature needs."""
+    def accessibility(state):
+        library = pathlib.Path(d.__file__).with_name("without-accessibility.sh")
+        print(" ", d.sh("bash", "-c", '. "$1"; accessibility "$2"', "bash", library, state), flush=True)
+
+    changed()
+    subprocess.run(["pkill", "-KILL", "-x", "nitfix"])
+    d.until("the app to die", lambda: not pid())
+    d.same("the setting left behind", thumbnail(), ON)
+    try:
+        accessibility("off")
+        d.until("the user's setting after a start without Accessibility", lambda: thumbnail() == OFF)
+    finally:
+        accessibility("on")
+    d.until("the change once Accessibility is back", lambda: thumbnail() == ON)
+    turned_off()
+    return "after a kill, a start without Accessibility put the setting back"
 
 
 failed = 0
 d.prepare()
 d.start_app()
-for check in (closing_keeps_the_app, updates_while_closed, quitting_restores):
+for check in (closing_keeps_the_app, updates_while_closed, quitting_restores, crash_restores):
     if sys.argv[1:] and check.__name__ not in sys.argv[1:]:
         continue
     try:

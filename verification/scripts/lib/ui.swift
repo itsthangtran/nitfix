@@ -291,6 +291,9 @@ case "menubar": // menubar <app> <title...>
     guard let menu = wait(3, { children(top).first.flatMap { (frame($0)?.width ?? 0) == 0 ? nil : $0 } }) else { fail("\(word(2)) did not open") }
     usleep(400_000)
     if words.count > 3 { choose(root, menu, Array(words[3...]), []) } else { show(rows(menu)); key(53, []) }
+case "item": // item <app> <id>: clicks a menu bar item of an app that has several
+    guard let bar = attribute(app(word(1)), "AXExtrasMenuBar"), let found = find(bar as! AXUIElement, 4, { text($0, "AXIdentifier") == word(2) }) else { fail("no \(word(2)) in the menu bar") }
+    click(center(found))
 case "tray": // tray <app> [title...]
     let root = app(word(1))
     guard let bar = attribute(root, "AXExtrasMenuBar"), let top = children(bar as! AXUIElement).first else { fail("no menu bar icon") }
