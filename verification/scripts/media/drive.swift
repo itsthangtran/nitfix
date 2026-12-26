@@ -15,12 +15,16 @@ func value(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
     var found: CFTypeRef?
     return AXUIElementCopyAttributeValue(element, name as CFString, &found) == .success ? found : nil
 }
+/// A position or size as "a,b". Empty when an element that is going away reports none or an infinite one.
 func pair(_ element: AXUIElement, _ name: String) -> String {
-    guard let found = value(element, name) else { return "" }
+    guard let found = value(element, name), CFGetTypeID(found) == AXValueGetTypeID() else { return "" }
     var point = CGPoint.zero, size = CGSize.zero
-    if AXValueGetValue(found as! AXValue, .cgPoint, &point) { return "\(Int(point.x)),\(Int(point.y))" }
-    if AXValueGetValue(found as! AXValue, .cgSize, &size) { return "\(Int(size.width)),\(Int(size.height))" }
-    return ""
+    if !AXValueGetValue(found as! AXValue, .cgPoint, &point) {
+        guard AXValueGetValue(found as! AXValue, .cgSize, &size) else { return "" }
+        point = CGPoint(x: size.width, y: size.height)
+    }
+    guard let first = Int(exactly: point.x.rounded()), let second = Int(exactly: point.y.rounded()) else { return "" }
+    return "\(first),\(second)"
 }
 var left = 1500
 func dump(_ element: AXUIElement, _ depth: Int, _ limit: Int) {
@@ -116,7 +120,7 @@ case "tree": // tree <process name> [depth]: role|subrole|description|title|help
         print("# \(args[1]) \(app.processIdentifier)")
         let windows = value(element, "AXWindows") as? [AXUIElement] ?? []
         let others = (value(element, "AXChildren") as? [AXUIElement] ?? []).filter { !windows.contains($0) }
-        let extras = value(element, "AXExtrasMenuBar").map { [$0 as! AXUIElement] } ?? []
+        let extras = value(element, "AXExtrasMenuBar").flatMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? [$0 as! AXUIElement] : nil } ?? []
         (windows + others.filter { args[1] == "ControlCenter" || value($0, "AXRole") as? String != "AXMenuBar" } + extras).forEach { dump($0, 0, limit) }
     }
 default: exit(2)

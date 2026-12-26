@@ -23,7 +23,7 @@ pbcount() { osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSPasteboard.ge
 hotkey() { nitfixctl enable "$1"; nitfixctl hotkey "$1" "ctrl+alt+cmd+$2" || nitfixctl hotkey "$1" "ctrl+opt+cmd+$2"; }
 press() { drive key "$1" ctrl opt cmd; }
 click_on() { # click_on <process> <pattern>: the middle of the first matching element.
-  read -r x y w h <<<"$(axdump "$1" 12 | grep -m1 -- "$2" | sed -E 's/.*\|(-?[0-9]+),(-?[0-9]+)\|([0-9]+),([0-9]+)\|[^|]*$/\1 \2 \3 \4/')"
+  read -r x y w h <<<"$(axdump "$1" 12 | grep -m1 -- "$2" | sed -nE 's/.*\|(-?[0-9]+),(-?[0-9]+)\|([0-9]+),([0-9]+)\|[^|]*$/\1 \2 \3 \4/p')"
   [ -n "${h:-}" ] || return 1; drive click $((x + w / 2)) $((y + h / 2))
 }
 # Compares the clipboard without printing what it holds.
