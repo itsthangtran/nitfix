@@ -218,9 +218,15 @@ impl InputFilter for Keys {
     }
 }
 
+/// Which player gets which command for a key. The target can change while the feature is on.
+fn order(code: &Value, saved: &Value) -> Result<Option<(&'static str, Command)>> {
+    let Some(command) = code.as_u64().and_then(|code| command(u8::try_from(code).ok()?)) else { return Ok(None) };
+    Ok(Some((target(saved)?.1, command)))
+}
+
 #[derive(Default)]
 pub struct MediaKeys {
-    player: Option<Sender<Command>>,
+    player: Option<Sender<(&'static str, Command)>>,
 }
 
 impl Feature for MediaKeys {
@@ -230,10 +236,10 @@ impl Feature for MediaKeys {
 
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
         self.player = None;
-        let (_, bundle) = target(&host.options(self.id()))?;
+        target(&host.options(self.id()))?;
         let (tx, rx) = mpsc::channel();
         std::thread::Builder::new().name("nitfix-player".into()).spawn(move || {
-            for command in rx {
+            for (bundle, command) in rx {
                 if let Err(error) = control(bundle, command) {
                     log::error(format_args!("{bundle}: {error:#}"));
                     result_panel::show_message("exclamationmark.triangle", &format!("{error:#}"));
@@ -250,12 +256,12 @@ impl Feature for MediaKeys {
         Ok(())
     }
 
-    fn on_signal(&mut self, signal: &Signal, _: &dyn Host) -> Result<()> {
+    fn on_signal(&mut self, signal: &Signal, host: &dyn Host) -> Result<()> {
         if let Signal::Custom { name: PRESSED, data } = signal
-            && let Some(command) = data.as_u64().and_then(|code| command(u8::try_from(code).ok()?))
             && let Some(player) = &self.player
+            && let Some(order) = order(data, &host.options(self.id()))?
         {
-            player.send(command)?;
+            player.send(order)?;
         }
         Ok(())
     }
@@ -368,6 +374,13 @@ mod tests {
         assert!(!blocks(true, Moment { own_launch: ago(3), media_key: ago(3), ..Moment::default() }));
     }
 
+    #[test]
+    fn a_key_goes_to_the_player_chosen_last() -> Result<()> {
+        assert_eq!(order(&json!(16), &json!({}))?, Some((MUSIC, Command::PlayPause)));
+        assert_eq!(order(&json!(17), &json!({ "target": "podcasts" }))?, Some((PODCASTS, Command::Next)));
+        assert_eq!(order(&json!(0), &json!({ "target": "podcasts" }))?, None);
+        Ok(())
+    }
     #[test]
     fn media_keys_are_taken_once_per_press_and_volume_keys_pass() {
         let sent = Arc::new(Mutex::new(Vec::new()));
