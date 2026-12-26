@@ -1,0 +1,16 @@
+{
+  "commit": "925002abb03db714ed3bc5df77de5e2bf61a1095",
+  "macos": "27.3",
+  "env": "simulated",
+  "steps": [
+    "The trackpad is a library loaded into Nitfix in the guest, whose copy is signed again for it, that sends made-up finger frames; Shift is a posted key",
+    "tools/vm.sh lease b verification/scripts/pointer/run.sh trackpad-volume"
+  ],
+  "observed": "Without the feature a slide changes nothing. Right side: sliding up raised it (10/64). Right side: sliding down lowered it (-10/64). The middle and the left side did nothing. Left side: sliding up raised it (10/64). Left side: sliding down lowered it (-10/64). The right side then did nothing. 3 fingers: up raised it (10/64). 3 fingers: down lowered it (-10/64). One finger fewer did nothing. 4 fingers: up raised it (10/64). 4 fingers: down lowered it (-10/64). One finger fewer did nothing. 5 fingers: up raised it (10/64). 5 fingers: down lowered it (-10/64). One finger fewer did nothing. The same slide moved it by 4/64 at sensitivity 2 and by 21/64 at 10. Sensitivity 2 still moved it. With Shift required, a slide alone did nothing. With Shift held it raised it (10/64). Once off, a slide changes nothing.",
+  "artifacts": [
+    "verification/scripts/pointer/run.sh",
+    "verification/scripts/input/lib.sh",
+    "verification/scripts/input/ui.m",
+    "verification/scripts/input/stand-in.m"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "commit": "925002abb03db714ed3bc5df77de5e2bf61a1095",
+  "macos": "27.3",
+  "env": "simulated",
+  "steps": [
+    "The volume keys are posted key events",
+    "tools/vm.sh lease b verification/scripts/keyboard/run.sh volume-key-steps"
+  ],
+  "observed": "Without the feature a press is a full step of 4/64. Half: up and down move by 2/64. Half: Option gives the full step both ways. Quarter: up and down move by 1/64. Quarter: Option gives the full step both ways. It stops at the top and the bottom. Once off, a press is a full step again.",
+  "artifacts": [
+    "verification/scripts/keyboard/run.sh",
+    "verification/scripts/input/lib.sh",
+    "verification/scripts/input/ui.m"
+  ]
+}

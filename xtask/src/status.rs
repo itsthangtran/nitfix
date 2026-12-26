@@ -4,7 +4,7 @@ use crate::process::Workspace;
 use anyhow::{Context, Result, bail, ensure};
 use nitfix_core::{CATALOG, Descriptor};
 use serde::{Deserialize, Serialize};
-use std::{collections::BTreeSet, fmt::Write as _, fs, io::ErrorKind, path::Path};
+use std::{collections::BTreeMap, fmt::Write as _, fs, io::ErrorKind, path::Path};
 
 pub const TABLE: &str = "docs/features.md";
 const EVIDENCE: &str = "verification/evidence";
@@ -15,18 +15,20 @@ struct Evidence {
     commit: String,
     macos: String,
     #[serde(rename = "env")]
-    _place: Place,
+    place: Place,
     steps: Vec<String>,
     observed: String,
     #[serde(rename = "artifacts")]
     _artifacts: Vec<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 enum Place {
     Vm,
     Hardware,
+    /// The running app reacted to a stand-in for a device, which the first step names.
+    Simulated,
 }
 
 pub fn write(workspace: &Workspace) -> Result<()> {
@@ -48,13 +50,13 @@ pub fn is_current(workspace: &Workspace) -> Result<bool> {
 }
 
 /// Slugs with complete evidence. Broken or stray evidence is an error, not a missing row.
-fn verified(folder: &Path) -> Result<BTreeSet<String>> {
+fn verified(folder: &Path) -> Result<BTreeMap<String, Place>> {
     let entries = match fs::read_dir(folder) {
         Ok(entries) => entries,
-        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(BTreeSet::new()),
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(BTreeMap::new()),
         Err(error) => return Err(error.into()),
     };
-    let mut slugs = BTreeSet::new();
+    let mut slugs = BTreeMap::new();
     for entry in entries {
         let path = entry?.path();
         let name = path.file_name().and_then(|name| name.to_str());
@@ -64,32 +66,33 @@ fn verified(folder: &Path) -> Result<BTreeSet<String>> {
         if !CATALOG.iter().any(|entry| entry.slug == slug) {
             bail!("{} is not named after a catalog feature", path.display());
         }
-        check_evidence(&fs::read_to_string(&path)?).with_context(|| format!("read {}", path.display()))?;
-        slugs.insert(slug.to_owned());
+        let place = check_evidence(&fs::read_to_string(&path)?).with_context(|| format!("read {}", path.display()))?;
+        slugs.insert(slug.to_owned(), place);
     }
     Ok(slugs)
 }
 
-fn check_evidence(text: &str) -> Result<()> {
+fn check_evidence(text: &str) -> Result<Place> {
     let evidence: Evidence = serde_json::from_str(text)?;
     ensure!(!evidence.commit.is_empty(), "commit is empty");
     ensure!(!evidence.macos.is_empty(), "macos is empty");
     ensure!(!evidence.steps.is_empty(), "steps is empty");
     ensure!(!evidence.observed.is_empty(), "observed is empty");
-    Ok(())
+    Ok(evidence.place)
 }
 
-fn table(catalog: &[Descriptor], verified: &BTreeSet<String>) -> String {
+fn table(catalog: &[Descriptor], verified: &BTreeMap<String, Place>) -> String {
+    let simulated = verified.values().filter(|place| **place == Place::Simulated).count();
     let mut text = format!(
-        "# Features\n\nWritten by `cargo xtask status`. Verified means someone watched the feature work in the running app and recorded evidence.\n\n{} of {} verified.\n\n| Feature | What it does | Group | Kind | Status |\n| --- | --- | --- | --- | --- |\n",
+        "# Features\n\nWritten by `cargo xtask status`. Verified means the feature was watched working in the running app and the evidence was recorded. Simulated means the same, but a stand-in took the place of a device, such as a posted key for a real one.\n\n{} of {} verified, {simulated} of them simulated.\n\n| Feature | What it does | Group | Kind | Status |\n| --- | --- | --- | --- | --- |\n",
         verified.len(),
         catalog.len()
     );
     for entry in catalog {
-        let status = if verified.contains(entry.slug) {
-            format!("[Verified](../{EVIDENCE}/{}.json)", entry.slug)
-        } else {
-            "Not verified".to_owned()
+        let status = match verified.get(entry.slug) {
+            Some(Place::Simulated) => format!("[Verified, simulated](../{EVIDENCE}/{}.json)", entry.slug),
+            Some(Place::Vm | Place::Hardware) => format!("[Verified](../{EVIDENCE}/{}.json)", entry.slug),
+            None => "Not verified".to_owned(),
         };
         let (title, detail) = (cell(entry.title), cell(entry.detail));
         let _ = writeln!(text, "| {title} | {detail} | {} | {} | {status} |", name(entry.group), name(entry.kind));
@@ -126,10 +129,13 @@ mod tests {
 
     #[test]
     fn only_features_with_evidence_are_verified() {
-        let slug = CATALOG[0].slug;
-        let text = table(CATALOG, &BTreeSet::from([slug.to_owned()]));
+        let (slug, other) = (CATALOG[0].slug, CATALOG[1].slug);
+        let places = [(slug.to_owned(), Place::Vm), (other.to_owned(), Place::Simulated)];
+        let text = table(CATALOG, &BTreeMap::from(places));
         assert_eq!(text.matches("[Verified]").count(), 1);
-        assert_eq!(text.matches("| Not verified |").count(), CATALOG.len() - 1);
+        assert_eq!(text.matches("[Verified, simulated]").count(), 1);
+        assert_eq!(text.matches("| Not verified |").count(), CATALOG.len() - 2);
         assert!(text.contains(&format!("evidence/{slug}.json")));
+        assert!(text.contains("2 of ") && text.contains("1 of them simulated"));
     }
 }

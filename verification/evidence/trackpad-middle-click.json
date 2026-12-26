@@ -1,0 +1,16 @@
+{
+  "commit": "925002abb03db714ed3bc5df77de5e2bf61a1095",
+  "macos": "27.3",
+  "env": "simulated",
+  "steps": [
+    "The trackpad is a library loaded into Nitfix in the guest, whose copy is signed again for it, that sends made-up finger frames, timed like taps recorded on a MacBook; presses, and the left click macOS adds to a tap, are posted mouse events",
+    "tools/vm.sh lease b verification/scripts/pointer/run.sh trackpad-middle-click"
+  ],
+  "observed": "The page counts a plain click. Without the feature a three-finger tap does nothing. A 3 finger tap was one middle click on the page. One finger fewer or more was none. A 4 finger tap was one middle click on the page. One finger fewer or more was none. A 5 finger tap was one middle click on the page. One finger fewer or more was none. The left click that macOS adds to a tap was dropped. The next click of its own still worked. Tapping again while one finger stayed down was one middle click. With the click option, a 3 finger tap was none. A press with 3 fingers down was a middle click and no left click. A second press before the fingers lifted was none. After lifting, the next press worked. With the click option, a 4 finger tap was none. A press with 4 fingers down was a middle click and no left click. A second press before the fingers lifted was none. After lifting, the next press worked. With the click option, a 5 finger tap was none. A press with 5 fingers down was a middle click and no left click. A second press before the fingers lifted was none. After lifting, the next press worked. A click without fingers stayed a left click. Once off, a press with five fingers is a left click and a tap nothing.",
+  "artifacts": [
+    "verification/scripts/pointer/run.sh",
+    "verification/scripts/input/lib.sh",
+    "verification/scripts/input/ui.m",
+    "verification/scripts/input/stand-in.m"
+  ]
+}
