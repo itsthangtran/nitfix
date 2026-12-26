@@ -46,8 +46,9 @@ def from_menu():
 
 
 def red_button():
-    place = window()
-    d.ui("click", int(place["x"]) + 23, int(place["y"]) + 24)
+    line = next(line for line in d.ui("dump", APP).splitlines() if "AXCloseButton" in line)
+    x, y, w, h = d.rect(line)
+    d.ui("click", x + w // 2, y + h // 2)
 
 
 def command_w():
@@ -151,10 +152,45 @@ def crash_restores():
     return "after a kill, a start without Accessibility put the setting back"
 
 
+def choices_last():
+    """Hidden desktop icons are what the person chose, so they stay hidden. The hold on sleep ends with the app."""
+    def hidden():
+        return d.sh("defaults", "read", "com.apple.WindowManager", "StandardHideDesktopIcons", check=False) == ON
+
+    def held():
+        return "nitfix" in d.sh("pmset", "-g", "assertions")
+
+    def kill():
+        subprocess.run(["pkill", "-KILL", "-x", "nitfix"])
+
+    for slug in ("desktop-icons-toggle", "keep-awake"):
+        d.enable(slug)
+    d.expect("the icons were hidden before", not hidden())
+    tray("Show desktop icons")
+    d.until("the icons to hide", hidden)
+    for way in (lambda: tray("Quit Nitfix"), kill):
+        tray("Keep the Mac awake")
+        d.until("the hold", held)
+        way()
+        d.until("the app to end", lambda: not pid(), 12)
+        time.sleep(1)
+        d.expect("the hold outlived the app", not held())
+        d.expect("the icons came back", hidden())
+        d.start_app()
+        time.sleep(2)
+        d.expect("the hold came back by itself", not held())
+        d.expect("the icons came back with the app", hidden())
+    tray("Show desktop icons")
+    d.until("the icons to show", lambda: not hidden())
+    for slug in ("desktop-icons-toggle", "keep-awake"):
+        d.ctl("disable", slug)
+    return "after Quit and after a kill the icons stayed hidden, the Mac could sleep, and both stayed so after a start"
+
+
 failed = 0
 d.prepare()
 d.start_app()
-for check in (closing_keeps_the_app, updates_while_closed, quitting_restores, crash_restores):
+for check in (closing_keeps_the_app, updates_while_closed, quitting_restores, crash_restores, choices_last):
     if sys.argv[1:] and check.__name__ not in sys.argv[1:]:
         continue
     try:

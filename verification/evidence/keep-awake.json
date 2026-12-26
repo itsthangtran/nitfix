@@ -1,0 +1,16 @@
+{
+  "commit": "003a34c4d6ec7460b37bdb82e2bec0a378ac57e8",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "click Keep the Mac awake in the menu",
+    "click it again",
+    "click it, then turn the feature off"
+  ],
+  "observed": "macOS listed a hold on the display only while the row had its checkmark, and turning the feature off ended it",
+  "artifacts": [
+    "verification/scripts/menu-bar/actions.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

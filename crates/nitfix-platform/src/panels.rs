@@ -3,8 +3,9 @@
 use crate::{log, main_thread, process::ScriptError};
 use anyhow::{Result, anyhow};
 use objc2_core_foundation::{
-    CFDictionary, CFRetained, CFString, CFUserNotification, kCFUserNotificationAlertHeaderKey,
-    kCFUserNotificationAlertMessageKey, kCFUserNotificationDefaultButtonTitleKey, kCFUserNotificationPlainAlertLevel,
+    CFDictionary, CFRetained, CFString, CFType, CFURL, CFUserNotification, kCFUserNotificationAlertHeaderKey,
+    kCFUserNotificationAlertMessageKey, kCFUserNotificationDefaultButtonTitleKey, kCFUserNotificationIconURLKey,
+    kCFUserNotificationPlainAlertLevel,
 };
 use std::sync::{Mutex, PoisonError};
 
@@ -59,20 +60,29 @@ fn failure_text(error: &anyhow::Error) -> Option<String> {
 }
 
 fn show(title: &str, message: &str) -> Result<CFRetained<CFUserNotification>> {
-    let keys = unsafe {
-        [
-            kCFUserNotificationAlertHeaderKey,
-            kCFUserNotificationAlertMessageKey,
-            kCFUserNotificationDefaultButtonTitleKey,
+    let mut content: Vec<(Option<&CFString>, CFRetained<CFType>)> = unsafe {
+        vec![
+            (kCFUserNotificationAlertHeaderKey, CFString::from_str(title).into()),
+            (kCFUserNotificationAlertMessageKey, CFString::from_str(message).into()),
+            (kCFUserNotificationDefaultButtonTitleKey, CFString::from_str("OK").into()),
         ]
     };
-    let keys: Vec<&CFString> = keys.into_iter().flatten().collect();
-    let values = [title, message, "OK"].map(CFString::from_str);
-    let content = CFDictionary::from_slices(&keys, &values.each_ref().map(|value| &**value));
+    // Without it the system shows a placeholder.
+    if let Some(icon) = icon() {
+        content.push((unsafe { kCFUserNotificationIconURLKey }, icon.into()));
+    }
+    let keys: Vec<&CFString> = content.iter().filter_map(|(key, _)| *key).collect();
+    let values: Vec<&CFType> = content.iter().map(|(_, value)| &**value).collect();
+    let content = CFDictionary::from_slices(&keys, &values);
     let mut error = 0;
     let level = kCFUserNotificationPlainAlertLevel;
     unsafe { CFUserNotification::new(None, 0.0, level, &mut error, Some(content.as_opaque())) }
         .ok_or_else(|| anyhow!("The dialog could not be shown ({error})"))
+}
+
+fn icon() -> Option<CFRetained<CFURL>> {
+    let path = std::env::current_exe().ok()?.parent()?.parent()?.join("Resources/AppIcon.icns");
+    CFURL::from_file_path(path)
 }
 
 #[cfg(test)]

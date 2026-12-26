@@ -1,0 +1,18 @@
+{
+  "commit": "003a34c4d6ec7460b37bdb82e2bec0a378ac57e8",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "post three notifications, wait until they are only in Notification Center, then post one more",
+    "click Clear all notifications in the menu",
+    "post two more, open Notification Center and press the shortcut",
+    "run it again with nothing to clear",
+    "turn the feature off, post one more and press the shortcut"
+  ],
+  "observed": "older notifications and a new banner were gone, Notification Center closed by itself, it stayed open when it was open before, and the shortcut did nothing once the feature was off",
+  "artifacts": [
+    "verification/scripts/menu-bar/actions.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

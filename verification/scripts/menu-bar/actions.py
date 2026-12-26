@@ -8,15 +8,21 @@ AGENT = "/System/Library/LaunchAgents/com.apple.notificationcenterui.plist"
 HOTKEY, FOUR = "cmd+ctrl+alt+4", 21
 
 
+def rows():
+    shown = json.loads(d.tray())
+    time.sleep(0.5)  # the menu still fades out, and a click would land on it
+    return shown
+
+
 def checked(title):
     """Whether the row has a checkmark. Opening the menu asks the feature again."""
-    row = next((row for row in json.loads(d.tray()) if row["title"] == title), None)
+    row = next((row for row in rows() if row["title"] == title), None)
     d.expect(f"{title} is not in the menu", row)
     return row.get("checked", False)
 
 
 def gone_from_menu(title):
-    d.expect(f"{title} is still in the menu", title not in d.titles(json.loads(d.tray())))
+    d.expect(f"{title} is still in the menu", title not in d.titles(rows()))
 
 
 def keep_awake(slug):
@@ -52,7 +58,8 @@ def clear_notifications(slug):
         return d.ui("dump", CENTER, 14)
 
     def listed():
-        return [line for line in tree().splitlines() if 'subrole="AXNotificationCenter' in line]
+        """Only what this check posted: macOS shows notices of its own on a fresh VM."""
+        return [line for line in tree().splitlines() if "from the check" in line]
 
     def is_open():
         return "widget-editor-button" in tree()
@@ -108,9 +115,15 @@ def clear_notifications(slug):
     d.tray(row)
     d.until("Notification Center to open and close", is_open, 5)
     d.until("it to close again", lambda: not is_open(), 15)
-    d.no_alert()
+    d.no_alert(3)
+    d.step("turn the feature off, post one more and press the shortcut")
+    d.ctl("disable", slug)
+    post("Seven")
+    d.ui("key", FOUR, "cmd+ctrl+alt")
+    time.sleep(2)
+    d.expect("the shortcut still worked with the feature off", listed())
     d.ctl("hotkey", slug, "none")
-    return "older notifications and a new banner were gone, Notification Center closed by itself, and it stayed open when it was open before"
+    return "older notifications and a new banner were gone, Notification Center closed by itself, it stayed open when it was open before, and the shortcut did nothing once the feature was off"
 
 
 def desktop_icons(slug):
@@ -144,10 +157,12 @@ def desktop_icons(slug):
         d.sh("defaults", "write", d.FINDER, "CreateDesktop", "-bool", "false")
         d.sh("killall", "Finder")
         d.until("Finder to start again", finder, 15)
+        time.sleep(3)  # it comes to the front, which closes any open menu
         d.expect("the row has a checkmark although Finder draws no icons", not checked(row))
         before = finder()
         d.tray(row)
         d.until("Finder to restart", lambda: finder() and finder() != before, 15)
+        time.sleep(3)  # the first click after its start opens no menu
         d.same("CreateDesktop", setting(d.FINDER, "CreateDesktop", "1"), "1")
         d.expect("the row has no checkmark", checked(row))
         time.sleep(2)
