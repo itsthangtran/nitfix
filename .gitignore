@@ -3,6 +3,7 @@
 /verification/runs
 *.xcodeproj
 .DS_Store
+__pycache__/
 
 # Tracked here even when a global ignore file hides them.
 !/docs/
