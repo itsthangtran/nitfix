@@ -54,9 +54,9 @@ if [[ $steps == *gif* ]]; then
   for name in "$@"; do
     case $name in
       cut-paste) gif "$name" 1100:470:90:120 1100 ;;
-      copy-text) gif "$name" 1140:570:70:90 800 ;;
+      copy-text) gif "$name" 1136:710:74:28 800 ;;
       green-button) gif "$name" 1280:800:0:0 800 ;;
-      cat-mode) gif "$name" 900:640:260:0 800 ;;
+      cat-mode) gif "$name" 1024:640:200:0 800 ;;
     esac
   done
 fi

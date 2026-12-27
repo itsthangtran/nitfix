@@ -14,7 +14,7 @@ macOS 27 · Apple silicon · collects no data
 
 <img src="docs/images/cut-paste.gif" width="760" alt="In Finder, Command+X cuts a file in one folder and Command+V moves it to another folder">
 
-*Command+X and Command+V move files in Finder, like in every other app.*
+*Command+X and Command+V move files in Finder, just as they move text.*
 
 </div>
 
