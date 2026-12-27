@@ -167,8 +167,8 @@ fn run() -> anyhow::Result<()> {
     // Before anything is on screen, so a second copy never shows an icon.
     let engine = match Engine::start(on_change) {
         Ok(engine) => engine,
-        Err(StartError::AlreadyRunning { pid }) => {
-            eprintln!("Nitfix is already running (pid {pid})");
+        Err(error @ StartError::AlreadyRunning) => {
+            eprintln!("{error}");
             return Ok(());
         }
         Err(StartError::Other(error)) => return Err(error),

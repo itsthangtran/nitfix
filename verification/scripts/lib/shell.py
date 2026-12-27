@@ -164,6 +164,9 @@ def set_accessibility(on):
     change = f"UPDATE access SET auth_value = {2 if on else 0} WHERE service = 'kTCCServiceAccessibility' AND client = '{APP}'"
     d.sh("sudo", "sqlite3", "-cmd", ".timeout 20000", "/Library/Application Support/com.apple.TCC/TCC.db", change)
     d.sh("sudo", "killall", "tccd", check=False)
+    # Without this note from System Settings, a running app keeps the answer it had.
+    note = '$.NSDistributedNotificationCenter.defaultCenter.postNotificationNameObjectUserInfoDeliverImmediately("com.apple.accessibility.api", $(), $(), true)'
+    d.sh("osascript", "-l", "JavaScript", "-e", f'ObjC.import("Foundation"); {note}')
     time.sleep(1)
 
 

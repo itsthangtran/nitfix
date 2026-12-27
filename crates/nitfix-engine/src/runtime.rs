@@ -482,10 +482,7 @@ impl Runtime {
     /// Starts and stops event sources to match what features need right now.
     fn reconcile(&mut self) {
         self.sync_tap();
-        let running =
-            |slot: &Slot, kinds: &[Kind]| slot.run == Run::Running && kinds.contains(&slot.id.descriptor().kind);
-        let workspace =
-            self.tap.is_some() || self.slots.iter().any(|slot| running(slot, &[Kind::Behavior, Kind::Action]));
+        let workspace = self.tap.is_some() || self.slots.iter().any(|slot| slot.run == Run::Running);
         if workspace != self.workspace.is_some() {
             self.workspace = workspace.then(|| self.host.system.workspace(Box::new(self.signal_sink())));
             if self.tap.is_some() {

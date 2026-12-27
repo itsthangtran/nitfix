@@ -5,7 +5,7 @@ Nitfix no longer adds items to the Finder menu, because macOS does most of the s
 - **Copy path:** select the file and press Option+Command+C.
 - **Open in Terminal:** right-click a folder and choose **New Terminal at Folder**.
 - **Open in a code editor:** right-click a file and choose **Open With**. macOS has no such item for a folder, so drag the folder onto the editor in the Dock.
-- **New text file:** press Option+N in Finder. This stays in Nitfix.
+- **New text file:** press Option+N in Finder. This stays in Nitfix: turn on **New text file with Option+N** under Fixes.
 
 Nitfix also no longer has a Finder extension, so there is one permission less to give.
 

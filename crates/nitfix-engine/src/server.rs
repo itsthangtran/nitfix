@@ -3,7 +3,7 @@
 use crate::{gate::Gate, handle::StartError, runtime::Command};
 use anyhow::{Context, Result};
 use nitfix_core::ipc::{Request, Response};
-use nitfix_platform::{log, peer};
+use nitfix_platform::log;
 use std::{
     fs,
     io::{BufRead, BufReader, ErrorKind, Read, Write},
@@ -35,10 +35,8 @@ pub(crate) struct Server {
 impl Server {
     /// Fails with `AlreadyRunning` when another copy listens on the socket.
     pub fn start(socket: PathBuf, commands: Sender<Command>, gate: Arc<dyn Gate>) -> Result<Self, StartError> {
-        if let Ok(stream) = UnixStream::connect(&socket) {
-            // No request, because the other copy may not answer this one.
-            let pid = peer::pid(&stream).context("Another copy of Nitfix is running")?;
-            return Err(StartError::AlreadyRunning { pid });
+        if UnixStream::connect(&socket).is_ok() {
+            return Err(StartError::AlreadyRunning);
         }
         let listener = bind(&socket).context("The control socket could not be created")?;
         let stopping = Arc::new(AtomicBool::new(false));

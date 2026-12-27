@@ -113,12 +113,13 @@ def menu():
 
 def strangers_are_refused():
     program = (
-        "import socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(3); s.connect(sys.argv[1]);"
-        "s.sendall(b'{\"op\":\"list\"}\\n'); print(s.recv(65536).decode())"
+        "import contextlib,socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(3); s.connect(sys.argv[1])\n"
+        "with contextlib.suppress(OSError): s.sendall(b'{\"op\":\"list\"}\\n')\n"
+        "print(s.recv(65536).decode())"
     )
     answer = subprocess.run(["python3", "-c", program, s.DATA / "nitfix.sock"], capture_output=True, text=True)
-    d.expect(f"a stranger got: {answer.stdout[:200]}", SWITCHED not in answer.stdout)
-    return f"a stranger got {answer.stdout.strip()[:160]!r} {answer.stderr.strip()[-120:]!r}"
+    d.expect(f"a stranger got {answer.stdout[:200]!r} {answer.stderr[-200:]!r}", "does not accept requests from other programs" in answer.stdout)
+    return f"a stranger got {answer.stdout.strip()[:160]!r}"
 
 
 def quits():

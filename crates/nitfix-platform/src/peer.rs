@@ -101,12 +101,6 @@ fn audit_token(stream: &UnixStream) -> Result<AuditToken> {
     Ok(token)
 }
 
-/// The process at the other end. Only for messages, because process ids are reused.
-pub fn pid(stream: &UnixStream) -> Result<u32> {
-    // `audit_token_to_pid` reads this field.
-    Ok(audit_token(stream)?[5])
-}
-
 impl Trusted {
     /// Validates this app and remembers its nested `parts`, given as path below `Contents` and
     /// signing identifier. Reads the whole bundle, so call it once, from a worker thread.
@@ -223,7 +217,6 @@ mod tests {
             .stdout(Stdio::null())
             .spawn()?;
         let (stream, _) = listener.accept()?;
-        assert_eq!(pid(&stream)?, child.id());
         let result = trusted.check(&stream);
         drop(stream);
         child.wait()?;

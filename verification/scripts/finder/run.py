@@ -15,11 +15,6 @@ def names(folder):
     return sorted(path.name for path in folder.iterdir() if not path.name.startswith("."))
 
 
-def quit(*apps):
-    for app in apps:
-        subprocess.run(["killall", app], capture_output=True)
-
-
 def on(slug, options=None):
     d.step(f"turn on {slug}" + (f" with {options}" if options is not None else ""))
     d.enable(slug, options)
@@ -187,9 +182,6 @@ def new_file(slug):
     d.step("turn it off")
     nothing_made()
     return "Option+N made an empty numbered .txt file in the open folder or on the desktop, with its name ready to type"
-
-
-# Finder menu ------------------------------------------------------------------------------------
 
 
 # Disks ------------------------------------------------------------------------------------------

@@ -125,11 +125,15 @@ def one_window():
 
 def missing_permission_is_reported():
     confirm()
-    s.stop()
+    s.tab("Menu")
+    s.close()
     s.set_accessibility(False)
     try:
-        s.launch()
-        time.sleep(2)
+        # The app looks at the permissions when a window opens, so the second time it knows.
+        s.open_window()
+        d.until("the app to notice", lambda: "missing  accessibility" in d.ctl("permissions"))
+        time.sleep(1)
+        s.close()
         s.open_window()
         d.same("tab", s.window()["title"], "General")
         d.until("the button", lambda: s.has("open-accessibility"))

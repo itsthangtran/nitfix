@@ -307,7 +307,7 @@ fn requests_over_the_socket_reach_the_feature() -> Result<()> {
 fn a_second_copy_is_refused_and_a_stale_socket_is_replaced() -> Result<()> {
     let setup = Setup::new(&[], json!({}))?;
     let second = start(&setup.dir, &setup.fake, &[]);
-    assert!(matches!(second, Err(StartError::AlreadyRunning { pid }) if pid == std::process::id()));
+    assert!(matches!(second, Err(StartError::AlreadyRunning)));
     setup.engine.shutdown();
     drop(std::os::unix::net::UnixListener::bind(setup.dir.path().join("s"))?);
     let third = start(&setup.dir, &setup.fake, &[])?;

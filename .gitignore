@@ -1,7 +1,6 @@
 /target
 /build
 /verification/runs
-*.xcodeproj
 .DS_Store
 __pycache__/
 

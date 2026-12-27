@@ -32,16 +32,14 @@ const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
 #[derive(Debug)]
 pub enum StartError {
     /// Another copy of the app owns the socket.
-    AlreadyRunning {
-        pid: u32,
-    },
+    AlreadyRunning,
     Other(anyhow::Error),
 }
 
 impl fmt::Display for StartError {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::AlreadyRunning { .. } => out.write_str("Nitfix is already running"),
+            Self::AlreadyRunning => out.write_str("Nitfix is already running"),
             Self::Other(error) => write!(out, "{error:#}"),
         }
     }
