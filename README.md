@@ -1,8 +1,36 @@
+<div align="center">
+
+<img src="assets/app-icon.svg" width="128" alt="Nitfix icon: a key of a keyboard with an orange plaster on it">
+
 # Nitfix
 
-Fixes a few things in macOS that annoy people every day. Works right after you turn it on and allow what macOS asks.
+**Fix the small things in macOS that annoy you every day.**
 
-**It fixes**
+Pick the fixes you want, turn them on, done. Free and open source.
+
+[![Download for Mac](docs/images/download.svg)](https://github.com/itsthangtran/nitfix/releases/latest)
+
+macOS 27 · Apple silicon · collects no data
+
+<img src="docs/images/cut-paste.gif" width="760" alt="In Finder, Command+X cuts a file in one folder and Command+V moves it to another folder">
+
+*Command+X and Command+V move files in Finder, like in every other app.*
+
+</div>
+
+## See it work
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/images/copy-text.gif" alt="Dragging over a picture copies the text in it, which is then pasted into a document"><br><b>Copy text from anything on the screen</b><br>Pictures, videos, error messages.</td>
+<td width="33%" valign="top"><img src="docs/images/green-button.gif" alt="A click on the green button makes a window fill the screen, and another click brings back its old size"><br><b>The green button fills the screen</b><br>No new Space. Click again for the old size.</td>
+<td width="33%" valign="top"><img src="docs/images/cat-mode.gif" alt="Cat mode shows a message that the keyboard, trackpad and mouse are locked, and typing does nothing until Command is pressed six times"><br><b>Cat mode</b><br>Locks keyboard, trackpad and mouse. The screen stays visible.</td>
+</tr>
+</table>
+
+## What it does
+
+**Fixes**
 
 - Cut and paste files in Finder with Command+X and Command+V
 - Make an empty text file in Finder with Option+N
@@ -13,21 +41,24 @@ Fixes a few things in macOS that annoy people every day. Works right after you t
 - Apps quit when you close their last window
 - The green button fills the screen instead of opening a new Space
 
-**It adds to the menu bar:** keep the Mac awake, mute the microphone, next sound output, clear all notifications, eject all disks, show or hide desktop icons, lock everything while you wipe the Mac (Cleaning mode) or while a cat or child is near (Cat mode).
+**In the menu bar:** keep the Mac awake, mute the microphone, next sound output, clear all notifications, eject all disks, show or hide desktop icons, Cleaning mode for wiping the Mac, Cat mode for a cat or child nearby.
 
-**It captures the screen:** copy text from any part of it, scan QR codes, pick a color, copy new screenshots, open new screenshots for markup.
+**On the screen:** copy text, scan QR codes, pick a color, copy new screenshots, open new screenshots for markup.
 
-That is the whole app: [21 features](docs/features.md). Nitfix is free, open source and collects no data. It needs macOS 27 on Apple silicon.
+That is the whole app: [21 features](docs/features.md), each one [tested in the running app](verification/evidence). Turn a fix off or quit Nitfix, and your Mac works as it did before.
 
 ## Install
 
-1. Download the Nitfix zip from the [latest release](https://github.com/itsthangtran/nitfix/releases/latest) and open it.
-2. Move Nitfix to the Applications folder.
-3. Open Nitfix. macOS blocks it, because this release is not notarized by Apple.
-4. Open System Settings > Privacy & Security, scroll to the message about Nitfix and click **Open Anyway**.
-5. Choose the fixes you want and click **Turn on**. Nothing on your Mac changes before that.
+1. Download the zip from the [latest release](https://github.com/itsthangtran/nitfix/releases/latest), open it and move Nitfix to the Applications folder.
+2. Open Nitfix. **macOS blocks it the first time**, because this free app is not notarized by Apple. Click **Done**, not the blue button.
+3. Open System Settings > Privacy & Security, scroll down to Security and click **Open Anyway**. macOS asks once more: click **Open Anyway** again.
+4. Choose your fixes and click **Turn on**. Nothing on your Mac changes before that.
 
-Every release has the same signature, so macOS keeps the permissions you gave when you update. It is not an Apple Developer ID, so step 4 is needed after each update.
+<img src="docs/images/open-anyway.png" width="760" alt="Step 2: the message that Nitfix was not opened, with the Done button marked. Step 3: Privacy &amp; Security in System Settings, with the Open Anyway button marked">
+
+Rather not trust a download? [Build it yourself](docs/development.md#build) from this code.
+
+After an update, step 3 is needed again. Your choices and permissions stay.
 
 ## Permissions
 
@@ -41,42 +72,14 @@ System Settings gives Accessibility another name in newer versions of macOS: "De
 
 macOS may also say that Nitfix wants to "bypass the system private window picker". It asks this about apps that capture a part of the screen you choose, and it asks again from time to time.
 
-When you turn a fix off or quit Nitfix, your Mac works as it did before. Two menu actions last until you undo them: a muted microphone stays muted, and hidden desktop icons stay hidden.
+## Good to know
 
-**Cleaning mode** and **Cat mode** end when you press Command six times. Cleaning mode also ends by itself after 10 minutes, and Cat mode after 2 hours. They cannot block the power button or Touch ID, which can lock the screen and so end the mode. They do not protect your Mac from other people: use Control+Command+Q for that.
+- A muted microphone stays muted and hidden desktop icons stay hidden until you undo them.
+- **Cleaning mode** and **Cat mode** end when you press Command six times. Cleaning mode also ends by itself after 10 minutes, and Cat mode after 2 hours.
+- These modes cannot block the power button or Touch ID, which can lock the screen and so end the mode. They do not protect your Mac from other people: use Control+Command+Q for that.
 
-## Build
+## Help and ideas
 
-You need Xcode 27.3 and Rust from [rustup](https://rustup.rs).
+Something does not work, or macOS annoys you with something else? [Open an issue](https://github.com/itsthangtran/nitfix/issues). To change the code, start with [Work on Nitfix](docs/development.md).
 
-```sh
-git clone https://github.com/itsthangtran/nitfix
-cd nitfix
-cargo xtask bundle --sign -
-open build/Nitfix.app
-```
-
-`cargo xtask check` runs formatting, lints, tests and the crate boundary check.
-
-## How it is built
-
-| Path | Contents |
-| --- | --- |
-| `catalog/` | Every feature. The app and the feature list are generated from it. |
-| `crates/nitfix-core` | Types with no Apple APIs |
-| `crates/nitfix-platform` | The only crate that calls Apple APIs or uses `unsafe` |
-| `crates/nitfix-features` | The features |
-| `crates/nitfix-engine` | Runs features on one thread |
-| `crates/nitfix-app` | What the menu and the windows show, without drawing it |
-| `apple/UI` | Draws them with SwiftUI and AppKit |
-| `verification/` | Scripts that drive the app in a VM, and the evidence they produced |
-
-## Work on it with coding agents
-
-The repo is set up for [pstack](https://github.com/cursor/plugins/tree/main/pstack), Lauren Tan's skills for coding agents. Claude Code offers to install it when you trust the folder. Start a task with `/pstack:poteto-mode`.
-
-The order of trust is types and crate boundaries first, then lints and tests, then proof in the running app. The [verify-nitfix skill](.claude/skills/verify-nitfix/SKILL.md) starts a disposable macOS VM and drives Nitfix like a person would.
-
-## License
-
-[MIT](LICENSE)
+[MIT license](LICENSE)
