@@ -21,15 +21,14 @@ fn main() {
     files.sort_unstable();
 
     let out = PathBuf::from(env::var("OUT_DIR").expect("out dir"));
-    let sdk = Command::new("xcrun").args(["--sdk", "macosx", "--show-sdk-path"]).output().expect("run xcrun");
-    let sdk = String::from_utf8(sdk.stdout).expect("the SDK path is text");
+    let sdk = xcrun(&["--sdk", "macosx", "--show-sdk-path"]);
     let release = env::var("PROFILE").is_ok_and(|profile| profile == "release");
     let target = format!("arm64-apple-macosx{}", env::var("MACOSX_DEPLOYMENT_TARGET").expect("deployment target"));
     let status = Command::new("xcrun")
         .args(["swiftc", "-emit-library", "-static", "-parse-as-library", "-module-name", "NitfixUI"])
         .args(["-swift-version", "6", "-warnings-as-errors", "-whole-module-optimization"])
         .arg(if release { "-O" } else { "-Onone" })
-        .args(["-target", &target, "-sdk", sdk.trim(), "-o"])
+        .args(["-target", &target, "-sdk", &sdk, "-o"])
         .arg(out.join("libNitfixUI.a"))
         .args(&files)
         .status()
@@ -38,5 +37,14 @@ fn main() {
     println!("cargo:rustc-link-search=native={}", out.display());
     println!("cargo:rustc-link-lib=static=NitfixUI");
     // The object file names the frameworks and Swift libraries it needs; the linker finds them here.
-    println!("cargo:rustc-link-search=native={}/usr/lib/swift", sdk.trim());
+    println!("cargo:rustc-link-search=native={sdk}/usr/lib/swift");
+    // Optimized Swift calls the version check of clang's runtime, which rustc leaves out.
+    println!("cargo:rustc-link-search=native={}", xcrun(&["clang", "--print-runtime-dir"]));
+    println!("cargo:rustc-link-lib=static:-bundle=clang_rt.osx");
+}
+
+fn xcrun(arguments: &[&str]) -> String {
+    let done = Command::new("xcrun").args(arguments).output().expect("run xcrun");
+    assert!(done.status.success(), "xcrun {arguments:?} failed");
+    String::from_utf8(done.stdout).expect("xcrun prints text").trim().to_owned()
 }
