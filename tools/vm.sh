@@ -52,6 +52,7 @@ case "${1:-}" in
     lane=nitfix-$2
     tart list -q | grep -qx "$lane" && { tart stop "$lane" 2>/dev/null || true; tart delete "$lane"; }
     tart clone "$GOLDEN" "$lane"
+    [ -z "${DISPLAY_SIZE:-}" ] || tart set "$lane" --display "$DISPLAY_SIZE"
     start "$lane"
     ;;
   install) # install <lane>: replace the app and launch it.

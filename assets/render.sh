@@ -5,9 +5,13 @@ cd "$(dirname "$0")"
 set_dir=$(mktemp -d)/AppIcon.iconset
 mkdir "$set_dir"
 trap 'rm -rf "$(dirname "$set_dir")"' EXIT
+icon() {
+  if [ "$1" -le 32 ]; then source=app-icon-small.svg; else source=app-icon.svg; fi
+  rsvg-convert -w "$1" -h "$1" "$source" -o "$set_dir/$2.png"
+}
 for size in 16 32 128 256 512; do
-  rsvg-convert -w $size -h $size app-icon.svg -o "$set_dir/icon_${size}x${size}.png"
-  rsvg-convert -w $((size * 2)) -h $((size * 2)) app-icon.svg -o "$set_dir/icon_${size}x${size}@2x.png"
+  icon $size "icon_${size}x${size}"
+  icon $((size * 2)) "icon_${size}x${size}@2x"
 done
 iconutil -c icns "$set_dir" -o AppIcon.icns
 rsvg-convert -w 18 -h 18 menu-bar.svg -o MenuBarTemplate.png
