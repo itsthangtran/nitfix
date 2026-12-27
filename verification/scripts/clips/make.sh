@@ -1,8 +1,7 @@
 #!/bin/bash
 # Films the clips of the README in the VM and turns them into the pictures in docs/images.
 #   verification/scripts/clips/make.sh [film|gif] [clip...]   both steps and every clip without arguments
-# The first film run after a start of the VM needs minutes, because macOS loads its text recognition.
-# Needs ffmpeg and `brew install librsvg`. Start lane b with a display of 1280x800 first.
+# Needs ffmpeg and `brew install librsvg`. Filming replaces lane b with a fresh VM.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 steps="film gif"
@@ -48,6 +47,7 @@ gif() { # gif <name> <crop> <width>
 }
 
 if [[ $steps == *film* ]]; then
+  DISPLAY_SIZE=1280x800 tools/vm.sh _boot b # The crops below need this size.
   LEASE_SECONDS=600 tools/vm.sh lease b verification/scripts/lib/guest.sh clips/film.py "$@"
 fi
 if [[ $steps == *gif* ]]; then

@@ -45,7 +45,7 @@ macOS 27 · Apple silicon · collects no data
 
 **On the screen:** copy text, scan QR codes, pick a color, copy new screenshots, open new screenshots for markup.
 
-That is the whole app: [21 features](docs/features.md), each one [tested in the running app](verification/evidence). Turn a fix off or quit Nitfix, and your Mac works as it did before.
+That is the whole app: [21 features](docs/features.md), each one [tested in the running app](verification/evidence). Turn a fix off or quit Nitfix, and your Mac works as it did before, apart from [two things you undo yourself](#good-to-know).
 
 ## Install
 
@@ -75,7 +75,7 @@ macOS may also say that Nitfix wants to "bypass the system private window picker
 ## Good to know
 
 - A muted microphone stays muted and hidden desktop icons stay hidden until you undo them.
-- **Cleaning mode** and **Cat mode** end when you press Command six times. Cleaning mode also ends by itself after 10 minutes, and Cat mode after 2 hours.
+- **Cleaning mode** and **Cat mode** end when you press Command six times. Cleaning mode also ends by itself after 10 minutes, and Cat mode after 2 hours. Neither starts while an app reads a password, and a password field that opens later ends them.
 - These modes cannot block the power button or Touch ID, which can lock the screen and so end the mode. They do not protect your Mac from other people: use Control+Command+Q for that.
 
 ## Help and ideas

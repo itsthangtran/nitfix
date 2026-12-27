@@ -35,3 +35,5 @@ The order of trust is types and crate boundaries first, then lints and tests, th
 ## Pictures in the README
 
 `verification/scripts/clips/make.sh` films the real app in the VM and makes the clips in `docs/images` from it. Run it again when something in a clip looks different. `assets/render.sh` makes the icons.
+
+Two pictures are made by hand: `open-anyway.png` from screenshots of the first launch, and `social.png`, which GitHub shows when someone shares the link. Upload that one in the settings of the repository.

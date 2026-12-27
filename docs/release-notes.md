@@ -25,7 +25,7 @@ To check the download, run `shasum -a 256 Nitfix-0.5.1.zip` and compare the resu
 
 ## Known limits
 
-- **Cleaning mode** and **Cat mode** cannot block the power button or Touch ID, which can lock the screen and so end the mode. Caps Lock may turn on while you wipe.
+- **Cleaning mode** and **Cat mode** cannot block the power button or Touch ID, which can lock the screen and so end the mode. Caps Lock may turn on while you wipe. Neither starts while an app reads a password, and a password field that opens later ends them.
 - While **Prevent accidental Command+Q** is on, Shift+Command+Q quits the app in front. It does not log you out.
 - Every feature was tested in macOS 27 virtual machines. The play key and the microphone were tested with simulated devices.
 - **Stop Music from opening** cannot see headphone buttons, so it also quits Music when Siri or a shortcut opens it. Open Music with a click or a key and it stays.
