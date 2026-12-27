@@ -51,7 +51,7 @@ That is the whole app: [21 features](docs/features.md), each one [tested in the 
 
 1. Download the zip from the [latest release](https://github.com/itsthangtran/nitfix/releases/latest), open it and move Nitfix to the Applications folder.
 2. Open Nitfix. **macOS blocks it the first time**, because this free app is not notarized by Apple. Click **Done**, not the blue button.
-3. Open System Settings > Privacy & Security, scroll down to Security and click **Open Anyway**. macOS asks once more: click **Open Anyway** again.
+3. Open System Settings > Privacy & Security, scroll down to Security and click **Open Anyway**. macOS asks once more: click **Open Anyway** again and enter your password.
 4. Choose your fixes and click **Turn on**. Nothing on your Mac changes before that.
 
 <img src="docs/images/open-anyway.png" width="760" alt="Step 2: the message that Nitfix was not opened, with the Done button marked. Step 3: Privacy &amp; Security in System Settings, with the Open Anyway button marked">
