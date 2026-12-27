@@ -21,7 +21,7 @@ impl Feature for CycleOutput {
         let at = next(&ids, current.as_ref().map(|device| device.uid.as_str())).context("There is no sound output")?;
         audio::set_default(Direction::Output, &devices[at])?;
         result_panel::show_message("speaker.wave.2.fill", &devices[at].name);
-        Ok(Output { text: Some(devices[at].name.clone()), ..Output::default() })
+        Ok(Output { text: Some(devices[at].name.clone()) })
     }
 }
 

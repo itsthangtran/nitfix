@@ -4,7 +4,7 @@
 //! it. The chain used instead starts at the code hash of this running process, which is also
 //! what macOS ties its permissions to. That hash seals `_CodeSignature/CodeResources`, which
 //! seals the code hash of every nested bundle. Once the bundle on disk validates against the
-//! running code, the hashes of its extensions are known to be the ones that were shipped.
+//! running code, the hashes of its parts are known to be the ones that were shipped.
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use objc2_core_foundation::{CFData, CFDictionary, CFRetained, CFString, CFType, CFURL};
@@ -157,7 +157,7 @@ impl Trusted {
         let code = owned(code, what)?;
         let path = location(&*on_disk(&code)?)?;
         // The hash names the exact code. The path says nothing more: macOS may run a downloaded app
-        // from a temporary place and its extension from another copy.
+        // from a temporary place.
         for part in &self.0 {
             let valid = unsafe { code.check_validity(SecCSFlags::DefaultFlags, Some(&*requirement(part)?)) };
             if valid == 0 {
@@ -247,7 +247,7 @@ mod tests {
         let copy = dir.join("Part.appex");
         fs::create_dir_all(&copy)?;
         ensure!(Command::new("/bin/cp").arg("-R").arg(part.join("Contents")).arg(&copy).status()?.success());
-        // macOS may start the extension from another copy of the app.
+        // The part may start from another copy of the app.
         let moved = copy.join("Contents/MacOS/Part");
         check_program(&trusted, &moved, &socket)??;
         sign(&copy, "test.nitfix.other")?;

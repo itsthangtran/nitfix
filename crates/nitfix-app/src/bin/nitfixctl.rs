@@ -12,7 +12,7 @@ fn run() -> anyhow::Result<()> {
         io::stdout().write_all(ctl::USAGE.as_bytes())?;
         return Ok(());
     }
-    let command = ctl::parse(&args, &env::current_dir()?)?;
+    let command = ctl::parse(&args)?;
     let text = ctl::render(client::send(&command.request)?, command.json)?;
     match io::stdout().write_all(text.as_bytes()) {
         Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),

@@ -11,7 +11,7 @@ use anyhow::{Context, Result, bail};
 use nitfix_core::{
     CATALOG, Feature, FeatureId, Host, Input, InputFilter, Invocation, Key, Kind, Mods, Output, Permission, Signal,
     Verdict,
-    ipc::{FeatureState, MenuEntry, Request, Response},
+    ipc::{FeatureState, Request, Response},
     settings::Hotkey,
 };
 use serde_json::{Value, json};
@@ -199,15 +199,7 @@ impl Feature for Probe {
             Some("post") => host.poster(self.id)("posted", json!(1)),
             _ => self.fake.note("run"),
         }
-        Ok(Output { text: Some(invocation.args.to_string()), paths: invocation.paths.clone() })
-    }
-
-    fn finder_entries(&mut self, invocation: &Invocation, host: &dyn Host) -> Vec<MenuEntry> {
-        if let Some(delay) = host.options(self.id)["delay"].as_u64() {
-            std::thread::sleep(Duration::from_millis(delay));
-        }
-        let title = format!("{} items", invocation.paths.len());
-        vec![MenuEntry { id: self.id, title, arg: Value::Null, symbol: None }]
+        Ok(Output { text: Some(invocation.args.to_string()) })
     }
 }
 
@@ -293,11 +285,9 @@ fn requests_over_the_socket_reach_the_feature() -> Result<()> {
     let setup = Setup::new(&[action], json!({}))?;
     assert!(matches!(setup.ask(&Request::Ping)?, Response::Pong { pid, .. } if pid == std::process::id()));
     assert_eq!(fs::metadata(setup.dir.path().join("s"))?.permissions().mode() & 0o777, 0o600);
-    let invocation = Invocation { paths: vec!["/a b".into()], args: json!("hi"), ..Invocation::default() };
+    let invocation = Invocation { args: json!("hi") };
     match setup.ask(&Request::Run { id: action, invocation })? {
-        Response::Output { output } => {
-            assert_eq!(output, Output { text: Some("\"hi\"".into()), paths: vec!["/a b".into()] })
-        }
+        Response::Output { output } => assert_eq!(output, Output { text: Some("\"hi\"".into()) }),
         other => bail!("{other:?}"),
     }
     let other = pick(Kind::Action, &[], 1);
@@ -369,10 +359,7 @@ fn a_panic_stops_one_feature_only() -> Result<()> {
     let setup = Setup::new(&[broken, action], enabled(broken, json!({"enable": "panic"})))?;
     let state = setup.state(broken)?;
     assert!(state.enabled && state.problem.is_some_and(|problem| problem.contains("internal error")));
-    let run = |text: &str| Request::Run {
-        id: action,
-        invocation: Invocation { args: json!({"do": text}), ..Invocation::default() },
-    };
+    let run = |text: &str| Request::Run { id: action, invocation: Invocation { args: json!({"do": text}) } };
     assert!(is_error(&setup.ask(&run("panic"))?, "internal error"));
     assert!(setup.state(action)?.problem.is_some());
     assert!(matches!(setup.ask(&run("fine"))?, Response::Output { .. }));
@@ -442,64 +429,24 @@ fn hotkeys_run_actions_and_bad_ones_are_not_saved() -> Result<()> {
 fn a_disabled_action_still_gets_its_own_messages() -> Result<()> {
     let action = pick(Kind::Action, &[], 0);
     let setup = Setup::new(&[action], json!({}))?;
-    setup.ask(&Request::Run {
-        id: action,
-        invocation: Invocation { args: json!({"do": "post"}), ..Invocation::default() },
-    })?;
+    setup.ask(&Request::Run { id: action, invocation: Invocation { args: json!({"do": "post"}) } })?;
     setup.fake.until("the message", |world| world.log == ["posted 1"])
 }
 
 #[test]
-fn the_finder_menu_has_enabled_items_in_order_and_arrives_in_time() -> Result<()> {
-    let ids: Vec<_> = CATALOG.iter().filter(|entry| entry.kind == Kind::FinderItem).map(|entry| entry.id).collect();
-    let settings = json!({ "features": {
-        ids[0].slug(): { "enabled": true },
-        ids[2].slug(): { "enabled": true },
-        ids[3].slug(): { "enabled": true, "options": { "delay": 1500 } },
-    } });
-    let mut unordered = ids.clone();
-    unordered.reverse();
-    let setup = Setup::new(&unordered, settings)?;
-    setup.fake.world().granted.extend([Permission::Accessibility, Permission::Automation]);
-    for id in &ids {
-        setup.settle(*id, "the item to run", |state| state.problem.is_none())?;
-    }
-    let invocation = Invocation { paths: vec!["/x".into(), "/y".into()], ..Invocation::default() };
-    let start = Instant::now();
-    match setup.ask(&Request::FinderMenu { invocation: invocation.clone() })? {
-        Response::Menu { entries } => {
-            assert_eq!(entries.iter().map(|entry| entry.id).collect::<Vec<_>>(), [ids[0], ids[2]]);
-            assert_eq!(entries[0].title, "2 items");
-        }
-        other => bail!("{other:?}"),
-    }
-    assert!(start.elapsed() < Duration::from_millis(1200));
-    match setup.ask(&Request::FinderPick { id: ids[0], arg: json!("choice"), invocation: invocation.clone() })? {
-        Response::Output { output } => assert_eq!(output.text.as_deref(), Some("\"choice\"")),
-        other => bail!("{other:?}"),
-    }
-    assert!(is_error(&setup.ask(&Request::FinderPick { id: ids[1], arg: Value::Null, invocation })?, "not available"));
-    Ok(())
-}
-
-#[test]
 fn only_failures_nobody_else_shows_become_alerts() -> Result<()> {
-    let (item, action) = (pick(Kind::FinderItem, &[], 0), pick(Kind::Action, &[Permission::Accessibility], 0));
-    let setup = Setup::new(&[item, action], enabled(item, json!({})))?;
-    let invocation = Invocation { args: json!({"do": "fail"}), ..Invocation::default() };
-    assert!(is_error(&setup.ask(&Request::Run { id: item, invocation: invocation.clone() })?, "run failed"));
-    assert_eq!(setup.fake.log(), ["enable"]);
-    assert!(is_error(
-        &setup.ask(&Request::FinderPick { id: item, arg: json!({"do": "fail"}), invocation })?,
-        "run failed"
-    ));
+    let action = pick(Kind::Action, &[Permission::Accessibility], 0);
+    let setup = Setup::new(&[action], json!({}))?;
+    let run = Request::Run { id: action, invocation: Invocation::default() };
+    assert!(is_error(&setup.ask(&run)?, "Needs permission: Accessibility"));
+    assert!(setup.fake.log().is_empty());
     setup.ask(&Request::Enable { id: action, on: true })?;
     let hotkey = Hotkey { key: Key(1), mods: Mods { command: true, ..Mods::default() } };
     setup.ask(&Request::SetHotkey { id: action, hotkey: Some(hotkey) })?;
     (setup.fake.world().hotkeys[0].1)();
     setup.state(action)?;
-    let alert = |id: FeatureId, reason| format!("alert: {} did not work: {reason}", id.descriptor().title);
-    assert_eq!(setup.fake.log()[1..], [alert(item, "run failed"), alert(action, "Needs permission: Accessibility")]);
+    let title = action.descriptor().title;
+    assert_eq!(setup.fake.log(), [format!("alert: {title} did not work: Needs permission: Accessibility")]);
     Ok(())
 }
 
@@ -509,25 +456,13 @@ fn a_process_outside_the_bundle_is_refused() -> Result<()> {
     let setup = Setup::new(&[action], json!({}))?;
     setup.fake.world().strict = true;
     for request in [Request::Ping, Request::List, Request::Run { id: action, invocation: Invocation::default() }] {
-        assert!(is_error(&setup.ask(&request)?, "only accepts requests from its own extension"));
+        assert!(is_error(&setup.ask(&request)?, "does not accept requests from other programs"));
     }
     // The answer comes without a request.
     let mut reply = String::new();
     std::io::Read::read_to_string(&mut UnixStream::connect(setup.dir.path().join("s"))?, &mut reply)?;
-    assert!(is_error(&serde_json::from_str(&reply)?, "own extension"));
+    assert!(is_error(&serde_json::from_str(&reply)?, "other programs"));
     assert!(setup.fake.log().is_empty());
-    Ok(())
-}
-
-#[test]
-fn finder_items_run_only_while_turned_on() -> Result<()> {
-    let id = pick(Kind::FinderItem, &[], 0);
-    let setup = Setup::new(&[id], json!({}))?;
-    let run = Request::Run { id, invocation: Invocation::default() };
-    assert!(is_error(&setup.ask(&run)?, "Turn on"));
-    setup.ask(&Request::Enable { id, on: true })?;
-    assert!(matches!(setup.ask(&run)?, Response::Output { .. }));
-    assert_eq!(setup.fake.log(), ["enable", "run"]);
     Ok(())
 }
 

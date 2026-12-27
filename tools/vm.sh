@@ -89,8 +89,8 @@ case "${1:-}" in
     mkdir "$swap/out"
     tart exec "$lane" bash -ec '
       swap="/Volumes/My Shared Files/exchange/$1"
-      pkill -x nitfix || true; pkill -x NitfixFinder || true
-      for _ in $(seq 40); do pgrep -x nitfix NitfixFinder >/dev/null || break; sleep 0.1; done
+      pkill -x nitfix || true
+      for _ in $(seq 40); do pgrep -x nitfix >/dev/null || break; sleep 0.1; done
       sudo rm -rf /Applications/Nitfix.app /tmp/nitfix "$HOME/Library/Application Support/Nitfix"
       mkdir -p /tmp/nitfix/out
       ditto "$swap/Nitfix.app" /Applications/Nitfix.app

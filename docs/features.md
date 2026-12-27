@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means the feature was watched working in the running app and the evidence was recorded. Simulated means the same, but a stand-in took the place of a device, such as a posted key for a real one.
 
-23 of 23 verified, 2 of them simulated.
+19 of 19 verified, 2 of them simulated.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -25,7 +25,3 @@ Written by `cargo xtask status`. Verified means the feature was watched working 
 | Clear all notifications | Empties Notification Center and dismisses the banners on the screen. | menu bar | action | [Verified](../verification/evidence/clear-all-notifications.json) |
 | Eject all disks | Ejects every external disk. | menu bar | action | [Verified](../verification/evidence/eject-all-disks.json) |
 | Show desktop icons | Hides or shows the files on the desktop. They stay hidden until you choose it again. | menu bar | action | [Verified](../verification/evidence/desktop-icons-toggle.json) |
-| Open in Terminal | Opens a folder in your terminal app. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.open-in-terminal.json) |
-| Open in a code editor | Opens files and folders in the code editor on this Mac, or in apps you choose. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.open-in-app.json) |
-| Copy path | Copies where the selected files are, one per line. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.copy-path.json) |
-| New text file | Makes an empty text file in the open folder and lets you type its name. | finder menu | finder item | [Verified](../verification/evidence/finder-menu.new-text-file.json) |

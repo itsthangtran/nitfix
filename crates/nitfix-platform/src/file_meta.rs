@@ -1,8 +1,5 @@
 //! File facts that `std` does not cover.
 
-use objc2::rc::autoreleasepool;
-use objc2_app_kit::NSWorkspace;
-use objc2_foundation::NSString;
 use std::{
     ffi::{CStr, CString},
     os::unix::ffi::OsStrExt,
@@ -24,11 +21,4 @@ pub fn is_capture(path: &Path) -> bool {
 /// Whether the file came from the web or another Mac.
 pub fn is_download(path: &Path) -> bool {
     has_attribute(path, c"com.apple.metadata:kMDItemWhereFroms")
-}
-
-/// Whether Finder shows this folder as one file.
-pub fn is_package(path: &Path) -> bool {
-    autoreleasepool(|_| {
-        path.to_str().is_some_and(|path| NSWorkspace::sharedWorkspace().isFilePackageAtPath(&NSString::from_str(path)))
-    })
 }

@@ -7,7 +7,6 @@ pub enum Group {
     Fixes,
     ScreenCapture,
     MenuBar,
-    FinderMenu,
 }
 
 /// How a person reaches the feature.
@@ -18,7 +17,6 @@ pub enum Kind {
     Behavior,
     /// Runs once from the menu or a hotkey.
     Action,
-    FinderItem,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

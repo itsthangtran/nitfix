@@ -32,16 +32,6 @@ pub enum Request {
         #[serde(default)]
         invocation: Invocation,
     },
-    FinderMenu {
-        invocation: Invocation,
-    },
-    /// Runs a menu entry returned by `FinderMenu`.
-    FinderPick {
-        id: FeatureId,
-        #[serde(default)]
-        arg: Value,
-        invocation: Invocation,
-    },
     Permissions,
 }
 
@@ -52,7 +42,6 @@ pub enum Response {
     Pong { version: String, pid: u32 },
     Features { features: Vec<FeatureState> },
     Output { output: Output },
-    Menu { entries: Vec<MenuEntry> },
     Permissions { granted: Vec<crate::Permission>, missing: Vec<crate::Permission> },
     Error { message: String },
 }
@@ -66,16 +55,4 @@ pub struct FeatureState {
     pub specs: Vec<OptionSpec>,
     /// Why an enabled feature is not running.
     pub problem: Option<String>,
-}
-
-/// A Finder context menu row. `arg` returns in `FinderPick`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct MenuEntry {
-    pub id: FeatureId,
-    pub title: String,
-    #[serde(default)]
-    pub arg: Value,
-    /// SF Symbol name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub symbol: Option<String>,
 }

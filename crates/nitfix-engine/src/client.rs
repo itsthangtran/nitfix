@@ -18,7 +18,7 @@ pub fn socket_path() -> PathBuf {
 }
 
 /// Sends one request to the running app and returns its answer. The app refuses every caller
-/// but its extensions and, in control builds, its own `nitfixctl`.
+/// but, in control builds, its own `nitfixctl`.
 pub fn send(request: &Request) -> Result<Response> {
     exchange(&socket_path(), request, REPLY_TIMEOUT)
 }

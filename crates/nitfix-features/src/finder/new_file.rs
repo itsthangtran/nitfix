@@ -1,10 +1,9 @@
-//! Makes an empty text file and starts renaming it, from Option+N and from the Finder menu.
+//! Option+N makes an empty text file and starts renaming it.
 
 use crate::finder::{
     ctx::{Ctx, FINDER, lock, tap},
     in_background,
     keys::{KeyFilter, Rule, give_back},
-    menu::{Item, entry},
     view::{self, Focus},
 };
 use anyhow::{Context, Result, bail};
@@ -19,20 +18,6 @@ use std::{
 };
 
 const RETURN: Key = Key(36);
-
-pub const ITEM: Item = Item {
-    id: FeatureId::FinderMenuNewTextFile,
-    entries: |invocation, _| {
-        let id = FeatureId::FinderMenuNewTextFile;
-        let shown = invocation.paths.is_empty() && invocation.container.is_some();
-        shown.then(|| entry(id, id.descriptor().title, "doc.badge.plus")).into_iter().collect()
-    },
-    run: |invocation| {
-        let folder = invocation.container.clone().context("Click an empty area of a folder first")?;
-        in_background(FeatureId::FinderMenuNewTextFile, move || create_in(&folder))
-    },
-    options: Vec::new,
-};
 
 pub struct NewFile {
     ctx: Arc<Ctx>,

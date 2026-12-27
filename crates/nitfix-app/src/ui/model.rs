@@ -3,11 +3,11 @@
 use super::{
     menu::{MenuRow, menu},
     names,
-    state::{Need, Screen, State},
+    state::{Screen, State},
 };
 use crate::hotkey;
 use nitfix_core::{
-    Group, Kind,
+    Group, Kind, Permission,
     ipc::FeatureState,
     settings::{Control, Hotkey, OptionSpec},
 };
@@ -21,7 +21,6 @@ pub struct Model {
     pub screen: &'static str,
     pub fixes: Vec<Section>,
     pub actions: Vec<Section>,
-    pub finder: Vec<Section>,
     pub needs: Vec<NeedRow>,
     pub login: bool,
     /// Launch at login as selected on the first screen.
@@ -90,7 +89,7 @@ impl Shortcut {
 
 #[derive(Debug, Serialize)]
 pub struct NeedRow {
-    pub id: Need,
+    pub id: Permission,
     pub name: &'static str,
     pub reason: String,
     pub on: bool,
@@ -127,11 +126,6 @@ impl State {
                 Section { note: None, ..group("Menu bar", note, Group::MenuBar) },
                 group("Screen", note, Group::ScreenCapture),
             ],
-            finder: vec![group(
-                "Finder menu",
-                "Right-click a file, a folder or an empty place in Finder to use these.",
-                Group::FinderMenu,
-            )],
             needs: self.needs().into_iter().map(|need| self.need_row(need)).collect(),
             login: self.is_registered(),
             choose_login,
@@ -142,12 +136,8 @@ impl State {
         }
     }
 
-    fn need_row(&self, need: Need) -> NeedRow {
-        let (name, reason) = match need.permission() {
-            Some(permission) => (names::permission(permission), names::permission_reason(permission)),
-            None => ("Finder extension", "Shows the Nitfix items when you right-click in Finder.".into()),
-        };
-        NeedRow { id: need, name, reason, on: self.has(need) }
+    fn need_row(&self, need: Permission) -> NeedRow {
+        NeedRow { id: need, name: names::permission(need), reason: names::permission_reason(need), on: self.has(need) }
     }
 }
 
@@ -155,7 +145,7 @@ impl State {
     fn row(&self, state: &FeatureState, on: bool) -> Row {
         let entry = state.id.descriptor();
         // The General tab explains a missing permission once.
-        let explained = entry.needs.iter().any(|need| !self.has(Need::of(*need)));
+        let explained = entry.needs.iter().any(|need| !self.has(*need));
         let options = state.specs.iter().map(|spec| OptionRow {
             spec: spec.clone(),
             value: option_value(&spec.control, state.options.get(&spec.key)),
@@ -194,7 +184,7 @@ mod tests {
     #[test]
     fn every_feature_is_shown_in_exactly_one_place() {
         let model = settings().model();
-        let sections = model.fixes.iter().chain(&model.actions).chain(&model.finder);
+        let sections = model.fixes.iter().chain(&model.actions);
         let mut shown: Vec<_> = sections.flat_map(|section| &section.rows).map(|row| row.id).collect();
         shown.sort_unstable();
         let mut all: Vec<_> = CATALOG.iter().map(|entry| entry.slug).collect();
