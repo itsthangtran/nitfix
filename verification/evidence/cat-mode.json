@@ -4,6 +4,7 @@
   "env": "vm",
   "steps": [
     "without a lock, scroll, press volume up and post trackpad events, to see that they do reach apps",
+    "press Command+Shift+3, Command+Space and the shortcut of another Nitfix action, first without a lock",
     "click Cat mode in the menu, then type, click, scroll, swipe and press volume up, Command+Tab, Control+Up and Command+Q",
     "press Command five times and once more after a pause, then five times with another key before the sixth",
     "hold Q down, press Command six times, and let Q repeat with Command as if a cat sat on both",
@@ -11,7 +12,7 @@
     "open a password field during the lock, then try to start it during one",
     "turn it off, and the row leaves the menu"
   ],
-  "observed": "nothing typed, clicked, scrolled or swiped reached an app, only six quick presses of Command ended the lock, a key held through the end stayed silent, and a password field ended or refused it",
+  "observed": "nothing typed, clicked, scrolled or swiped reached an app, no shortcut of macOS or Nitfix worked, only six quick presses of Command ended the lock, a key held through the end stayed silent, and a password field ended or refused it",
   "artifacts": [
     "verification/scripts/menu-bar/lock.py",
     "verification/scripts/lib/drive.py",

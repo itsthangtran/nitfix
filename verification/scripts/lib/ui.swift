@@ -332,6 +332,10 @@ case "covers": // covers <app>: its windows above the menu bar
     let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as! [[String: Any]]
     show(windows.filter { $0["kCGWindowOwnerName"] as? String == word(1) && ($0["kCGWindowLayer"] as! Int) >= Int(CGShieldingWindowLevel()) }
         .map { ["title": "cover", "at": $0["kCGWindowBounds"]!] })
+case "visible": // visible <process>: its windows on the screen, apart from menu bar icons
+    let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as! [[String: Any]]
+    show(windows.filter { $0["kCGWindowOwnerName"] as? String == word(1) && ($0["kCGWindowAlpha"] as! Double) > 0 && ($0["kCGWindowBounds"] as! [String: Double])["Height"]! > 40 }
+        .map { ["title": "window", "at": $0["kCGWindowBounds"]!] })
 case "screens":
     show(NSScreen.screens.map { ["title": "screen", "w": $0.frame.width, "h": $0.frame.height] })
 case "pointer":
