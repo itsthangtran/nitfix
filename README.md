@@ -27,7 +27,7 @@ That is the whole app: [21 features](docs/features.md). Nitfix is free, open sou
 4. Open System Settings > Privacy & Security, scroll to the message about Nitfix and click **Open Anyway**.
 5. Choose the fixes you want and click **Turn on**. Nothing on your Mac changes before that.
 
-Every release since 0.2.1 has the same signature, so macOS keeps the permissions you gave when you update. It is not an Apple Developer ID, so step 4 is needed after each update.
+Every release has the same signature, so macOS keeps the permissions you gave when you update. It is not an Apple Developer ID, so step 4 is needed after each update.
 
 ## Permissions
 
@@ -76,12 +76,6 @@ open build/Nitfix.app
 The repo is set up for [pstack](https://github.com/cursor/plugins/tree/main/pstack), Lauren Tan's skills for coding agents. Claude Code offers to install it when you trust the folder. Start a task with `/pstack:poteto-mode`.
 
 The order of trust is types and crate boundaries first, then lints and tests, then proof in the running app. The [verify-nitfix skill](.claude/skills/verify-nitfix/SKILL.md) starts a disposable macOS VM and drives Nitfix like a person would.
-
-## Thanks
-
-Many of these ideas come from [Supercharge](https://sindresorhus.com/supercharge) by Sindre Sorhus, a polished paid app that does far more. Nitfix is an independent project that shares no code with it.
-
-Nitfix 0.1 had 296 features. The [last version of it](https://github.com/itsthangtran/nitfix/tree/v0.1.2) stays available as source.
 
 ## License
 

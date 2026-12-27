@@ -11,13 +11,9 @@ They are not a security lock, because anyone can press Command six times. Use Co
 
 If an app is reading a password, Nitfix cannot see the Command key. So it does not start then, and a password field that opens later ends the lock.
 
-## Before you update
+## Update
 
-**From 0.2.1 or later:** nothing to do. Your choices, shortcuts and permissions stay.
-
-**From 0.2.0:** you have to give the permissions once more. If Nitfix is already on in System Settings > Privacy & Security but still asks for a permission, select Nitfix there, remove it with the minus button, and give the permission again.
-
-**From 0.1:** in your old version, turn off the features you use, then quit Nitfix. After that, install this one. [The 0.2.0 notes](https://github.com/itsthangtran/nitfix/releases/tag/v0.2.0) say what was removed.
+Quit Nitfix, then replace it with this version. Your choices, shortcuts and permissions stay.
 
 ## What is in it
 
