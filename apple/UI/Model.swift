@@ -5,7 +5,6 @@ struct Model: Decodable, Equatable {
     var screen = Screen.settings
     var fixes: [FeatureSection] = []
     var actions: [FeatureSection] = []
-    var finder: [FeatureSection] = []
     var needs: [Need] = []
     var login = false
     var chooseLogin = false

@@ -7,7 +7,7 @@ import os, subprocess, sys, time
 import drive as d
 import shell as s
 
-COPY_PATH = "finder-menu.copy-path"
+SWITCHED = "pick-color"
 
 
 def on():
@@ -68,11 +68,12 @@ def turning_on_is_exact():
     d.until("the login item", s.login_item)
     d.same("saved", s.saved(), wanted | s.ON_CLICK)
     d.same("problems", {slug: state["problem"] for slug, state in d.states().items() if state["enabled"] and state.get("problem")}, {})
-    return f"{len(wanted)} chosen fixes, {len(s.ON_CLICK)} actions and Finder items, and the login item"
+    return f"{len(wanted)} chosen fixes, {len(s.ON_CLICK)} actions, and the login item"
 
 
 def permission_step():
-    s.set_extension("ignore")
+    s.stop()
+    s.set_accessibility(False)
     try:
         s.launch(clean=True)
         s.first_screen()
@@ -81,65 +82,70 @@ def permission_step():
         d.until("the permission step", lambda: "One more step" in s.texts())
         time.sleep(1)
         d.shot("shell-permission-step")
-        d.expect("the extension is not offered", s.has("open-finder-extension"))
-        d.expect("a granted permission is asked for", not s.has("open-accessibility"))
-        s.press("open-finder-extension")
+        d.expect("the permission is not offered", s.has("open-accessibility"))
+        d.expect("a granted permission is asked for", not s.has("open-automation"))
+        s.press("open-accessibility")
         d.until("System Settings", lambda: d.ui("front") == "com.apple.systempreferences", 15)
-        time.sleep(12)
-        d.shot("shell-extension-settings")
+        time.sleep(3)
+        d.shot("shell-accessibility-settings")
     finally:
-        s.set_extension("use")
-        subprocess.run(["killall", "System Settings"])
+        s.set_accessibility(True)
+        subprocess.run(["killall", "System Settings", "UserNotificationCenter"])
     d.until("the step to be done", lambda: "Everything is ready." in s.texts())
     d.shot("shell-permission-done")
     s.press("finish")
     d.until("the normal window", s.in_settings)
-    return "offered the Finder extension only, opened its place in System Settings, and finished once it was on"
+    return "offered Accessibility only, opened its place in System Settings, and finished once it was on"
 
 
 def one_window():
     confirm()
     d.same("first tab", s.window()["title"], "General")
-    d.expect("something is reported missing", not s.has("open-accessibility") and not s.has("open-finder-extension"))
-    for tab in ("General", "Fixes", "Menu", "Finder"):
+    d.expect("something is reported missing", not s.has("open-accessibility"))
+    for tab in ("General", "Fixes", "Menu"):
         s.tab(tab)
         d.shot(f"shell-{tab.lower()}")
     texts = set()
     for slug in s.FIXES + sorted(s.ON_CLICK):
         d.expect(f"the switch of {slug} is wrong", s.value(f"switch-{slug}") == (slug in on()))
         texts |= set(s.texts())
-    d.expect(f"a group is missing from {texts}", {"Files and keys", "Windows and Dock", "Music and screenshots", "Menu bar", "Screen", "Finder menu"} <= texts)
+    d.expect(f"a group is missing from {texts}", {"Files and keys", "Windows and Dock", "Music and screenshots", "Menu bar", "Screen"} <= texts)
     for wanted in (False, True):
-        s.press(f"switch-{COPY_PATH}")
-        d.until(f"the engine to follow {wanted}", lambda: (COPY_PATH in on()) == wanted)
-        d.same("switch", s.value(f"switch-{COPY_PATH}"), wanted)
+        s.press(f"switch-{SWITCHED}")
+        d.until(f"the engine to follow {wanted}", lambda: (SWITCHED in on()) == wanted)
+        d.same("switch", s.value(f"switch-{SWITCHED}"), wanted)
     for how in ("red button", "Command+W", "red button"):
         s.close(how)
         s.open_window()
-        d.same("tab", s.window()["title"], "Finder")
+        d.same("tab", s.window()["title"], "Menu")
     s.close()
     d.expect("Nitfix ended", s.pid())
-    return "four tabs with 23 right switches, one of them clicked both ways, and closed and opened again three times on the same tab"
+    return "three tabs with 19 right switches, one of them clicked both ways, and closed and opened again three times on the same tab"
 
 
-def missing_extension_is_reported():
+def missing_permission_is_reported():
     confirm()
-    s.set_extension("ignore")
+    s.tab("Menu")
+    s.close()
+    s.set_accessibility(False)
     try:
-        s.launch()
-        time.sleep(2)
+        # The app looks at the permissions when a window opens, so the second time it knows.
+        s.open_window()
+        d.until("the app to notice", lambda: "missing  accessibility" in d.ctl("permissions"))
+        time.sleep(1)
+        s.close()
         s.open_window()
         d.same("tab", s.window()["title"], "General")
-        d.until("the button", lambda: s.has("open-finder-extension"))
+        d.until("the button", lambda: s.has("open-accessibility"))
         d.shot("shell-missing")
     finally:
-        s.set_extension("use")
+        s.set_accessibility(True)
     s.close()
     s.open_window()
     s.tab("General")
-    d.until("the button to go away", lambda: not s.has("open-finder-extension"))
+    d.until("the button to go away", lambda: not s.has("open-accessibility"))
     s.close()
-    return "Settings opens on General with a button while the Finder extension is off, gone once it is on"
+    return "Settings opens on General with a button while Accessibility is off, gone once it is on"
 
 
 def shortcut(slug):
@@ -278,7 +284,7 @@ def quits():
 d.prepare()
 s.remove_login_item()
 try:
-    s.main([first_screen_changes_nothing, nitfixctl_works_behind_it, turning_on_is_exact, permission_step, one_window, options, missing_extension_is_reported, menu, launch_at_login, an_open_sheet_does_not_block_quitting, quits], sys.argv[1:])
+    s.main([first_screen_changes_nothing, nitfixctl_works_behind_it, turning_on_is_exact, permission_step, one_window, options, missing_permission_is_reported, menu, launch_at_login, an_open_sheet_does_not_block_quitting, quits], sys.argv[1:])
 finally:
-    s.set_extension("use")
+    s.set_accessibility(True)
     s.remove_login_item()

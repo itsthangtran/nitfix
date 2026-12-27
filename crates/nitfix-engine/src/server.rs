@@ -1,13 +1,9 @@
-//! The socket that the Finder extension talks to, and `nitfixctl` in control builds.
+//! The socket that keeps a second copy from starting, and that `nitfixctl` talks to in control builds.
 
-use crate::{
-    gate::Gate,
-    handle::StartError,
-    runtime::{Command, MENU_BUDGET},
-};
+use crate::{gate::Gate, handle::StartError, runtime::Command};
 use anyhow::{Context, Result};
 use nitfix_core::ipc::{Request, Response};
-use nitfix_platform::{log, peer};
+use nitfix_platform::log;
 use std::{
     fs,
     io::{BufRead, BufReader, ErrorKind, Read, Write},
@@ -22,7 +18,7 @@ use std::{
         mpsc::{self, Sender},
     },
     thread::JoinHandle,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 const MAX_CONNECTIONS: usize = 8;
@@ -39,10 +35,8 @@ pub(crate) struct Server {
 impl Server {
     /// Fails with `AlreadyRunning` when another copy listens on the socket.
     pub fn start(socket: PathBuf, commands: Sender<Command>, gate: Arc<dyn Gate>) -> Result<Self, StartError> {
-        if let Ok(stream) = UnixStream::connect(&socket) {
-            // No request, because the other copy only answers its own extensions.
-            let pid = peer::pid(&stream).context("Another copy of Nitfix is running")?;
-            return Err(StartError::AlreadyRunning { pid });
+        if UnixStream::connect(&socket).is_ok() {
+            return Err(StartError::AlreadyRunning);
         }
         let listener = bind(&socket).context("The control socket could not be created")?;
         let stopping = Arc::new(AtomicBool::new(false));
@@ -132,12 +126,11 @@ fn send(mut stream: &UnixStream, response: &Response) -> Result<()> {
 }
 
 fn converse(stream: &UnixStream, commands: &Sender<Command>, gate: &dyn Gate) -> Result<()> {
-    let start = Instant::now();
     if let Err(error) = gate.admit(stream) {
         log::error(format_args!("control connection refused: {error:#}"));
         return send(
             stream,
-            &Response::Error { message: "Nitfix only accepts requests from its own extension".into() },
+            &Response::Error { message: "Nitfix does not accept requests from other programs".into() },
         );
     }
     stream.set_read_timeout(Some(IO_TIMEOUT))?;
@@ -147,36 +140,23 @@ fn converse(stream: &UnixStream, commands: &Sender<Command>, gate: &dyn Gate) ->
         return Ok(());
     }
     let response = match serde_json::from_str(&line) {
-        Ok(request) => respond(request, commands, start),
+        Ok(request) => respond(request, commands),
         Err(error) => Response::Error { message: format!("Unreadable request: {error}") },
     };
     send(stream, &response)
 }
 
-fn respond(request: Request, commands: &Sender<Command>, start: Instant) -> Response {
-    let quitting = || Response::Error { message: "Nitfix is quitting".into() };
+fn respond(request: Request, commands: &Sender<Command>) -> Response {
     match request {
         // Answered here so that a busy engine still counts as running.
         Request::Ping => Response::Pong { version: env!("CARGO_PKG_VERSION").into(), pid: std::process::id() },
-        Request::FinderMenu { invocation } => {
-            let deadline = start + MENU_BUDGET;
-            let (sink, menu) = mpsc::channel();
-            if commands.send(Command::Menu { invocation, deadline, sink }).is_err() {
-                return quitting();
-            }
-            let mut entries = Vec::new();
-            while let Ok(mut more) = menu.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
-                entries.append(&mut more);
-            }
-            Response::Menu { entries }
-        }
         request => {
             let (tx, rx) = mpsc::channel();
             let reply = Box::new(move |response| {
                 let _ = tx.send(response);
             });
             if commands.send(Command::Request(request, reply)).is_err() {
-                return quitting();
+                return Response::Error { message: "Nitfix is quitting".into() };
             }
             rx.recv_timeout(RUN_TIMEOUT)
                 .unwrap_or_else(|_| Response::Error { message: "Nitfix took too long to answer".into() })

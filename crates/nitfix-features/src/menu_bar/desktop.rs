@@ -66,7 +66,7 @@ impl Feature for DesktopIcons {
                 defaults::restart("Finder");
             }
         }
-        Ok(Output { text: Some(if visible { "on" } else { "off" }.into()), ..Output::default() })
+        Ok(Output { text: Some(if visible { "on" } else { "off" }.into()) })
     }
 }
 

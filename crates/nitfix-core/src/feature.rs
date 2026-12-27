@@ -2,7 +2,7 @@ use crate::{FeatureId, InputFilter};
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{path::PathBuf, time::Duration};
+use std::time::Duration;
 
 /// Facts about the Mac that features react to. Delivered on the engine thread.
 #[derive(Clone, Debug, PartialEq)]
@@ -40,11 +40,6 @@ pub enum Signal {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Invocation {
     #[serde(default)]
-    pub paths: Vec<PathBuf>,
-    /// Folder whose empty area was clicked, for Finder items.
-    #[serde(default)]
-    pub container: Option<PathBuf>,
-    #[serde(default)]
     pub args: Value,
 }
 
@@ -52,8 +47,6 @@ pub struct Invocation {
 pub struct Output {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub paths: Vec<PathBuf>,
 }
 
 /// What the engine offers a running feature.
@@ -87,11 +80,6 @@ pub trait Feature: Send {
 
     fn run(&mut self, _invocation: &Invocation, _host: &dyn Host) -> Result<Output> {
         bail!("{} is not an action", self.id().slug())
-    }
-
-    /// Finder items only: the entries to show for a selection. Empty hides the item.
-    fn finder_entries(&mut self, _invocation: &Invocation, _host: &dyn Host) -> Vec<crate::ipc::MenuEntry> {
-        Vec::new()
     }
 
     /// Option controls shown under the feature in Settings.

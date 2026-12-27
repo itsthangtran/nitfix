@@ -13,7 +13,6 @@ pub mod dock;
 pub mod eject;
 pub mod file_meta;
 pub mod finder_events;
-pub mod finder_extension;
 pub mod hotkeys;
 pub mod keymap;
 pub mod log;

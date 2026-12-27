@@ -74,7 +74,7 @@ impl Feature for ToggleMic {
                 work.running = true;
             }
         }
-        Ok(Output { text: Some(if muted { "on" } else { "off" }.into()), ..Output::default() })
+        Ok(Output { text: Some(if muted { "on" } else { "off" }.into()) })
     }
 }
 

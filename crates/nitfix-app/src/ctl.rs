@@ -7,7 +7,7 @@ use nitfix_core::{
     ipc::{Request, Response},
 };
 use serde_json::Value;
-use std::{fmt::Write as _, path::Path};
+use std::fmt::Write as _;
 
 pub const USAGE: &str = "\
 Usage: nitfixctl <command>
@@ -19,9 +19,6 @@ Usage: nitfixctl <command>
   set <slug> <json>                         Replace a feature's options
   hotkey <slug> <key|none>                  Set or clear a hotkey, such as cmd+shift+k
   run <slug>                                Run a feature once
-  finder-menu [paths...] [--container dir]  Show the Finder menu for a selection
-  pick <slug> <arg-json> [paths...] [--container dir]
-                                            Run one entry of that menu
   permissions                               Show granted and missing permissions
 ";
 
@@ -31,8 +28,7 @@ pub struct Command {
     pub json: bool,
 }
 
-/// `cwd` makes relative paths absolute, since the app runs in another folder.
-pub fn parse(args: &[String], cwd: &Path) -> Result<Command> {
+pub fn parse(args: &[String]) -> Result<Command> {
     let Some((name, rest)) = args.split_first() else { bail!("{USAGE}") };
     let mut json = false;
     let request = match (name.as_str(), rest) {
@@ -44,15 +40,14 @@ pub fn parse(args: &[String], cwd: &Path) -> Result<Command> {
         }
         ("enable", [slug]) => Request::Enable { id: feature(slug)?, on: true },
         ("disable", [slug]) => Request::Enable { id: feature(slug)?, on: false },
-        ("set", [slug, options]) => Request::SetOptions { id: feature(slug)?, options: value("options", options)? },
+        ("set", [slug, options]) => {
+            let options = serde_json::from_str(options).with_context(|| format!("{options:?} is not JSON"))?;
+            Request::SetOptions { id: feature(slug)?, options }
+        }
         ("hotkey", [slug, key]) => {
             Request::SetHotkey { id: feature(slug)?, hotkey: (key != "none").then(|| hotkey::parse(key)).transpose()? }
         }
         ("run", [slug]) => Request::Run { id: feature(slug)?, invocation: Invocation::default() },
-        ("finder-menu", rest) => Request::FinderMenu { invocation: invocation(rest, cwd)? },
-        ("pick", [slug, arg, rest @ ..]) => {
-            Request::FinderPick { id: feature(slug)?, arg: value("argument", arg)?, invocation: invocation(rest, cwd)? }
-        }
         ("permissions", []) => Request::Permissions,
         _ => bail!("{USAGE}"),
     };
@@ -61,26 +56,6 @@ pub fn parse(args: &[String], cwd: &Path) -> Result<Command> {
 
 fn feature(slug: &str) -> Result<FeatureId> {
     FeatureId::from_slug(slug).with_context(|| format!("unknown feature {slug:?}; run `nitfixctl list` to see them"))
-}
-
-fn value(what: &str, text: &str) -> Result<Value> {
-    serde_json::from_str(text).with_context(|| format!("the {what} {text:?} is not JSON"))
-}
-
-fn invocation(args: &[String], cwd: &Path) -> Result<Invocation> {
-    let mut out = Invocation::default();
-    let mut args = args.iter();
-    while let Some(arg) = args.next() {
-        match arg.as_str() {
-            "--" => {
-                out.paths.extend(args.by_ref().map(|path| cwd.join(path)));
-            }
-            "--container" => out.container = Some(cwd.join(args.next().context("--container needs a value")?)),
-            flag if flag.starts_with("--") => bail!("unknown option {flag}; put paths that start with - after --"),
-            path => out.paths.push(cwd.join(path)),
-        }
-    }
-    Ok(out)
 }
 
 /// The text to print. A refused request is an error carrying the app's message.
@@ -107,11 +82,7 @@ pub fn render(response: Response, json: bool) -> Result<String> {
             if let Some(text) = output.text {
                 writeln!(out, "{text}")?;
             }
-            for path in output.paths {
-                writeln!(out, "{}", path.display())?;
-            }
         }
-        Response::Menu { entries } => writeln!(out, "{}", serde_json::to_string_pretty(&entries)?)?,
         Response::Permissions { granted, missing } => {
             for (state, list) in [("granted", granted), ("missing", missing)] {
                 for permission in list {
@@ -135,19 +106,6 @@ fn permission_slug(permission: Permission) -> Result<String> {
 mod tests {
     use super::*;
     use nitfix_core::CATALOG;
-    use serde_json::json;
-
-    fn request(line: &[&str]) -> Result<Value> {
-        let args: Vec<String> = line.iter().map(|arg| (*arg).to_owned()).collect();
-        Ok(serde_json::to_value(parse(&args, Path::new("/work"))?.request)?)
-    }
-
-    #[test]
-    fn a_selection_is_read_in_any_order() {
-        let got = request(&["finder-menu", "a.txt", "--container", "dir", "/abs", "--", "-odd"]).unwrap();
-        assert_eq!(got["invocation"]["paths"], json!(["/work/a.txt", "/abs", "/work/-odd"]));
-        assert_eq!(got["invocation"]["container"], "/work/dir");
-    }
 
     #[test]
     fn bad_input_never_becomes_a_request() {
@@ -158,11 +116,10 @@ mod tests {
             &["enable", "no-such-feature"],
             &["set", slug, "{oops"],
             &["run", slug, "extra"],
-            &["finder-menu", "--container"],
-            &["finder-menu", "--txt", "hi"],
             &["hotkey", slug, "k"],
         ] {
-            assert!(request(line).is_err(), "{line:?} was accepted");
+            let args: Vec<String> = line.iter().map(|arg| (*arg).to_owned()).collect();
+            assert!(parse(&args).is_err(), "{line:?} was accepted");
         }
     }
 

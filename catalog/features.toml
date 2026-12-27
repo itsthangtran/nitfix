@@ -167,36 +167,3 @@ title = "Show desktop icons"
 detail = "Hides or shows the files on the desktop. They stay hidden until you choose it again."
 kind = "action"
 lane = "vm"
-
-[[feature]]
-id = "finder-menu.open-in-terminal"
-group = "finder-menu"
-title = "Open in Terminal"
-detail = "Opens a folder in your terminal app."
-kind = "finder-item"
-lane = "vm"
-
-[[feature]]
-id = "finder-menu.open-in-app"
-group = "finder-menu"
-title = "Open in a code editor"
-detail = "Opens files and folders in the code editor on this Mac, or in apps you choose."
-kind = "finder-item"
-lane = "vm"
-
-[[feature]]
-id = "finder-menu.copy-path"
-group = "finder-menu"
-title = "Copy path"
-detail = "Copies where the selected files are, one per line."
-kind = "finder-item"
-lane = "vm"
-
-[[feature]]
-id = "finder-menu.new-text-file"
-group = "finder-menu"
-title = "New text file"
-detail = "Makes an empty text file in the open folder and lets you type its name."
-kind = "finder-item"
-needs = ["accessibility", "automation"]
-lane = "vm"

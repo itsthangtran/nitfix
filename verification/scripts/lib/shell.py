@@ -4,7 +4,6 @@ import json, shutil, subprocess, time
 import drive as d
 
 APP = "io.github.itsthangtran.nitfix"
-EXTENSION = f"{APP}.finder"
 DATA = d.HOME / "Library/Application Support/Nitfix"
 SETTINGS = DATA / "settings.json"
 W = 13
@@ -12,11 +11,10 @@ W = 13
 # In the order of the window.
 FIXES = ["finder-cut-paste", "option-n-new-file", "guard-command-q", "dock-click-active-app", "unminimize-on-activate", "block-music-launch", "quit-on-last-window", "green-button-fill", "screenshot-copy", "screenshot-auto-preview"]
 RECOMMENDED = set(FIXES[:6])
-# Everything that waits for a click: the actions, then the Finder items.
+# Everything that waits for a click.
 ON_CLICK = {
     "capture-text", "scan-code-screen", "pick-color",
     "keep-awake", "toggle-mic-mute", "cycle-audio-output", "clear-all-notifications", "eject-all-disks", "desktop-icons-toggle",
-    "finder-menu.open-in-terminal", "finder-menu.open-in-app", "finder-menu.copy-path", "finder-menu.new-text-file",
 }
 MENU = ["Keep the Mac awake", "Mute the microphone", "Next sound output", "Clear all notifications", "Eject all disks", "Show desktop icons", "Copy text from the screen", "Scan a code on the screen", "Pick a color"]
 APP_ROWS = ["Settings…", "Launch at login", "Quit Nitfix"]
@@ -75,8 +73,6 @@ def in_settings():
 def tab_of(key):
     """The Settings tab that holds a control."""
     slug = key.split("-", 1)[1]
-    if slug.startswith("finder-menu."):
-        return "Finder"
     if any(slug == one or slug.startswith(f"{one}-") for one in FIXES):
         return "Fixes"
     if any(slug == one or slug.startswith(f"{one}-") for one in ON_CLICK):
@@ -163,8 +159,14 @@ def remove_login_item():
         d.until("the login item to go", lambda: not login_item())
 
 
-def set_extension(election):
-    d.sh("pluginkit", "-e", election, "-i", EXTENSION)
+def set_accessibility(on):
+    """Gives or takes the permission behind the back of the running app, as System Settings does."""
+    change = f"UPDATE access SET auth_value = {2 if on else 0} WHERE service = 'kTCCServiceAccessibility' AND client = '{APP}'"
+    d.sh("sudo", "sqlite3", "-cmd", ".timeout 20000", "/Library/Application Support/com.apple.TCC/TCC.db", change)
+    d.sh("sudo", "killall", "tccd", check=False)
+    # Without this note from System Settings, a running app keeps the answer it had.
+    note = '$.NSDistributedNotificationCenter.defaultCenter.postNotificationNameObjectUserInfoDeliverImmediately("com.apple.accessibility.api", $(), $(), true)'
+    d.sh("osascript", "-l", "JavaScript", "-e", f'ObjC.import("Foundation"); {note}')
     time.sleep(1)
 
 

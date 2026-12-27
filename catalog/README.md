@@ -5,10 +5,10 @@
 | Key | Value |
 | --- | --- |
 | `id` | Unique kebab slug. The PascalCase form is the Rust variant and must also be unique. |
-| `group` | `fixes`, `screen-capture`, `menu-bar` or `finder-menu`. |
+| `group` | `fixes`, `screen-capture` or `menu-bar`. |
 | `title` | Short sentence-case name. |
 | `detail` | What a person gets, in one or two plain sentences. |
-| `kind` | `behavior`, `action` or `finder-item`. |
+| `kind` | `behavior` or `action`. |
 | `needs` | Optional: `accessibility`, `screen-recording`, `automation`. |
 | `lane` | `vm`, or `hardware` when a macOS VM lacks the device. |
 | `recommended` | Optional: `true` for a fix that the first screen selects. |

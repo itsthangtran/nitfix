@@ -30,9 +30,7 @@ func frame(_ element: AXUIElement) -> CGRect? {
 }
 func app(_ name: String) -> AXUIElement {
     if let pid = Int32(name) { return AXUIElementCreateApplication(pid) }
-    // An app extension can carry the name of its app.
-    let apps = NSWorkspace.shared.runningApplications.filter { $0.bundleURL?.pathExtension != "appex" }
-    guard let found = apps.first(where: { $0.bundleIdentifier == name || $0.localizedName == name }) else {
+    guard let found = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == name || $0.localizedName == name }) else {
         fail("\(name) is not running")
     }
     return AXUIElementCreateApplication(found.processIdentifier)
@@ -201,8 +199,7 @@ func choose(_ start: AXUIElement, _ path: [String]) {
     var menu = start
     for (index, wanted) in path.enumerated() {
         let item = wait(2.5) { () -> AXUIElement? in
-            // Extension rows come after Finder's own, and a few share a title with one of those.
-            visible(menu).last { wanted.hasSuffix("*") ? label($0).hasPrefix(wanted.dropLast()) : label($0) == wanted }
+            visible(menu).first { wanted.hasSuffix("*") ? label($0).hasPrefix(wanted.dropLast()) : label($0) == wanted }
         }
         guard let item else {
             show(rows(menu))
@@ -265,18 +262,14 @@ case "key": // key <code> [cmd+shift]
     key(CGKeyCode(number(1)), words.count > 2 ? flags(word(2)) : [])
 case "type":
     typeText(word(1))
-case "context": // context <app> <x> <y> [title...]: right click there, then list the menu or click through it
+case "context": // context <app> <x> <y>: right click there and list the menu
     let root = app(word(1))
     click(CGPoint(x: number(2), y: number(3)), right: true)
     guard let menu = wait(6, { openMenu(root) ?? menuAt(CGPoint(x: number(2) + 12, y: number(3) + 12)) }) else { fail("no context menu opened") }
     usleep(500_000)
-    if words.count > 4 {
-        choose(menu, Array(words[4...]))
-    } else {
-        show(rows(menu))
-        key(53, [])
-        waitUntilClosed(menu)
-    }
+    show(rows(menu))
+    key(53, [])
+    waitUntilClosed(menu)
 case "item": // item <app> <id>: clicks a menu bar item of an app that has several
     guard let bar = attribute(app(word(1)), "AXExtrasMenuBar"), let found = find(bar as! AXUIElement, 4, { text($0, "AXIdentifier") == word(2) }) else { fail("no \(word(2)) in the menu bar") }
     click(center(found))

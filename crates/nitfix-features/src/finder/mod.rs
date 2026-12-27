@@ -1,4 +1,4 @@
-//! Finder keys, the Nitfix items in the Finder menu, and ejecting disks.
+//! Finder keys and ejecting disks.
 //!
 //! Input filters never ask Finder anything. They read the focus that [`ctx`] caches, hold a key
 //! back when it may get a new meaning, and the engine thread checks Finder once more before it
@@ -7,12 +7,8 @@
 mod ctx;
 mod cut_paste;
 mod disks;
-mod editors;
-mod extension;
 mod keys;
-mod menu;
 mod new_file;
-mod terminal;
 mod view;
 
 use anyhow::Result;
@@ -26,10 +22,6 @@ pub fn features() -> Vec<Box<dyn Feature>> {
         Box::new(cut_paste::CutPaste::new(ctx.clone())),
         Box::new(new_file::NewFile::new(ctx)),
         Box::new(disks::EjectAll),
-        Box::new(terminal::ITEM),
-        Box::new(editors::ITEM),
-        Box::new(menu::COPY_PATH),
-        Box::new(new_file::ITEM),
     ]
 }
 

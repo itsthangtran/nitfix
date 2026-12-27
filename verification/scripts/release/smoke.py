@@ -9,11 +9,12 @@ import drive as d
 import shell as s
 
 INSTALLED = "/Applications/Nitfix.app"
-COPY_PATH = "finder-menu.copy-path"
+SWITCHED = "pick-color"
 
 
 def contents():
     d.same("programs in Contents/MacOS", os.listdir(f"{INSTALLED}/Contents/MacOS"), ["nitfix"])
+    d.expect("an extension is inside", not os.path.exists(f"{INSTALLED}/Contents/PlugIns"))
     d.sh("codesign", "--verify", "--deep", "--strict", INSTALLED)
 
 
@@ -70,19 +71,27 @@ def login_item_is_registered():
     d.expect("no login item", s.login_item())
 
 
-def finder_menu_works():
+def an_action_works():
+    held = lambda: "(nitfix)" in d.sh("pmset", "-g", "assertions")
+    d.tray(s.MENU[0])
+    d.until("Nitfix to keep the Mac awake", held)
+    d.tray(s.MENU[0])
+    d.until("the Mac to sleep again", lambda: not held())
+
+
+def finder_has_no_rows():
     file = d.write(d.fresh("release") / "a.txt")
-    d.set_clipboard("before")
-    d.until("Copy path in Finder", lambda: "Copy path" in d.titles(d.finder_menu([file])), 25)
-    d.finder_pick(["Copy path"], [file])
-    d.until("the path on the clipboard", lambda: d.clipboard() == str(file))
+    for where in ({"paths": [file]}, {"paths": [file.parent]}, {"container": file.parent}):
+        shown = d.titles(d.finder_menu(**where))
+        gone = [title for title in shown if title in ("Copy path", "New text file") or title.startswith("Open in ") and title != "Open in New Tab"]
+        d.expect(f"Finder still shows {gone}", not gone)
 
 
 def switches_survive_closing():
     for wanted in (False, True):
         s.open_window()
-        s.press(f"switch-{COPY_PATH}")
-        d.until(f"the switch to be {wanted}", lambda: (COPY_PATH in s.saved()) == wanted)
+        s.press(f"switch-{SWITCHED}")
+        d.until(f"the switch to be {wanted}", lambda: (SWITCHED in s.saved()) == wanted)
         s.close()
     d.expect("Nitfix ended", s.pid())
 
@@ -104,12 +113,13 @@ def menu():
 
 def strangers_are_refused():
     program = (
-        "import socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(3); s.connect(sys.argv[1]);"
-        "s.sendall(b'{\"op\":\"list\"}\\n'); print(s.recv(65536).decode())"
+        "import contextlib,socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(3); s.connect(sys.argv[1])\n"
+        "with contextlib.suppress(OSError): s.sendall(b'{\"op\":\"list\"}\\n')\n"
+        "print(s.recv(65536).decode())"
     )
     answer = subprocess.run(["python3", "-c", program, s.DATA / "nitfix.sock"], capture_output=True, text=True)
-    d.expect(f"a stranger got: {answer.stdout[:200]}", COPY_PATH not in answer.stdout)
-    return f"a stranger got {answer.stdout.strip()[:160]!r} {answer.stderr.strip()[-120:]!r}"
+    d.expect(f"a stranger got {answer.stdout[:200]!r} {answer.stderr[-200:]!r}", "does not accept requests from other programs" in answer.stdout)
+    return f"a stranger got {answer.stdout.strip()[:160]!r}"
 
 
 def quits():
@@ -119,5 +129,5 @@ def quits():
 
 d.prepare()
 if "downloads" in sys.argv:
-    s.main([runs_from_downloads, turning_on_is_exact, permission_step_ends, finder_menu_works, menu, quits])
-s.main([contents, first_screen_changes_nothing, turning_on_is_exact, permission_step_ends, login_item_is_registered, finder_menu_works, switches_survive_closing, nothing_is_experimental, menu, strangers_are_refused, quits])
+    s.main([runs_from_downloads, turning_on_is_exact, permission_step_ends, an_action_works, finder_has_no_rows, menu, quits])
+s.main([contents, first_screen_changes_nothing, turning_on_is_exact, permission_step_ends, login_item_is_registered, an_action_works, finder_has_no_rows, switches_survive_closing, nothing_is_experimental, menu, strangers_are_refused, quits])

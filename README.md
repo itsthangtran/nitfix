@@ -17,9 +17,7 @@ Fixes a few things in macOS that annoy people every day. Works right after you t
 
 **It captures the screen:** copy text from any part of it, scan QR codes, pick a color, copy new screenshots, open new screenshots for markup.
 
-**It adds to the Finder menu:** Open in Terminal, Open in a code editor, Copy path, New text file.
-
-That is the whole app: [23 features](docs/features.md). Nitfix is free, open source and collects no data. It needs macOS 27 on Apple silicon.
+That is the whole app: [19 features](docs/features.md). Nitfix is free, open source and collects no data. It needs macOS 27 on Apple silicon.
 
 ## Install
 
@@ -47,10 +45,9 @@ When you turn a fix off or quit Nitfix, your Mac works as it did before. Two men
 
 ## Build
 
-You need Xcode 27.3, Rust from [rustup](https://rustup.rs) and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+You need Xcode 27.3 and Rust from [rustup](https://rustup.rs).
 
 ```sh
-brew install xcodegen
 git clone https://github.com/itsthangtran/nitfix
 cd nitfix
 cargo xtask bundle --sign -
@@ -67,10 +64,9 @@ open build/Nitfix.app
 | `crates/nitfix-core` | Types with no Apple APIs |
 | `crates/nitfix-platform` | The only crate that calls Apple APIs or uses `unsafe` |
 | `crates/nitfix-features` | The features |
-| `crates/nitfix-engine` | Runs features on one thread and serves the socket |
+| `crates/nitfix-engine` | Runs features on one thread |
 | `crates/nitfix-app` | What the menu and the windows show, without drawing it |
 | `apple/UI` | Draws them with SwiftUI and AppKit |
-| `apple/Finder` | Finder extension, in Swift |
 | `verification/` | Scripts that drive the app in a VM, and the evidence they produced |
 
 ## Work on it with coding agents

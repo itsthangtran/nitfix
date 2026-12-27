@@ -2,7 +2,7 @@ use super::names;
 use crate::hotkey;
 use nitfix_core::{CATALOG, FeatureId, Kind, Permission, ipc::FeatureState, settings::Hotkey};
 use nitfix_platform::ui::LoginItem;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{Map, Value};
 use std::{
     collections::{BTreeSet, HashSet},
@@ -46,7 +46,7 @@ pub enum Event {
     },
     /// Asks macOS for a permission and opens the right place in System Settings.
     Allow {
-        need: Need,
+        need: Permission,
     },
     LaunchAtLogin {
         on: bool,
@@ -68,8 +68,8 @@ pub enum Command {
     Enable(FeatureId, bool),
     SetOptions(FeatureId, Value),
     SetHotkey(FeatureId, Option<Hotkey>),
-    Allow(Need),
-    /// Rereads the permissions and the Finder extension. Answers with [`State::set_access`].
+    Allow(Permission),
+    /// Rereads the permissions. Answers with [`State::set_access`].
     RefreshAccess,
     /// Keeps rereading them while the permission step is on screen, so it follows System Settings.
     WatchAccess(bool),
@@ -89,47 +89,11 @@ pub(super) enum Screen {
     Settings,
 }
 
-/// What macOS lets Nitfix do.
-struct Access {
-    allowed: Vec<Permission>,
-    finder_extension: bool,
-}
-
-/// Something an enabled feature cannot work without.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Need {
-    Accessibility,
-    ScreenRecording,
-    Automation,
-    FinderExtension,
-}
-
-impl Need {
-    pub(super) fn of(permission: Permission) -> Self {
-        match permission {
-            Permission::Accessibility => Self::Accessibility,
-            Permission::ScreenRecording => Self::ScreenRecording,
-            Permission::Automation => Self::Automation,
-        }
-    }
-
-    /// `None` for the Finder extension, which has a switch of its own.
-    pub fn permission(self) -> Option<Permission> {
-        match self {
-            Self::Accessibility => Some(Permission::Accessibility),
-            Self::ScreenRecording => Some(Permission::ScreenRecording),
-            Self::Automation => Some(Permission::Automation),
-            Self::FinderExtension => None,
-        }
-    }
-}
-
 pub struct State {
     pub(super) screen: Screen,
     pub(super) features: Arc<Vec<FeatureState>>,
-    /// Unknown until the first answer, so nothing is reported missing too early.
-    access: Option<Access>,
+    /// What macOS allows. Unknown until the first answer, so nothing is reported missing too early.
+    access: Option<Vec<Permission>>,
     pub(super) login: LoginItem,
     pub(super) notice: Option<String>,
     /// Features that answered that they are on, since the menu last opened.
@@ -224,8 +188,8 @@ impl State {
         self.features = features;
     }
 
-    pub fn set_access(&mut self, allowed: Vec<Permission>, finder_extension: bool) {
-        self.access = Some(Access { allowed, finder_extension });
+    pub fn set_access(&mut self, allowed: Vec<Permission>) {
+        self.access = Some(allowed);
     }
 
     pub fn set_login(&mut self, login: LoginItem) {
@@ -277,21 +241,14 @@ impl State {
     }
 
     /// Everything the enabled features need, most needed first.
-    pub(super) fn needs(&self) -> Vec<Need> {
+    pub(super) fn needs(&self) -> Vec<Permission> {
         let enabled = || self.features.iter().filter(|state| state.enabled).map(|state| state.id.descriptor());
-        let permissions = names::PERMISSIONS
-            .into_iter()
-            .filter(|permission| enabled().any(|entry| entry.needs.contains(permission)))
-            .map(Need::of);
-        let extension = enabled().any(|entry| entry.kind == Kind::FinderItem).then_some(Need::FinderExtension);
-        permissions.chain(extension).collect()
+        let needed = |permission: &Permission| enabled().any(|entry| entry.needs.contains(permission));
+        names::PERMISSIONS.into_iter().filter(needed).collect()
     }
 
-    pub(super) fn has(&self, need: Need) -> bool {
-        self.access.as_ref().is_none_or(|access| match need.permission() {
-            Some(permission) => access.allowed.contains(&permission),
-            None => access.finder_extension,
-        })
+    pub(super) fn has(&self, need: Permission) -> bool {
+        self.access.as_ref().is_none_or(|allowed| allowed.contains(&need))
     }
 
     fn missing(&self) -> bool {
@@ -333,14 +290,14 @@ pub(super) mod tests {
     /// Everything turned on and allowed.
     pub fn settings() -> State {
         let mut state = State::new(false, features(true).into());
-        state.set_access(ALL.into(), true);
+        state.set_access(ALL.into());
         state
     }
 
     /// Before the first choice, with nothing allowed yet.
     fn first_run() -> State {
         let mut state = State::new(true, features(false).into());
-        state.set_access(Vec::new(), false);
+        state.set_access(Vec::new());
         state
     }
 
@@ -350,7 +307,7 @@ pub(super) mod tests {
         state.take_commands()
     }
 
-    fn missing(state: &State) -> Vec<Need> {
+    fn missing(state: &State) -> Vec<Permission> {
         state.model().needs.iter().filter(|need| !need.on).map(|need| need.id).collect()
     }
 
@@ -408,12 +365,11 @@ pub(super) mod tests {
     fn the_permission_step_offers_each_missing_need_until_it_is_met() {
         let mut state = first_run();
         send(&mut state, json!({"event": "confirm"}));
-        let all = [Need::Accessibility, Need::ScreenRecording, Need::Automation, Need::FinderExtension];
-        assert_eq!(missing(&state), all);
-        for (need, id) in all.iter().zip(["accessibility", "screen-recording", "automation", "finder-extension"]) {
-            assert_eq!(send(&mut state, json!({"event": "allow", "need": id})), [Command::Allow(*need)]);
+        assert_eq!(missing(&state), ALL);
+        for (need, id) in ALL.into_iter().zip(["accessibility", "screen-recording", "automation"]) {
+            assert_eq!(send(&mut state, json!({"event": "allow", "need": id})), [Command::Allow(need)]);
         }
-        state.set_access(ALL.into(), true);
+        state.set_access(ALL.into());
         assert_eq!(missing(&state), []);
         assert_eq!(state.model().screen, "access", "it must not vanish while someone reads it");
         assert_eq!(send(&mut state, json!({"event": "closed"})), [Command::WatchAccess(false)]);
@@ -423,7 +379,7 @@ pub(super) mod tests {
     #[test]
     fn nothing_missing_skips_the_permission_step() {
         let mut state = first_run();
-        state.set_access(ALL.into(), true);
+        state.set_access(ALL.into());
         let commands = send(&mut state, json!({"event": "confirm"}));
         assert!(!commands.contains(&Command::WatchAccess(true)));
         assert_eq!(state.model().screen, "settings");
@@ -433,8 +389,8 @@ pub(super) mod tests {
     fn only_what_enabled_features_miss_is_reported() {
         let mut state = settings();
         assert_eq!(missing(&state), []);
-        state.set_access(vec![Permission::Accessibility, Permission::Automation], true);
-        assert_eq!(missing(&state), [Need::ScreenRecording]);
+        state.set_access(vec![Permission::Accessibility, Permission::Automation]);
+        assert_eq!(missing(&state), [Permission::ScreenRecording]);
         for id in ["capture-text", "scan-code-screen"] {
             send(&mut state, json!({"event": "enable", "id": id, "on": false}));
         }
@@ -462,7 +418,7 @@ pub(super) mod tests {
         state.set_features(features.into());
         let shown = |state: &State| state.model().actions[1].rows[0].problem.is_some();
         assert!(shown(&state));
-        state.set_access(vec![Permission::Accessibility], true);
+        state.set_access(vec![Permission::Accessibility]);
         assert!(!shown(&state));
     }
 

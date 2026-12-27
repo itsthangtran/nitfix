@@ -25,7 +25,6 @@ def window():
 
 
 def tray(row):
-    # By identifier: the Finder extension is also named Nitfix and comes first once the app restarts.
     # The app answers nitfixctl a moment before its icon is there.
     d.until("the icon", lambda: subprocess.run([d.UI, "tray", APP], capture_output=True).returncode == 0)
     d.ui("tray", APP, row)

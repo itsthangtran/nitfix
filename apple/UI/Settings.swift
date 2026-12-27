@@ -12,7 +12,6 @@ final class SettingsTabs: NSTabViewController {
         add("General", "gearshape", GeneralPage())
         add("Fixes", "wand.and.stars", FeaturePage(sections: \.fixes))
         add("Menu", "filemenu.and.selection", FeaturePage(sections: \.actions))
-        add("Finder", "folder", FeaturePage(sections: \.finder))
     }
 
     @available(*, unavailable) required init?(coder _: NSCoder) { fatalError("not used") }

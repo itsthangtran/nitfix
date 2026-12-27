@@ -32,7 +32,7 @@ A lease waits for the lane, installs this worktree's bundle with clean settings,
 
 - Turn a feature on with `tools/vm.sh ctl a enable <slug>`, then use the feature as a person does: real keys, clicks and menus.
 - `tools/vm.sh exec a osascript -e 'tell application "System Events" to keystroke "x" using command down'` sends keys through the window server, so the event tap sees them.
-- `ctl a run <slug>` is a real entry point only for menu actions. It does not prove a hotkey or Finder item.
+- `ctl a run <slug>` is a real entry point only for menu actions. It does not prove a hotkey.
 - Read the gotchas in `features/`.
 
 ## Evidence

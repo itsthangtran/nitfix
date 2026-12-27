@@ -8,7 +8,7 @@ use crate::{
 use anyhow::{Result, anyhow, bail};
 use nitfix_core::{
     Feature, FeatureId, Host, Invocation, Kind, Output, Permission, Signal,
-    ipc::{FeatureState, MenuEntry, Request, Response},
+    ipc::{FeatureState, Request, Response},
     settings::Hotkey,
 };
 use nitfix_platform::{log, permissions};
@@ -23,20 +23,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub(crate) const MENU_BUDGET: Duration = Duration::from_millis(250);
-
 pub(crate) type Reply = Box<dyn FnOnce(Response) + Send>;
 pub(crate) type Snapshot = Arc<Vec<FeatureState>>;
 pub(crate) type OnChange = Box<dyn Fn(Snapshot) + Send + Sync>;
 
 pub(crate) enum Command {
     Request(Request, Reply),
-    /// Sends the entries of one feature at a time, so a late reader still gets a partial menu.
-    Menu {
-        invocation: Invocation,
-        deadline: Instant,
-        sink: Sender<Vec<MenuEntry>>,
-    },
     /// For every running feature.
     Signal(Signal),
     /// For one feature.
@@ -189,9 +181,6 @@ impl Runtime {
                 let response = self.answer(request);
                 guarded("a reply handler", || reply(response));
             }
-            Command::Menu { invocation, deadline, sink } => {
-                self.menu(&invocation, deadline, |entries| sink.send(entries).is_ok());
-            }
             Command::Signal(signal) => self.broadcast(&signal),
             Command::Direct(id, signal) => self.direct(id, &signal),
             Command::Hotkey(id) => {
@@ -224,20 +213,6 @@ impl Runtime {
             Request::SetOptions { id, options } => done(self.set_options(id, options)),
             Request::SetHotkey { id, hotkey } => done(self.set_hotkey(id, hotkey)),
             Request::Run { id, invocation } => self.run(id, &invocation).map(|output| Response::Output { output }),
-            Request::FinderMenu { invocation } => {
-                let mut entries = Vec::new();
-                self.menu(&invocation, Instant::now() + MENU_BUDGET, |mut more| {
-                    entries.append(&mut more);
-                    true
-                });
-                Ok(Response::Menu { entries })
-            }
-            Request::FinderPick { id, arg, invocation } => {
-                // Finder shows nothing for a failed menu item, so this app has to.
-                self.pick(id, Invocation { args: arg, ..invocation })
-                    .inspect_err(|error| self.report(id, error))
-                    .map(|output| Response::Output { output })
-            }
             Request::Permissions => {
                 let (granted, missing) =
                     permissions::ALL.iter().partition(|permission| self.host.system.granted(**permission));
@@ -447,9 +422,6 @@ impl Runtime {
         if descriptor.kind == Kind::Behavior && self.slots[index].run != Run::Running {
             bail!("Turn on {} first", descriptor.title);
         }
-        if descriptor.kind == Kind::FinderItem && !self.is_enabled(index) {
-            bail!("Turn on {} first", descriptor.title);
-        }
         // macOS asks for Automation itself the first time it is used.
         let mut missing = self.missing(id);
         missing.retain(|need| *need != Permission::Automation);
@@ -470,35 +442,6 @@ impl Runtime {
         }
     }
 
-    fn pick(&mut self, id: FeatureId, invocation: Invocation) -> Result<Output> {
-        let index = self.find(id)?;
-        if id.descriptor().kind != Kind::FinderItem || self.slots[index].run != Run::Running {
-            bail!("{} is not available in the Finder menu", id.descriptor().title);
-        }
-        self.run(id, &invocation)
-    }
-
-    /// Collects entries in catalog order until the time is up or `emit` returns false.
-    fn menu(&mut self, invocation: &Invocation, deadline: Instant, mut emit: impl FnMut(Vec<MenuEntry>) -> bool) {
-        for index in 0..self.slots.len() {
-            if self.slots[index].id.descriptor().kind != Kind::FinderItem || self.slots[index].run != Run::Running {
-                continue;
-            }
-            if Instant::now() >= deadline {
-                return;
-            }
-            match self.call(index, |feature, host| feature.finder_entries(invocation, host)) {
-                Ok(entries) if entries.is_empty() => {}
-                Ok(entries) => {
-                    if !emit(entries) {
-                        return;
-                    }
-                }
-                Err(panic) => self.crash(index, &panic),
-            }
-        }
-    }
-
     fn broadcast(&mut self, signal: &Signal) {
         if let Signal::AppActivated { bundle, .. } = signal {
             self.host.change_filters(Change::Front(Some(bundle.clone())));
@@ -513,7 +456,7 @@ impl Runtime {
     /// Actions get their own timers and messages even while they are not enabled.
     fn direct(&mut self, id: FeatureId, signal: &Signal) {
         let Ok(index) = self.find(id) else { return };
-        if self.slots[index].run == Run::Running || id.descriptor().kind != Kind::Behavior {
+        if self.slots[index].run == Run::Running || id.descriptor().kind == Kind::Action {
             self.signal(index, signal);
         }
     }
@@ -539,10 +482,7 @@ impl Runtime {
     /// Starts and stops event sources to match what features need right now.
     fn reconcile(&mut self) {
         self.sync_tap();
-        let running =
-            |slot: &Slot, kinds: &[Kind]| slot.run == Run::Running && kinds.contains(&slot.id.descriptor().kind);
-        let workspace =
-            self.tap.is_some() || self.slots.iter().any(|slot| running(slot, &[Kind::Behavior, Kind::Action]));
+        let workspace = self.tap.is_some() || self.slots.iter().any(|slot| slot.run == Run::Running);
         if workspace != self.workspace.is_some() {
             self.workspace = workspace.then(|| self.host.system.workspace(Box::new(self.signal_sink())));
             if self.tap.is_some() {

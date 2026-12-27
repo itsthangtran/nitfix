@@ -1,21 +1,11 @@
-//! Running apps, launching, and default handlers.
+//! Running apps and opening links.
 
-use crate::{main_thread, spaces};
-use anyhow::{Context, Result, anyhow, bail};
-use block2::RcBlock;
+use crate::spaces;
+use anyhow::{Context, Result, anyhow};
 use objc2::{rc::Retained, rc::autoreleasepool};
-use objc2_app_kit::{
-    NSApplicationActivationOptions, NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace,
-    NSWorkspaceOpenConfiguration,
-};
-use objc2_foundation::{NSArray, NSBundle, NSError, NSString, NSURL};
-use std::{
-    path::{Path, PathBuf},
-    sync::mpsc,
-    time::Duration,
-};
-
-const OPEN_TIMEOUT: Duration = Duration::from_secs(5);
+use objc2_app_kit::{NSApplicationActivationOptions, NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace};
+use objc2_foundation::{NSBundle, NSString, NSURL};
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct App {
@@ -91,40 +81,13 @@ pub fn terminate(pid: i32, force: bool) -> Result<()> {
     accepted(if force { app.forceTerminate() } else { app.terminate() }, "quit")
 }
 
-/// Where the app with this bundle id is installed.
-pub fn locate(bundle: &str) -> Option<PathBuf> {
-    app_url(bundle).ok()?.to_file_path()
-}
-
 pub fn bundle_id(app: &Path) -> Option<String> {
     let url = NSURL::from_file_path(app)?;
     Some(NSBundle::bundleWithURL(&url)?.bundleIdentifier()?.to_string())
 }
 
-fn app_url(bundle: &str) -> Result<Retained<NSURL>> {
-    NSWorkspace::sharedWorkspace()
-        .URLForApplicationWithBundleIdentifier(&NSString::from_str(bundle))
-        .ok_or_else(|| anyhow!("{bundle} is not installed"))
-}
-
-fn file_url(path: &Path) -> Result<Retained<NSURL>> {
-    NSURL::from_file_path(path).with_context(|| format!("{} is not a valid path", path.display()))
-}
-
 fn url(text: &str) -> Result<Retained<NSURL>> {
     NSURL::URLWithString(&NSString::from_str(text)).with_context(|| format!("{text} is not a valid URL"))
-}
-
-/// Waits for an asynchronous reply. A slow launch is not a failure, so silence counts as success.
-fn settled(rx: &mpsc::Receiver<Option<String>>) -> Result<()> {
-    match main_thread::wait(rx, OPEN_TIMEOUT) {
-        Some(Some(message)) => bail!(message),
-        _ => Ok(()),
-    }
-}
-
-fn message(error: *mut NSError) -> Option<String> {
-    unsafe { error.as_ref() }.map(|error| error.localizedDescription().to_string())
 }
 
 /// Opens a web link, a deep link, or a settings pane in its default app.
@@ -134,43 +97,4 @@ pub fn open_url(target: &str) -> Result<()> {
     } else {
         Err(anyhow!("No app can open {target}"))
     }
-}
-
-/// Opens files and folders, in `bundle` when given, otherwise in each item's default app.
-pub fn open_paths(paths: &[PathBuf], bundle: Option<&str>) -> Result<()> {
-    let urls = paths.iter().map(|path| file_url(path)).collect::<Result<Vec<_>>>()?;
-    if let Some(bundle) = bundle {
-        return open_with(&urls, &*app_url(bundle)?);
-    }
-    let workspace = NSWorkspace::sharedWorkspace();
-    for (url, path) in urls.iter().zip(paths) {
-        if !workspace.openURL(url) {
-            bail!("No app can open {}", path.display());
-        }
-    }
-    Ok(())
-}
-
-fn open_with(urls: &[Retained<NSURL>], app: &NSURL) -> Result<()> {
-    let (tx, rx) = mpsc::channel();
-    let done = RcBlock::new(move |_: *mut NSRunningApplication, error: *mut NSError| {
-        let _ = tx.send(message(error));
-    });
-    NSWorkspace::sharedWorkspace().openURLs_withApplicationAtURL_configuration_completionHandler(
-        &NSArray::from_retained_slice(urls),
-        app,
-        &NSWorkspaceOpenConfiguration::configuration(),
-        Some(&done),
-    );
-    settled(&rx)
-}
-
-/// Every installed app able to open the file, best match first.
-pub fn handlers_for_file(path: &Path) -> Vec<PathBuf> {
-    let Ok(url) = file_url(path) else { return Vec::new() };
-    NSWorkspace::sharedWorkspace()
-        .URLsForApplicationsToOpenURL(&url)
-        .iter()
-        .filter_map(|app| app.to_file_path())
-        .collect()
 }
