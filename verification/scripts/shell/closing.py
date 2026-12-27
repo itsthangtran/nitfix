@@ -158,7 +158,8 @@ def choices_last():
         return d.sh("defaults", "read", "com.apple.WindowManager", "StandardHideDesktopIcons", check=False) == ON
 
     def held():
-        return "nitfix" in d.sh("pmset", "-g", "assertions")
+        # Only its own: macOS itself holds one for each app that starts, for about two seconds.
+        return "(nitfix)" in d.sh("pmset", "-g", "assertions")
 
     def kill():
         subprocess.run(["pkill", "-KILL", "-x", "nitfix"])
