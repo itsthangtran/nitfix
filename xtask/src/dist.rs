@@ -1,7 +1,8 @@
 use crate::{
     bundle::{Options, bundle},
+    plist::BUNDLE_ID,
     process::{Workspace, capture, run},
-    sign::{self, AD_HOC, DEVELOPER_ID},
+    sign::{self, DEVELOPER_ID, RELEASE},
 };
 use anyhow::{Context, Result};
 use std::{
@@ -11,7 +12,8 @@ use std::{
 };
 
 pub fn dist(workspace: &Workspace) -> Result<()> {
-    let app = bundle(workspace, &Options { release: true, identity: Some(AD_HOC.to_owned()) })?;
+    let app = bundle(workspace, &Options { release: true, identity: Some(RELEASE.to_owned()) })?;
+    sign::verify_release(&app, BUNDLE_ID)?;
     checksum(&archive(workspace, &app)?)
 }
 

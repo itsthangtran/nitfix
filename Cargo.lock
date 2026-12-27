@@ -131,7 +131,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "nitfix-app"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "nitfix-core",
@@ -144,7 +144,7 @@ dependencies = [
 
 [[package]]
 name = "nitfix-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "serde",
@@ -154,7 +154,7 @@ dependencies = [
 
 [[package]]
 name = "nitfix-engine"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "nitfix-core",
@@ -166,7 +166,7 @@ dependencies = [
 
 [[package]]
 name = "nitfix-features"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "nitfix-core",
@@ -177,7 +177,7 @@ dependencies = [
 
 [[package]]
 name = "nitfix-platform"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "block2",
@@ -1476,7 +1476,7 @@ checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
 
 [[package]]
 name = "xtask"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "nitfix-core",

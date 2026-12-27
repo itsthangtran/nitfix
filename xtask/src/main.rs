@@ -14,7 +14,7 @@ use std::process::Command;
 const USAGE: &str = "cargo xtask <command>
 
   bundle [--release] [--sign <identity>]  Build build/Nitfix.app, with nitfixctl unless --release
-  dist                                    Zip an ad-hoc signed release into build/dist
+  dist                                    Zip a release signed with the release key into build/dist
   publish                                 Upload that zip as a draft release of the pushed tag
   notarize                                Zip a Developer ID signed, notarized release into build/dist
   check                                   Format, lint, test and boundary checks

@@ -29,7 +29,7 @@ That is the whole app: [23 features](docs/features.md). Nitfix is free, open sou
 4. Open System Settings > Privacy & Security, scroll to the message about Nitfix and click **Open Anyway**.
 5. Choose the fixes you want and click **Turn on**. Nothing on your Mac changes before that.
 
-The app is signed without an Apple Developer ID, so macOS may ask for its permissions again after an update.
+Every release since 0.2.1 has the same signature, so macOS keeps the permissions you gave when you update. It is not an Apple Developer ID, so step 4 is needed after each update.
 
 ## Permissions
 

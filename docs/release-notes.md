@@ -1,16 +1,14 @@
-Nitfix is now a small app: 23 features instead of 296, and all of them work right after you turn them on and allow what macOS asks.
-
-## Before you update from 0.1
-
-This version removes most features of 0.1, so it cannot undo what they changed. **In your old version, turn off the features you use, then quit Nitfix.** After that, install this one.
-
-Shortcuts actions and Services are gone. So are most options of the features that stayed: **Quit apps with their last window** now quits on every close (you can name exceptions), **Eject all disks** ejects every disk, and **Prevent accidental Command+Q** covers every app. If you need one of them, stay on [0.1.2](https://github.com/itsthangtran/nitfix/releases/tag/v0.1.2).
+Updates now keep the permissions you gave. The features are the same as in 0.2.0.
 
 ## New
 
-- **One first screen.** Choose the fixes you want and click **Turn on**. Nothing on your Mac changes before that.
-- **One window.** Every feature on one page, with a button for each permission that is missing.
-- **Open new screenshots for markup** always shows the drawing tools.
+- **One signature for every release.** macOS ties permissions to the signature of an app, and until now each version had its own. From 0.2.1 on, all versions share one.
+
+## Before you update
+
+**From 0.2.0:** you have to give the permissions once more, for the last time. If Nitfix is already on in System Settings > Privacy & Security but still asks for a permission, select Nitfix there, remove it with the minus button, and give the permission again.
+
+**From 0.1:** in your old version, turn off the features you use, then quit Nitfix. After that, install this one. [The 0.2.0 notes](https://github.com/itsthangtran/nitfix/releases/tag/v0.2.0) say what was removed.
 
 ## What is in it
 
@@ -24,11 +22,11 @@ Shortcuts actions and Services are gone. So are most options of the features tha
 You need macOS 27 on a Mac with Apple silicon.
 
 1. Quit Nitfix if it is running.
-2. Download `Nitfix-0.2.0.zip` below, open it, and move Nitfix to the Applications folder.
+2. Download `Nitfix-0.2.1.zip` below, open it, and move Nitfix to the Applications folder.
 3. Open Nitfix. macOS blocks it, because this release is not notarized by Apple.
 4. Open System Settings > Privacy & Security, scroll to the message about Nitfix and click **Open Anyway**.
 
-macOS may ask for permissions again after the update. To check the download, run `shasum -a 256 Nitfix-0.2.0.zip` and compare the result with the `.sha256` file.
+To check the download, run `shasum -a 256 Nitfix-0.2.1.zip` and compare the result with the `.sha256` file.
 
 ## Known limits
 

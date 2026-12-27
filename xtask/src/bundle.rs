@@ -75,6 +75,9 @@ pub fn bundle(workspace: &Workspace, options: &Options) -> Result<PathBuf> {
         ensure!(contents.join(path).exists(), "the bundle is missing Contents/{path}");
     }
 
+    if options.identity.as_deref() == Some(sign::RELEASE) {
+        sign::unlock_release()?;
+    }
     let identity = match &options.identity {
         Some(identity) => identity.clone(),
         None => sign::identity("Apple Development")?.unwrap_or_else(|| AD_HOC.to_owned()),
