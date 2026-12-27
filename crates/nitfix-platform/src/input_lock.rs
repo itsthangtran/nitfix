@@ -80,8 +80,8 @@ impl Gate {
         Self { locked: true, presses: 0, last_press: None, held: Vec::with_capacity(16) }
     }
 
-    /// True when no app may see the event. After the lock this still holds for keys that went down
-    /// during it: a key that something lies on would otherwise start typing.
+    /// True when no app may see the event. After the lock this still holds for the repeats of a key
+    /// that something lies on. A new press of it means that its release got lost.
     fn swallows(&mut self, event: Event, now: Instant) -> bool {
         match event {
             Event::Modifier { key, flag } => {
@@ -95,7 +95,10 @@ impl Gate {
                     self.held.push(what);
                     self.count(what, now);
                 }
-                self.locked || known
+                if !self.locked && !repeat {
+                    self.held.retain(|other| *other != what);
+                }
+                self.locked || (known && repeat)
             }
             Event::Up(what) => {
                 let index = self.held.iter().position(|other| *other == what);
@@ -474,6 +477,15 @@ mod tests {
         assert!(!bench.gate.locked);
         assert!(bench.send(REPEAT_Q) && bench.send(Event::Up(Q)));
         assert!(!bench.send(PRESS_Q));
+    }
+
+    #[test]
+    fn a_key_whose_release_got_lost_works_again_after_the_lock() {
+        let mut bench = Bench::new();
+        assert!(bench.send(PRESS_Q));
+        bench.commands(6);
+        assert!(!bench.send(PRESS_Q) && !bench.send(Event::Up(Q)));
+        assert!(bench.gate.held.is_empty());
     }
 
     #[test]

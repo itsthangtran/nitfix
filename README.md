@@ -43,7 +43,7 @@ macOS may also say that Nitfix wants to "bypass the system private window picker
 
 When you turn a fix off or quit Nitfix, your Mac works as it did before. Two menu actions last until you undo them: a muted microphone stays muted, and hidden desktop icons stay hidden.
 
-**Cleaning mode** and **Cat mode** end when you press Command six times, and by themselves after 10 minutes or 2 hours. They cannot block the power button or Touch ID, and they do not protect your Mac from other people: use Control+Command+Q for that.
+**Cleaning mode** and **Cat mode** end when you press Command six times. Cleaning mode also ends by itself after 10 minutes, and Cat mode after 2 hours. They cannot block the power button or Touch ID, which can lock the screen and so end the mode. They do not protect your Mac from other people: use Control+Command+Q for that.
 
 ## Build
 
