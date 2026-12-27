@@ -2,6 +2,7 @@
 // clicks and types through the window server. Runs inside the VM only.
 import AppKit
 import ApplicationServices
+import Carbon.HIToolbox
 
 func fail(_ text: String) -> Never {
     FileHandle.standardError.write(Data("ui: \(text)\n".utf8))
@@ -134,6 +135,15 @@ func key(_ code: CGKeyCode, _ mods: CGEventFlags) {
         event.flags = mods
         event.post(tap: .cghidEventTap)
         usleep(20_000)
+    }
+}
+
+func modifier(_ code: CGKeyCode, _ flag: CGEventFlags) {
+    for down in [true, false] {
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)!
+        event.flags = down ? flag : []
+        event.post(tap: .cghidEventTap)
+        usleep(40_000)
     }
 }
 
@@ -284,6 +294,54 @@ case "scroll": // scroll <x> <y> <points>: positive shows what is further down
     move(CGPoint(x: number(1), y: number(2)))
     usleep(100_000)
     CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(-number(3)), wheel2: 0, wheel3: 0)!.post(tap: .cghidEventTap)
+case "commands": // commands <times> [gap ms]: presses Command alone
+    for _ in 0..<Int(number(1)) {
+        modifier(55, .maskCommand)
+        usleep(UInt32(words.count > 2 ? number(2) : 100) * 1000)
+    }
+case "down", "up": // down <code> [cmd] [repeat]: one half of a key press
+    let event = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(number(1)), keyDown: command == "down")!
+    event.flags = words.count > 2 ? flags(word(2)) : []
+    event.setIntegerValueField(.keyboardEventAutorepeat, value: words.count > 3 ? 1 : 0)
+    event.post(tap: .cghidEventTap)
+case "media": // media <code>: a volume or brightness key
+    for state in [0xA, 0xB] {
+        NSEvent.otherEvent(with: .systemDefined, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, subtype: 8, data1: Int(number(1)) << 16 | state << 8, data2: -1)!
+            .cgEvent!.post(tap: .cghidEventTap)
+        usleep(50_000)
+    }
+case "gestures": // posts an empty event of each trackpad type
+    for type in [18, 19, 20, 29, 30, 31, 32, 33, 34] as [UInt32] {
+        let event = CGEvent(source: nil)!
+        event.type = CGEventType(rawValue: type)!
+        event.post(tap: .cghidEventTap)
+        usleep(10_000)
+    }
+case "listen": // listen <seconds>: the event types that get past every other tap
+    let seen = NSCountedSet()
+    let port = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .tailAppendEventTap, options: .listenOnly, eventsOfInterest: ~0, callback: { _, type, event, seen in
+        Unmanaged<NSCountedSet>.fromOpaque(seen!).takeUnretainedValue().add(type.rawValue)
+        return Unmanaged.passUnretained(event)
+    }, userInfo: Unmanaged.passUnretained(seen).toOpaque())!
+    CFRunLoopAddSource(CFRunLoopGetCurrent(), CFMachPortCreateRunLoopSource(nil, port, 0), .defaultMode)
+    print("listening")
+    fflush(stdout)
+    CFRunLoopRunInMode(.defaultMode, number(1), false)
+    show(seen.map { ["title": "\($0)", "count": seen.count(for: $0)] })
+case "covers": // covers <app>: its windows above the menu bar
+    let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as! [[String: Any]]
+    show(windows.filter { $0["kCGWindowOwnerName"] as? String == word(1) && ($0["kCGWindowLayer"] as! Int) >= Int(CGShieldingWindowLevel()) }
+        .map { ["title": "cover", "at": $0["kCGWindowBounds"]!] })
+case "screens":
+    show(NSScreen.screens.map { ["title": "screen", "w": $0.frame.width, "h": $0.frame.height] })
+case "pointer":
+    let at = CGEvent(source: nil)!.location
+    print("\(Int(at.x)),\(Int(at.y))")
+case "secure": // secure <seconds>: hides typing from other apps, as a password field does
+    EnableSecureEventInput()
+    print("secure")
+    fflush(stdout)
+    usleep(UInt32(number(1) * 1_000_000))
 case "front":
     print(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "")
 default:

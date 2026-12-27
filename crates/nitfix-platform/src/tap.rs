@@ -1,6 +1,6 @@
-//! The app's only event tap. The engine starts it; features add `InputFilter`s through `Host`.
+//! The event tap of all fixes. The engine starts it; features add `InputFilter`s through `Host`.
 
-use crate::{log, main_thread::AssertSend, synth};
+use crate::{input_lock, log, main_thread::AssertSend, synth};
 use anyhow::{Result, anyhow};
 use block2::RcBlock;
 use nitfix_core::{Input, Key, KeyEvent, Mods, MouseButton, Verdict};
@@ -27,7 +27,7 @@ unsafe extern "C" {
 }
 
 /// True while an app such as a password field hides typing from everyone else.
-fn secure_input() -> bool {
+pub(crate) fn secure_input() -> bool {
     unsafe { IsSecureEventInputEnabled() != 0 }
 }
 
@@ -178,6 +178,11 @@ unsafe extern "C-unwind" fn on_event<F: FnMut(&Input) -> Verdict>(
         return event.as_ptr();
     }
     let keep = event.as_ptr();
+    // Whichever tap comes first, no fix may act on input that is locked away.
+    if input_lock::is_locked() {
+        context.release_held();
+        return keep;
+    }
     let event = unsafe { event.as_ref() };
     if CGEvent::integer_value_field(Some(event), CGEventField::EventSourceUserData) == synth::MAGIC {
         return keep;

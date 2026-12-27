@@ -15,6 +15,9 @@ const TAP_CALLS: [&str; 6] = [
     "tap_create_for_psn",
 ];
 
+/// One call each. The first tap exists only while input is locked; every fix shares the second.
+const TAPS: [&str; 2] = ["crates/nitfix-platform/src/input_lock.rs", "crates/nitfix-platform/src/tap.rs"];
+
 pub fn check(workspace: &Workspace) -> Result<()> {
     let mut problems = Vec::new();
     let mut taps = Vec::new();
@@ -31,8 +34,9 @@ pub fn check(workspace: &Workspace) -> Result<()> {
             Ok(())
         })?;
     }
-    if taps.len() > 1 {
-        problems.push(format!("more than one event tap is created: {}", taps.join(", ")));
+    taps.sort_unstable();
+    if taps != TAPS {
+        problems.push(format!("event taps are created in {}, but belong in {}", taps.join(", "), TAPS.join(", ")));
     }
     if !problems.is_empty() {
         bail!("{}", problems.join("\n"));

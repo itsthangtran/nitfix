@@ -2,7 +2,7 @@
 
 Written by `cargo xtask status`. Verified means the feature was watched working in the running app and the evidence was recorded. Simulated means the same, but a stand-in took the place of a device, such as a posted key for a real one.
 
-19 of 19 verified, 2 of them simulated.
+21 of 21 verified, 2 of them simulated.
 
 | Feature | What it does | Group | Kind | Status |
 | --- | --- | --- | --- | --- |
@@ -25,3 +25,5 @@ Written by `cargo xtask status`. Verified means the feature was watched working 
 | Clear all notifications | Empties Notification Center and dismisses the banners on the screen. | menu bar | action | [Verified](../verification/evidence/clear-all-notifications.json) |
 | Eject all disks | Ejects every external disk. | menu bar | action | [Verified](../verification/evidence/eject-all-disks.json) |
 | Show desktop icons | Hides or shows the files on the desktop. They stay hidden until you choose it again. | menu bar | action | [Verified](../verification/evidence/desktop-icons-toggle.json) |
+| Cleaning mode | Turns the screen black and locks the keyboard, trackpad and mouse, so you can wipe them. Press Command six times to finish. Ends by itself after 10 minutes. | menu bar | action | [Verified](../verification/evidence/cleaning-mode.json) |
+| Cat mode | Locks the keyboard, trackpad and mouse while the screen stays visible. Press Command six times to finish. Ends by itself after 2 hours. | menu bar | action | [Verified](../verification/evidence/cat-mode.json) |

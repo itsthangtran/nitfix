@@ -8,6 +8,14 @@
 - Notification Center is open when its window has `widget-editor-button`.
 - The desktop icon settings say what macOS was told. Only the screenshots show whether the icons are gone.
 
+## Cleaning mode and Cat mode
+
+`verification/scripts/run.sh b menu-bar/lock.py [slug...]` starts each mode, sends every kind of input and listens behind Nitfix for what still gets through. The VM has no trackpad, so its trackpad events are empty ones; try real swipes on a MacBook.
+
+- Anything that asks for a password ends the lock, also the question of `lldb` for developer access.
+- A stuck main thread cannot close the black windows, so the app ends itself five seconds after the lock.
+- The menu bar icon needs a moment after a start before it takes clicks.
+
 ## Settings that must come back
 
 `tools/vm.sh lease b verification/scripts/lib/guest.sh shell/closing.py [check...]` closes, quits and kills Nitfix. The only setting a feature changes for as long as it is on is `show-thumbnail` of `com.apple.screencapture`, for a person who had the thumbnail off. The kill is followed by a start without Accessibility, which macOS enforces in the VM.

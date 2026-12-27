@@ -1,6 +1,7 @@
-//! The timer that shows while Command+Q is held.
+//! Panels above all apps: the timer while Command+Q is held, and the cover while input is locked.
 
 use crate::main_thread;
+use anyhow::{Result, anyhow};
 use objc2::{MainThreadMarker, MainThreadOnly, rc::Retained};
 use objc2_app_kit::{
     NSBackingStoreType, NSColor, NSFont, NSPanel, NSPopUpMenuWindowLevel, NSScreen, NSTextAlignment, NSTextField,
@@ -8,13 +9,19 @@ use objc2_app_kit::{
     NSWindowCollectionBehavior, NSWindowStyleMask,
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
+use objc2_core_graphics::CGShieldingWindowLevel;
 use objc2_foundation::{NSNumber, NSString};
 use objc2_quartz_core::{CABasicAnimation, CALayer, CAMediaTiming};
-use std::{cell::RefCell, time::Duration};
+use std::{
+    cell::RefCell,
+    sync::mpsc::{self, Receiver},
+    time::Duration,
+};
 
 thread_local! {
-    /// Only the main thread fills this.
+    /// Only the main thread fills these.
     static HOLD: RefCell<Option<Retained<NSPanel>>> = const { RefCell::new(None) };
+    static COVER: RefCell<Vec<Retained<NSPanel>>> = const { RefCell::new(Vec::new()) };
 }
 
 fn rect(x: f64, y: f64, width: f64, height: f64) -> CGRect {
@@ -46,6 +53,20 @@ fn panel(main: MainThreadMarker, frame: CGRect) -> Retained<NSPanel> {
     panel
 }
 
+/// The rounded glass background of a small panel.
+fn glass(main: MainThreadMarker, width: f64, height: f64) -> Retained<NSVisualEffectView> {
+    let back = NSVisualEffectView::initWithFrame(NSVisualEffectView::alloc(main), rect(0.0, 0.0, width, height));
+    back.setMaterial(NSVisualEffectMaterial::HUDWindow);
+    back.setBlendingMode(NSVisualEffectBlendingMode::BehindWindow);
+    back.setState(NSVisualEffectState::Active);
+    back.setWantsLayer(true);
+    if let Some(layer) = back.layer() {
+        layer.setCornerRadius(18.0);
+        layer.setMasksToBounds(true);
+    }
+    back
+}
+
 /// Shows a message with a bar that fills over `duration`. Replaces the previous one.
 pub fn show_hold(message: String, duration: Duration) {
     main_thread::run(move || {
@@ -59,15 +80,7 @@ pub fn show_hold(message: String, duration: Duration) {
         let panel = panel(main, rect(x, y, width, height));
         panel.setHasShadow(true);
 
-        let back = NSVisualEffectView::initWithFrame(NSVisualEffectView::alloc(main), rect(0.0, 0.0, width, height));
-        back.setMaterial(NSVisualEffectMaterial::HUDWindow);
-        back.setBlendingMode(NSVisualEffectBlendingMode::BehindWindow);
-        back.setState(NSVisualEffectState::Active);
-        back.setWantsLayer(true);
-        if let Some(layer) = back.layer() {
-            layer.setCornerRadius(18.0);
-            layer.setMasksToBounds(true);
-        }
+        let back = glass(main, width, height);
 
         let label = NSTextField::labelWithString(&NSString::from_str(&message), main);
         label.setFont(Some(&NSFont::systemFontOfSize(14.0)));
@@ -104,8 +117,87 @@ pub fn hide_hold() {
 }
 
 fn close_hold() {
-    if let Some(panel) = HOLD.take() {
-        panel.orderOut(None);
-        panel.close();
+    HOLD.take().iter().for_each(close);
+}
+
+fn close(panel: &Retained<NSPanel>) {
+    panel.orderOut(None);
+    panel.close();
+}
+
+/// Covers every display in black with `text` in the middle, or shows only `text` at the top of the
+/// main one. Fails unless it is on the screen.
+pub(crate) fn show_cover(text: String, black: bool) -> Result<()> {
+    match main_thread::call(move || open_cover(&text, black)) {
+        Ok(true) => Ok(()),
+        Ok(false) => Err(anyhow!("No display to show the way out on")),
+        Err(error) => {
+            // It may still open after the wait for it ended.
+            close_cover();
+            Err(error)
+        }
     }
+}
+
+/// Fits the open cover to the displays there are now.
+pub(crate) fn move_cover(text: String, black: bool) {
+    main_thread::run(move || {
+        open_cover(&text, black);
+    });
+}
+
+/// Answers once the cover is gone.
+pub(crate) fn close_cover() -> Receiver<()> {
+    let (tx, rx) = mpsc::channel();
+    main_thread::run(move || {
+        COVER.take().iter().for_each(close);
+        let _ = tx.send(());
+    });
+    rx
+}
+
+fn open_cover(text: &str, black: bool) -> bool {
+    let Some(main) = MainThreadMarker::new() else { return false };
+    let screens = NSScreen::screens(main);
+    let panels: Vec<_> = if black {
+        screens.iter().map(|screen| cover(main, screen.frame(), text, true)).collect()
+    } else {
+        let (width, height) = (400.0, 48.0);
+        let top = |area: CGRect| {
+            let x = area.origin.x + (area.size.width - width) / 2.0;
+            rect(x, area.origin.y + area.size.height - height - 12.0, width, height)
+        };
+        screens.iter().take(1).map(|screen| cover(main, top(screen.visibleFrame()), text, false)).collect()
+    };
+    let shown = !panels.is_empty();
+    // The old ones go last, so nothing shows through.
+    COVER.replace(panels).iter().for_each(close);
+    shown
+}
+
+fn cover(main: MainThreadMarker, frame: CGRect, text: &str, black: bool) -> Retained<NSPanel> {
+    let panel = panel(main, frame);
+    panel.setLevel(CGShieldingWindowLevel() as isize);
+    let CGSize { width, height } = frame.size;
+    let content = if black {
+        panel.setOpaque(true);
+        panel.setBackgroundColor(Some(&NSColor::blackColor()));
+        NSView::initWithFrame(NSView::alloc(main), rect(0.0, 0.0, width, height))
+    } else {
+        Retained::into_super(glass(main, width, height))
+    };
+    let label = NSTextField::labelWithString(&NSString::from_str(text), main);
+    label.setAlignment(NSTextAlignment::Center);
+    label.setFont(Some(&NSFont::systemFontOfSize(if black { 17.0 } else { 14.0 })));
+    if black {
+        label.setTextColor(Some(&NSColor::colorWithWhite_alpha(1.0, 0.7)));
+    }
+    let line = label.fittingSize().height;
+    label.setFrame(rect(0.0, (height - line) / 2.0, width, line));
+    content.addSubview(&label);
+    panel.setContentView(Some(&content));
+    // A new window may be moved off a display that is not the main one.
+    panel.setFrame_display(frame, true);
+    panel.orderFrontRegardless();
+    panel
 }

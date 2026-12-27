@@ -167,3 +167,21 @@ title = "Show desktop icons"
 detail = "Hides or shows the files on the desktop. They stay hidden until you choose it again."
 kind = "action"
 lane = "vm"
+
+[[feature]]
+id = "cleaning-mode"
+group = "menu-bar"
+title = "Cleaning mode"
+detail = "Turns the screen black and locks the keyboard, trackpad and mouse, so you can wipe them. Press Command six times to finish. Ends by itself after 10 minutes."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
+
+[[feature]]
+id = "cat-mode"
+group = "menu-bar"
+title = "Cat mode"
+detail = "Locks the keyboard, trackpad and mouse while the screen stays visible. Press Command six times to finish. Ends by itself after 2 hours."
+kind = "action"
+needs = ["accessibility"]
+lane = "vm"
