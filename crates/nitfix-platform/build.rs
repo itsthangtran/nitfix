@@ -10,7 +10,9 @@ fn main() {
     let sources = Path::new(&env::var("CARGO_MANIFEST_DIR").expect("manifest dir")).join("../../apple/UI");
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed={}", sources.display());
-    println!("cargo:rerun-if-env-changed=DEVELOPER_DIR");
+    for name in ["DEVELOPER_DIR", "MACOSX_DEPLOYMENT_TARGET"] {
+        println!("cargo:rerun-if-env-changed={name}");
+    }
     let mut files: Vec<PathBuf> = fs::read_dir(&sources)
         .expect("read apple/UI")
         .map(|entry| entry.expect("read apple/UI").path())

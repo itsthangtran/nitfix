@@ -241,6 +241,28 @@ def launch_at_login():
     return "Turn on registered it, the menu removed it, and the window switch did both"
 
 
+def an_open_sheet_does_not_block_quitting():
+    """macOS refuses to quit or log out behind a sheet unless the sheet allows it."""
+    def alert():
+        s.press("hotkey-pick-color")
+        d.ui("key", 40)
+        d.until("the alert", lambda: any("needs Command" in text for text in s.texts()))
+
+    def picker():
+        s.press("switch-quit-on-last-window")
+        s.press("option-quit-on-last-window-excluded-apps")
+        time.sleep(0.5)
+        d.ui("press", s.APP, "Add app…", "AXButton")
+        time.sleep(2)
+
+    for sheet in (alert, picker):
+        confirm()
+        sheet()
+        d.script(f'tell application id "{s.APP}" to quit')
+        d.until(f"the app to quit behind the {sheet.__name__}", lambda: not s.pid(), 12)
+    return "a quit event ended the app behind the alert and behind the app picker"
+
+
 def quits():
     confirm()
     old = s.pid()
@@ -256,7 +278,7 @@ def quits():
 d.prepare()
 s.remove_login_item()
 try:
-    s.main([first_screen_changes_nothing, nitfixctl_works_behind_it, turning_on_is_exact, permission_step, one_window, options, missing_extension_is_reported, menu, launch_at_login, quits], sys.argv[1:])
+    s.main([first_screen_changes_nothing, nitfixctl_works_behind_it, turning_on_is_exact, permission_step, one_window, options, missing_extension_is_reported, menu, launch_at_login, an_open_sheet_does_not_block_quitting, quits], sys.argv[1:])
 finally:
     s.set_extension("use")
     s.remove_login_item()

@@ -17,6 +17,9 @@ func setLogin(_ on: Bool) -> UnsafeMutablePointer<CChar>? {
         try on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
         return nil
     } catch {
+        // macOS also throws when the item only waits for approval, or was gone already.
+        let status = SMAppService.mainApp.status
+        if status == (on ? .requiresApproval : .notRegistered) { return nil }
         return strdup(error.localizedDescription)
     }
 }

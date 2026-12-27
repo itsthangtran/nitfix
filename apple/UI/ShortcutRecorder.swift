@@ -5,11 +5,13 @@ import SwiftUI
 struct ShortcutRecorder: View {
     let feature: Feature
     @State private var monitor: Any?
+    @State private var hovering = false
 
     var body: some View {
         button
             .accessibilityLabel("Shortcut for \(feature.title): \(label)")
             .accessibilityIdentifier("hotkey-\(feature.id)")
+            .onHover { hovering = $0 }
             .help("Click, then press the keys. Delete removes the shortcut.")
             .onDisappear(perform: stop)
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in stop() }
@@ -32,8 +34,8 @@ struct ShortcutRecorder: View {
     private func start() {
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) { event in
             if event.type == .leftMouseDown {
-                // The click itself still counts, also one on another recorder.
-                DispatchQueue.main.async { stop() }
+                // A click on this button stops by itself. Any other click still counts.
+                if !hovering { DispatchQueue.main.async { stop() } }
                 return event
             }
             record(event)

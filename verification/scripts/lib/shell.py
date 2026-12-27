@@ -158,6 +158,7 @@ def remove_login_item():
     if login_item():
         if not pid():
             launch()
+            d.until("the menu bar icon", lambda: subprocess.run([d.UI, "tray", "Nitfix"], capture_output=True).returncode == 0)
         d.tray("Launch at login")
         d.until("the login item to go", lambda: not login_item())
 

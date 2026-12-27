@@ -105,7 +105,9 @@ impl State {
         };
         let rows = |shown: &dyn Fn(&FeatureState) -> bool| {
             let shown = self.features.iter().filter(|state| shown(state));
-            shown.map(|state| row(state, chosen.map_or(state.enabled, |chosen| chosen.contains(&state.id)))).collect()
+            shown
+                .map(|state| self.row(state, chosen.map_or(state.enabled, |chosen| chosen.contains(&state.id))))
+                .collect()
         };
         let group = |title, note, group| Section {
             title,
@@ -149,31 +151,42 @@ impl State {
     }
 }
 
-fn row(state: &FeatureState, on: bool) -> Row {
-    let entry = state.id.descriptor();
-    let option = |spec: &OptionSpec| {
-        let saved = state.options.get(&spec.key).cloned();
-        let value = saved.unwrap_or_else(|| match &spec.control {
-            Control::Choice { default, .. } => default.as_str().into(),
-            Control::AppList => Value::Array(Vec::new()),
+impl State {
+    fn row(&self, state: &FeatureState, on: bool) -> Row {
+        let entry = state.id.descriptor();
+        // The General tab explains a missing permission once.
+        let explained = entry.needs.iter().any(|need| !self.has(Need::of(*need)));
+        let options = state.specs.iter().map(|spec| OptionRow {
+            spec: spec.clone(),
+            value: option_value(&spec.control, state.options.get(&spec.key)),
         });
-        OptionRow { spec: spec.clone(), value }
-    };
-    Row {
-        id: entry.slug,
-        title: entry.title,
-        detail: entry.detail,
-        on,
-        experimental: !crate::is_verified(entry.slug),
-        problem: state.problem.clone().filter(|_| state.enabled),
-        takes_shortcut: entry.kind == Kind::Action,
-        shortcut: state.hotkey.and_then(Shortcut::new),
-        options: state.specs.iter().map(option).collect(),
+        Row {
+            id: entry.slug,
+            title: entry.title,
+            detail: entry.detail,
+            on,
+            experimental: !crate::is_verified(entry.slug),
+            problem: state.problem.clone().filter(|_| state.enabled && !explained),
+            takes_shortcut: entry.kind == Kind::Action,
+            shortcut: state.hotkey.and_then(Shortcut::new),
+            options: options.collect(),
+        }
+    }
+}
+
+/// Swift relies on the type, so a value of another type in an edited file counts as unset.
+fn option_value(control: &Control, saved: Option<&Value>) -> Value {
+    match control {
+        Control::Choice { default, .. } => saved.and_then(Value::as_str).unwrap_or(default).into(),
+        Control::AppList => {
+            saved.and_then(Value::as_array).into_iter().flatten().filter(|app| app.is_string()).cloned().collect()
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use crate::ui::state::tests::settings;
     use nitfix_core::CATALOG;
     use serde_json::json;
@@ -197,5 +210,14 @@ mod tests {
         assert_eq!(color["options"][0]["value"], "hex");
         assert_eq!(color["options"][0]["control"]["type"], "choice");
         assert_eq!(model["fixes"][1]["rows"][2]["options"][0]["value"], json!(["com.apple.TextEdit"]));
+    }
+
+    #[test]
+    fn a_value_of_the_wrong_type_counts_as_unset() {
+        let choice = Control::Choice { default: "hex".into(), choices: Vec::new() };
+        assert_eq!(option_value(&choice, Some(&Value::Null)), "hex");
+        assert_eq!(option_value(&choice, Some(&json!("rgb"))), "rgb");
+        assert_eq!(option_value(&Control::AppList, Some(&json!([1, "a"]))), json!(["a"]));
+        assert_eq!(option_value(&Control::AppList, Some(&json!(3))), json!([]));
     }
 }

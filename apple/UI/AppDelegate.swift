@@ -78,7 +78,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let alert = NSAlert()
             alert.messageText = "That did not work"
             alert.informativeText = notice
-            alert.beginSheetModal(for: window) { _ in self.store.send("dismiss-notice") }
+            // Otherwise macOS refuses to quit or log out while it is open.
+            alert.window.preventsApplicationTerminationWhenModal = false
+            alert.beginSheetModal(for: window) { _ in
+                // A newer message still has to be read.
+                if self.store.model.notice == notice { self.store.send("dismiss-notice") } else { self.follow() }
+            }
         }
     }
 
@@ -87,10 +92,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let app = NSMenu()
         app.addItem(withTitle: "Settings…", action: #selector(showWindow), keyEquivalent: ",").target = self
         app.addItem(withTitle: "Quit Nitfix", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        // For the fields of the app picker.
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll), keyEquivalent: "a")
         let window = NSMenu(title: "Window")
         window.addItem(withTitle: "Close", action: #selector(NSWindow.performClose), keyEquivalent: "w")
         let bar = NSMenu()
-        for menu in [app, window] {
+        for menu in [app, edit, window] {
             bar.addItem(withTitle: menu.title, action: nil, keyEquivalent: "").submenu = menu
         }
         return bar

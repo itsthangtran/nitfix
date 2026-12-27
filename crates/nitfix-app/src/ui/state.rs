@@ -52,6 +52,10 @@ pub enum Event {
         on: bool,
     },
     OpenLoginSettings,
+    /// Something went wrong on the Swift side.
+    Report {
+        message: String,
+    },
     DismissNotice,
     Quit,
 }
@@ -102,7 +106,7 @@ pub enum Need {
 }
 
 impl Need {
-    fn of(permission: Permission) -> Self {
+    pub(super) fn of(permission: Permission) -> Self {
         match permission {
             Permission::Accessibility => Self::Accessibility,
             Permission::ScreenRecording => Self::ScreenRecording,
@@ -205,6 +209,7 @@ impl State {
             Event::Allow { need } => self.commands.push(Command::Allow(need)),
             Event::LaunchAtLogin { on } => self.launch_at_login(on),
             Event::OpenLoginSettings => self.commands.push(Command::OpenLoginSettings),
+            Event::Report { message } => self.notice = Some(message),
             Event::DismissNotice => self.notice = None,
         }
     }
@@ -447,6 +452,18 @@ pub(super) mod tests {
         let commands = send(&mut state, json!({"event": "enable", "id": "keep-awake", "on": true}));
         assert_eq!(commands, [Command::Enable(FeatureId::KeepAwake, true)]);
         assert_eq!(problem(&state), None);
+    }
+
+    #[test]
+    fn a_missing_permission_is_not_repeated_on_the_features() {
+        let mut state = settings();
+        let mut features = features(true);
+        features[FeatureId::CaptureText as usize].problem = Some("Needs permission: Screen recording".into());
+        state.set_features(features.into());
+        let shown = |state: &State| state.model().actions[1].rows[0].problem.is_some();
+        assert!(shown(&state));
+        state.set_access(vec![Permission::Accessibility], true);
+        assert!(!shown(&state));
     }
 
     #[test]
