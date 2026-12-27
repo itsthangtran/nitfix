@@ -1,5 +1,5 @@
 {
-  "commit": "1aedc03b6e66f0ed0129e1afb770eec12a0397e1",
+  "commit": "c94261fdbee81de3bf366ba00ccdb0b93763fd38",
   "macos": "27.3",
   "env": "vm",
   "steps": [
@@ -10,7 +10,7 @@
     "turn it on and end Nitfix: quit",
     "turn it on and end Nitfix: kill -9"
   ],
-  "observed": "The window went from [30, 60, 380, 260] to [0, 30, 1024, 681] and back; Option+click entered fullscreen, and so did a plain click once off and after a quit or crash of Nitfix",
+  "observed": "The window went from [30, 60, 380, 260] to [0, 30, 1024, 680] and back; Option+click entered fullscreen, and so did a plain click once off and after a quit or crash of Nitfix",
   "artifacts": [
     "verification/scripts/windows/run.py",
     "verification/scripts/lib/drive.py",

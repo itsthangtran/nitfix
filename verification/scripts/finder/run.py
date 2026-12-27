@@ -438,8 +438,8 @@ def eject(slug):
     d.same("disks before", mounted(), ["NitfixOne", "NitfixTwo"])
     d.tray(row)
     d.until("both disks to go", lambda: not mounted(), 20)
-    attached = d.sh("hdiutil", "info")
-    d.expect("a disk image is still attached", "NitfixOne.dmg" not in attached and "NitfixTwo.dmg" not in attached)
+    # macOS lets go of an image a moment after its volume is gone.
+    d.until("both disk images to detach", lambda: not any(f"{disk.name}.dmg" in d.sh("hdiutil", "info") for disk in disks), 10)
     d.no_alert()
     d.step(f"attach two disk images and click {row} in the menu: both are gone")
     d.tray(row)

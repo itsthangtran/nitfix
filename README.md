@@ -68,8 +68,9 @@ open build/Nitfix.app
 | `crates/nitfix-platform` | The only crate that calls Apple APIs or uses `unsafe` |
 | `crates/nitfix-features` | The features |
 | `crates/nitfix-engine` | Runs features on one thread and serves the socket |
-| `crates/nitfix-app` | Menu bar and window, drawn with [Rune](https://github.com/anomalyco/rune) |
-| `apple/` | Finder extension, in Swift |
+| `crates/nitfix-app` | What the menu and the windows show, without drawing it |
+| `apple/UI` | Draws them with SwiftUI and AppKit |
+| `apple/Finder` | Finder extension, in Swift |
 | `verification/` | Scripts that drive the app in a VM, and the evidence they produced |
 
 ## Work on it with coding agents

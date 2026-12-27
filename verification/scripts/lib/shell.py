@@ -68,24 +68,44 @@ def scroll(points):
     time.sleep(0.3)
 
 
+def in_settings():
+    return bool(window()) and 'title="Fixes"' in d.ui("dump", APP)
+
+
+def tab_of(key):
+    """The Settings tab that holds a control."""
+    slug = key.split("-", 1)[1]
+    if slug.startswith("finder-menu."):
+        return "Finder"
+    if any(slug == one or slug.startswith(f"{one}-") for one in FIXES):
+        return "Fixes"
+    if any(slug == one or slug.startswith(f"{one}-") for one in ON_CLICK):
+        return "Menu"
+    return "General"
+
+
+def tab(name):
+    if window()["title"] != name:
+        d.ui("press", APP, name, "AXButton")
+        d.until(f"the {name} tab", lambda: window()["title"] == name)
+        time.sleep(0.3)
+
+
 def reveal(key):
-    """Scrolls until the control is inside the window, clear of its title bar and foot. Rows out of view do not exist."""
-    step, before = 200, None
+    """Opens the right tab and scrolls until the control is inside the window."""
+    in_tabs = in_settings()
+    if in_tabs:
+        tab(tab_of(key))
     for _ in range(60):
-        dump = d.ui("dump", APP)
-        line = next((line for line in dump.splitlines() if f'identifier="{key}"' in line), None)
-        if line:
-            frame = window()
-            _, y, _, h = d.rect(line)
-            top, bottom = frame["y"] + 50, frame["y"] + frame["h"] - (0 if key in FOOT else 60)
-            if top <= y and y + h <= bottom:
-                return
-            scroll(100 if y > top else -100)
-        else:
-            if dump == before:
-                step = -step
-            before = dump
-            scroll(step)
+        line = next((line for line in d.ui("dump", APP).splitlines() if f'identifier="{key}"' in line), None)
+        d.expect(f"{key} does not exist", line)
+        frame = window()
+        _, y, _, h = d.rect(line)
+        top = frame["y"] + 100
+        bottom = frame["y"] + frame["h"] - (0 if in_tabs or key in FOOT else 60)
+        if key in FOOT or top <= y and y + h <= bottom:
+            return
+        scroll(100 if y > top else -100)
     raise d.Failed(f"{key} cannot be brought into view")
 
 
@@ -138,6 +158,7 @@ def remove_login_item():
     if login_item():
         if not pid():
             launch()
+            d.until("the menu bar icon", lambda: subprocess.run([d.UI, "tray", "Nitfix"], capture_output=True).returncode == 0)
         d.tray("Launch at login")
         d.until("the login item to go", lambda: not login_item())
 

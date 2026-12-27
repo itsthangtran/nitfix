@@ -26,6 +26,8 @@ def window():
 
 def tray(row):
     # By identifier: the Finder extension is also named Nitfix and comes first once the app restarts.
+    # The app answers nitfixctl a moment before its icon is there.
+    d.until("the icon", lambda: subprocess.run([d.UI, "tray", APP], capture_output=True).returncode == 0)
     d.ui("tray", APP, row)
 
 
@@ -158,7 +160,8 @@ def choices_last():
         return d.sh("defaults", "read", "com.apple.WindowManager", "StandardHideDesktopIcons", check=False) == ON
 
     def held():
-        return "nitfix" in d.sh("pmset", "-g", "assertions")
+        # Only its own: macOS itself holds one for each app that starts, for about two seconds.
+        return "(nitfix)" in d.sh("pmset", "-g", "assertions")
 
     def kill():
         subprocess.run(["pkill", "-KILL", "-x", "nitfix"])

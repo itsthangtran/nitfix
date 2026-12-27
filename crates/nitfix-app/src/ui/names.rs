@@ -1,26 +1,22 @@
-//! Human names for contract types.
+//! Human names for contract types, and where each feature is shown.
 
-use nitfix_core::{Group, Permission};
+use nitfix_core::{FeatureId, Group, Permission};
 
-pub const GROUPS: [Group; 4] = [Group::Fixes, Group::ScreenCapture, Group::MenuBar, Group::FinderMenu];
+/// The groups of the menu bar menu, in its order.
+pub const ACTIONS: [Group; 2] = [Group::MenuBar, Group::ScreenCapture];
 
-pub fn group(group: Group) -> &'static str {
-    match group {
-        Group::Fixes => "Fixes",
-        Group::ScreenCapture => "Screen",
-        Group::MenuBar => "Menu bar",
-        Group::FinderMenu => "Finder menu",
-    }
-}
+/// The sections of the Fixes tab.
+pub const FIXES: [&str; 3] = ["Files and keys", "Windows and Dock", "Music and screenshots"];
 
-/// Where to find the items of a group.
-pub fn group_note(group: Group) -> &'static str {
-    match group {
-        Group::Fixes => "These work by themselves while they are on.",
-        Group::ScreenCapture | Group::MenuBar => {
-            "A switch puts the item in the menu of the Nitfix icon. Click it there to use it."
-        }
-        Group::FinderMenu => "Right-click a file, a folder or an empty place in Finder to use these.",
+/// The section of the Fixes tab that lists the fix.
+pub fn fix_section(id: FeatureId) -> &'static str {
+    match id {
+        FeatureId::FinderCutPaste | FeatureId::OptionNNewFile | FeatureId::GuardCommandQ => FIXES[0],
+        FeatureId::DockClickActiveApp
+        | FeatureId::UnminimizeOnActivate
+        | FeatureId::QuitOnLastWindow
+        | FeatureId::GreenButtonFill => FIXES[1],
+        _ => FIXES[2],
     }
 }
 

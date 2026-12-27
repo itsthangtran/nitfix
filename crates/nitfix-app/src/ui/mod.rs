@@ -1,17 +1,11 @@
-//! The Nitfix window. Everything here works from [`State`] alone, so it renders headless.
+//! What the menu and the windows show, without drawing it. Swift in `apple/UI` draws a [`Model`]
+//! and answers with [`Event`]s.
 
-mod first_run;
+mod menu;
+mod model;
 mod names;
-mod options;
-mod settings;
 mod state;
-mod view;
 
-pub use state::{Command, Screen, Slot, State};
-pub use view::view;
-
-/// Default window size in points.
-pub const WINDOW: (f32, f32) = (560.0, 640.0);
-
-/// Sans and mono families: the system font, with Rune's built-in Inter behind it.
-pub const FONTS: (&str, &str) = ("System Font, Inter", "ui-monospace");
+pub use menu::questions;
+pub use model::Model;
+pub use state::{Command, Event, State};

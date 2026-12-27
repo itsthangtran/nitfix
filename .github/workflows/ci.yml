@@ -24,3 +24,5 @@ jobs:
       - run: cargo xtask check
       - run: cargo xtask coverage
       - run: cargo xtask bundle --sign -
+      # Optimized Swift links differently.
+      - run: cargo xtask bundle --release --sign -

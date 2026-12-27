@@ -55,12 +55,12 @@ def turning_on_is_exact():
 
 
 def permission_step_ends():
-    d.until("the permission step or the window", lambda: {"One more step", "Fixes"} & set(s.texts()))
+    d.until("the permission step or the window", lambda: "One more step" in s.texts() or s.in_settings())
     d.shot("release-after-turn-on")
     seen = s.texts()[:6]
     if s.has("finish"):
         s.press("finish")
-    d.until("the window", lambda: "Fixes" in s.texts())
+    d.until("the window", s.in_settings)
     d.shot("release-window")
     s.close()
     return f"first saw {seen}"

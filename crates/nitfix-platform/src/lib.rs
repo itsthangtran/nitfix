@@ -35,6 +35,7 @@ pub mod spaces;
 pub mod synth;
 pub mod system_strings;
 pub mod tap;
+pub mod ui;
 pub mod vision;
 pub mod windows;
 
