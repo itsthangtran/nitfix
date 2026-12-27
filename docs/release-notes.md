@@ -19,7 +19,7 @@ You need macOS 27 on a Mac with Apple silicon.
 1. Quit Nitfix if it is running.
 2. Download `Nitfix-0.5.1.zip` below, open it, and move Nitfix to the Applications folder.
 3. Open Nitfix. macOS blocks it, because this release is not notarized by Apple. Click **Done**.
-4. Open System Settings > Privacy & Security, scroll down to Security and click **Open Anyway**, then **Open Anyway** again.
+4. Open System Settings > Privacy & Security, scroll down to Security and click **Open Anyway**, then **Open Anyway** again, and enter your password.
 
 To check the download, run `shasum -a 256 Nitfix-0.5.1.zip` and compare the result with the `.sha256` file.
 
