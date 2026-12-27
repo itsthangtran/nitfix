@@ -13,11 +13,11 @@ Fixes a few things in macOS that annoy people every day. Works right after you t
 - Apps quit when you close their last window
 - The green button fills the screen instead of opening a new Space
 
-**It adds to the menu bar:** keep the Mac awake, mute the microphone, next sound output, clear all notifications, eject all disks, show or hide desktop icons.
+**It adds to the menu bar:** keep the Mac awake, mute the microphone, next sound output, clear all notifications, eject all disks, show or hide desktop icons, lock everything while you wipe the Mac (Cleaning mode) or while a cat or child is near (Cat mode).
 
 **It captures the screen:** copy text from any part of it, scan QR codes, pick a color, copy new screenshots, open new screenshots for markup.
 
-That is the whole app: [19 features](docs/features.md). Nitfix is free, open source and collects no data. It needs macOS 27 on Apple silicon.
+That is the whole app: [21 features](docs/features.md). Nitfix is free, open source and collects no data. It needs macOS 27 on Apple silicon.
 
 ## Install
 
@@ -42,6 +42,8 @@ System Settings gives Accessibility another name in newer versions of macOS: "De
 macOS may also say that Nitfix wants to "bypass the system private window picker". It asks this about apps that capture a part of the screen you choose, and it asks again from time to time.
 
 When you turn a fix off or quit Nitfix, your Mac works as it did before. Two menu actions last until you undo them: a muted microphone stays muted, and hidden desktop icons stay hidden.
+
+**Cleaning mode** and **Cat mode** end when you press Command six times, and by themselves after 10 minutes or 2 hours. They cannot block the power button or Touch ID, and they do not protect your Mac from other people: use Control+Command+Q for that.
 
 ## Build
 

@@ -1,0 +1,20 @@
+{
+  "commit": "12a5d30abc06d4d39639517f9482af7f674d5680",
+  "macos": "27.3",
+  "env": "vm",
+  "steps": [
+    "without a lock, scroll, press volume up and post trackpad events, to see that they do reach apps",
+    "click Cat mode in the menu, then type, click, scroll, swipe and press volume up, Command+Tab, Control+Up and Command+Q",
+    "press Command five times and once more after a pause, then five times with another key before the sixth",
+    "hold Q down, press Command six times, and let Q repeat with Command as if a cat sat on both",
+    "start it with a shortcut and end it: no key may stay stuck",
+    "open a password field during the lock, then try to start it during one",
+    "turn it off, and the row leaves the menu"
+  ],
+  "observed": "nothing typed, clicked, scrolled or swiped reached an app, only six quick presses of Command ended the lock, a key held through the end stayed silent, and a password field ended or refused it",
+  "artifacts": [
+    "verification/scripts/menu-bar/lock.py",
+    "verification/scripts/lib/drive.py",
+    "verification/scripts/lib/ui.swift"
+  ]
+}

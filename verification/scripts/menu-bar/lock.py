@@ -68,7 +68,7 @@ def mode(slug, title, black):
     page = d.write(d.fresh("lock") / "page.txt", "line\n" * 400)
     d.sh("open", "-b", EDITOR, page)
     d.until("TextEdit in front", lambda: d.ui("front") == EDITOR)
-    d.script(f'tell application "System Events" to tell (first process whose bundle identifier is "{EDITOR}") to set {{position, size}} of window 1 to {{{{100, 100}}, {{700, 500}}}}')
+    d.script(f'tell application id "{EDITOR}" to set bounds of window 1 to {{100, 100, 800, 600}}')
     d.script("set volume output volume 30")
     time.sleep(1)
 

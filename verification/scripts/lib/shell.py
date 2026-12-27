@@ -15,8 +15,9 @@ RECOMMENDED = set(FIXES[:6])
 ON_CLICK = {
     "capture-text", "scan-code-screen", "pick-color",
     "keep-awake", "toggle-mic-mute", "cycle-audio-output", "clear-all-notifications", "eject-all-disks", "desktop-icons-toggle",
+    "cleaning-mode", "cat-mode",
 }
-MENU = ["Keep the Mac awake", "Mute the microphone", "Next sound output", "Clear all notifications", "Eject all disks", "Show desktop icons", "Copy text from the screen", "Scan a code on the screen", "Pick a color"]
+MENU = ["Keep the Mac awake", "Mute the microphone", "Next sound output", "Clear all notifications", "Eject all disks", "Show desktop icons", "Cleaning mode", "Cat mode", "Copy text from the screen", "Scan a code on the screen", "Pick a color"]
 APP_ROWS = ["Settings…", "Launch at login", "Quit Nitfix"]
 FOOT = {"turn-on", "choose-launch-at-login", "finish"}
 

@@ -229,7 +229,7 @@ def menu():
         if done.returncode or "Quit Nitfix" not in done.stdout:
             missed.append(turn)
     d.expect(f"missed clicks: {missed}", not missed)
-    return "nine actions in order, keep awake both ways with its mark, and 24 of 24 clicks opened the menu"
+    return "eleven actions in order, keep awake both ways with its mark, and 24 of 24 clicks opened the menu"
 
 
 def launch_at_login():
