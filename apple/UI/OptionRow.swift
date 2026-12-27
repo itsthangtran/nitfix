@@ -66,7 +66,8 @@ struct OptionRow: View {
         panel.allowsMultipleSelection = true
         panel.directoryURL = URL(filePath: "/Applications")
         panel.prompt = "Add"
-        guard let window = NSApp.keyWindow else { return }
+        // The key window can still be the closing list.
+        guard let window = NSApp.mainWindow else { return }
         panel.beginSheetModal(for: window) { answer in
             guard answer == .OK else { return }
             let chosen = panel.urls.compactMap { Bundle(url: $0)?.bundleIdentifier }

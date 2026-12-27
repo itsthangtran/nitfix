@@ -176,9 +176,28 @@ def options():
     s.press("switch-quit-on-last-window")
     s.press("option-quit-on-last-window-excluded-apps")
     time.sleep(0.5)
+    d.ui("press", s.APP, "Add app…", "AXButton")
+    time.sleep(2)
+    d.shot("shell-add-app")
+    # A slash opens the field for a path.
+    d.ui("key", 44)
+    time.sleep(1)
+    d.set_clipboard("/System/Applications/Calculator.app")
+    for keys in ((0, "cmd"), (9, "cmd"), (36,), (36,)):
+        d.ui("key", *keys)
+        time.sleep(1)
+    apps = lambda: (d.states()["quit-on-last-window"]["options"] or {}).get("excluded-apps")
+    d.until("Calculator in the list", lambda: apps() == ["com.apple.calculator"])
+    d.until("its name on the button", lambda: 'description="Calculator"' in d.ui("dump", s.APP))
+    s.press("option-quit-on-last-window-excluded-apps")
+    time.sleep(0.5)
     d.shot("shell-apps")
+    d.ui("press", s.APP, "Remove Calculator")
+    d.until("the empty list", lambda: apps() == [])
+    d.ui("key", d.ESCAPE)
+    time.sleep(0.5)
     s.close()
-    return f"recorded over {before}, refused a plain letter, chose RGB, cleared the shortcut, opened the app list"
+    return f"recorded over {before}, refused a plain letter, chose RGB, cleared the shortcut, added and removed an app"
 
 
 def awake():
