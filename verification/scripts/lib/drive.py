@@ -227,7 +227,9 @@ def prepare():
 
 
 def start_app():
-    sh("open", "-g", "/Applications/Nitfix.app")
+    # Opening it a second time shows Settings, in front of whatever a script works with.
+    if not sh("pgrep", "-x", "nitfix", check=False):
+        sh("open", "-g", "/Applications/Nitfix.app")
     until("the app to answer", lambda: ctl("ping"))
 
 
