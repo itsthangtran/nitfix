@@ -72,6 +72,8 @@ mod tests {
                     "clear-all-notifications",
                     "eject-all-disks",
                     "desktop-icons-toggle",
+                    "cleaning-mode",
+                    "cat-mode",
                 ],
                 vec!["capture-text", "scan-code-screen", "pick-color"],
             ]

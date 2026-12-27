@@ -14,6 +14,7 @@ pub mod eject;
 pub mod file_meta;
 pub mod finder_events;
 pub mod hotkeys;
+pub mod input_lock;
 pub mod keymap;
 pub mod log;
 pub mod main_thread;
