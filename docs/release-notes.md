@@ -1,19 +1,10 @@
-Two new actions in the menu bar menu lock the keyboard, trackpad and mouse for a while.
+Nitfix has a new icon: a key of a keyboard with a plaster on it. You see it in the Applications folder and in the menu bar. The features work as in 0.5.0.
 
-## New
-
-- **Cleaning mode** turns the screen black so you can wipe the Mac. It ends by itself after 10 minutes.
-- **Cat mode** leaves the screen visible, for a cat on the keyboard or a child at the movie. It ends by itself after 2 hours.
-
-Press Command six times to finish either one. They are off after an update: turn them on in Settings > Menu, where you can also give them a shortcut. They need the Accessibility permission.
-
-They are not a security lock, because anyone can press Command six times. Use Control+Command+Q when you leave your Mac.
-
-If an app is reading a password, Nitfix cannot see the Command key. So it does not start then, and a password field that opens later ends the lock.
+The [page of the project](https://github.com/itsthangtran/nitfix) now shows clips of the app at work, and pictures of the steps to open it the first time.
 
 ## Update
 
-Quit Nitfix, then replace it with this version. Your choices, shortcuts and permissions stay.
+Quit Nitfix, then replace it with this version. Your choices, shortcuts and permissions stay. Finder may show the old icon for a while.
 
 ## What is in it
 
@@ -26,11 +17,11 @@ Quit Nitfix, then replace it with this version. Your choices, shortcuts and perm
 You need macOS 27 on a Mac with Apple silicon.
 
 1. Quit Nitfix if it is running.
-2. Download `Nitfix-0.5.0.zip` below, open it, and move Nitfix to the Applications folder.
-3. Open Nitfix. macOS blocks it, because this release is not notarized by Apple.
-4. Open System Settings > Privacy & Security, scroll to the message about Nitfix and click **Open Anyway**.
+2. Download `Nitfix-0.5.1.zip` below, open it, and move Nitfix to the Applications folder.
+3. Open Nitfix. macOS blocks it, because this release is not notarized by Apple. Click **Done**.
+4. Open System Settings > Privacy & Security, scroll down to Security and click **Open Anyway**, then **Open Anyway** again.
 
-To check the download, run `shasum -a 256 Nitfix-0.5.0.zip` and compare the result with the `.sha256` file.
+To check the download, run `shasum -a 256 Nitfix-0.5.1.zip` and compare the result with the `.sha256` file.
 
 ## Known limits
 
