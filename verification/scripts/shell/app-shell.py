@@ -20,10 +20,10 @@ def confirm():
     s.first_screen()
     s.press("turn-on")
     d.until("the features", lambda: s.ON_CLICK <= on())
-    d.until("the next screen", lambda: {"One more step", "Fixes"} & set(s.texts()))
+    d.until("the next screen", lambda: "One more step" in s.texts() or s.in_settings())
     if s.has("finish"):
         s.press("finish")
-    d.until("the normal window", lambda: "Fixes" in s.texts())
+    d.until("the normal window", s.in_settings)
 
 
 def first_screen_changes_nothing():
@@ -93,32 +93,33 @@ def permission_step():
     d.until("the step to be done", lambda: "Everything is ready." in s.texts())
     d.shot("shell-permission-done")
     s.press("finish")
-    d.until("the normal window", lambda: "Fixes" in s.texts())
+    d.until("the normal window", s.in_settings)
     return "offered the Finder extension only, opened its place in System Settings, and finished once it was on"
 
 
 def one_window():
     confirm()
+    d.same("first tab", s.window()["title"], "General")
     d.expect("something is reported missing", not s.has("open-accessibility") and not s.has("open-finder-extension"))
-    d.shot("shell-window")
+    for tab in ("General", "Fixes", "Menu", "Finder"):
+        s.tab(tab)
+        d.shot(f"shell-{tab.lower()}")
     texts = set()
     for slug in s.FIXES + sorted(s.ON_CLICK):
         d.expect(f"the switch of {slug} is wrong", s.value(f"switch-{slug}") == (slug in on()))
         texts |= set(s.texts())
-    d.expect(f"a group is missing from {texts}", {"Fixes", "Screen", "Menu bar", "Finder menu"} <= texts)
+    d.expect(f"a group is missing from {texts}", {"Files and keys", "Windows and Dock", "Music and screenshots", "Menu bar", "Screen", "Finder menu"} <= texts)
     for wanted in (False, True):
         s.press(f"switch-{COPY_PATH}")
         d.until(f"the engine to follow {wanted}", lambda: (COPY_PATH in on()) == wanted)
         d.same("switch", s.value(f"switch-{COPY_PATH}"), wanted)
-    s.press("options-pick-color")
-    s.reveal("hotkey-pick-color")
-    d.shot("shell-options")
     for how in ("red button", "Command+W", "red button"):
         s.close(how)
         s.open_window()
+        d.same("tab", s.window()["title"], "Finder")
     s.close()
     d.expect("Nitfix ended", s.pid())
-    return "four groups with 23 right switches, one of them clicked both ways, options, and closed and opened again three times"
+    return "four tabs with 23 right switches, one of them clicked both ways, and closed and opened again three times on the same tab"
 
 
 def missing_extension_is_reported():
@@ -128,15 +129,56 @@ def missing_extension_is_reported():
         s.launch()
         time.sleep(2)
         s.open_window()
-        d.until("the line on top", lambda: s.has("open-finder-extension"))
+        d.same("tab", s.window()["title"], "General")
+        d.until("the button", lambda: s.has("open-finder-extension"))
         d.shot("shell-missing")
     finally:
         s.set_extension("use")
     s.close()
     s.open_window()
-    d.until("the line to go away", lambda: not s.has("open-finder-extension"))
+    s.tab("General")
+    d.until("the button to go away", lambda: not s.has("open-finder-extension"))
     s.close()
-    return "a line on top while the Finder extension is off, gone once it is on"
+    return "Settings opens on General with a button while the Finder extension is off, gone once it is on"
+
+
+def shortcut(slug):
+    keys = d.states()[slug]["hotkey"]
+    return keys and (keys["key"], sorted(name for name, on in keys["mods"].items() if on))
+
+
+def options():
+    """Shortcut, choice and app list, each through the controls of the window."""
+    confirm()
+    slug, field = "pick-color", "hotkey-pick-color"
+    before = shortcut(slug)
+    s.press(field)
+    d.ui("key", 40, "cmd+alt")
+    d.until("the shortcut", lambda: shortcut(slug) == (40, ["command", "option"]))
+    d.shot("shell-shortcut")
+    d.until("it on the button", lambda: "⌥⌘K" in d.ui("dump", s.APP))
+    s.press(field)
+    d.ui("key", d.ESCAPE)
+    s.press(field)
+    d.ui("key", 40)
+    d.until("the reason against a plain letter", lambda: any("needs Command" in text for text in s.texts()))
+    d.shot("shell-refused")
+    d.ui("press", s.APP, "OK", "AXButton")
+    d.same("shortcut after Escape and a plain letter", shortcut(slug), (40, ["command", "option"]))
+    time.sleep(0.5)
+    s.press("option-pick-color-format")
+    time.sleep(0.5)
+    d.ui("press", s.APP, "RGB")
+    d.until("the choice", lambda: (d.states()[slug]["options"] or {}).get("format") == "rgb")
+    s.press(field)
+    d.ui("key", 51)
+    d.until("the shortcut to go", lambda: shortcut(slug) is None)
+    s.press("switch-quit-on-last-window")
+    s.press("option-quit-on-last-window-excluded-apps")
+    time.sleep(0.5)
+    d.shot("shell-apps")
+    s.close()
+    return f"recorded over {before}, refused a plain letter, chose RGB, cleared the shortcut, opened the app list"
 
 
 def awake():
@@ -195,7 +237,7 @@ def quits():
 d.prepare()
 s.remove_login_item()
 try:
-    s.main([first_screen_changes_nothing, nitfixctl_works_behind_it, turning_on_is_exact, permission_step, one_window, missing_extension_is_reported, menu, launch_at_login, quits], sys.argv[1:])
+    s.main([first_screen_changes_nothing, nitfixctl_works_behind_it, turning_on_is_exact, permission_step, one_window, options, missing_extension_is_reported, menu, launch_at_login, quits], sys.argv[1:])
 finally:
     s.set_extension("use")
     s.remove_login_item()

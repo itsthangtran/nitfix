@@ -1,9 +1,7 @@
-//! The menu bar menu and the window, plus the argument parser of `nitfixctl`.
+//! The menu bar menu and the windows as plain data, plus the argument parser of `nitfixctl`.
 
-pub mod apps;
 pub mod ctl;
 pub mod hotkey;
-pub mod tray;
 pub mod ui;
 
 include!(concat!(env!("OUT_DIR"), "/verified.rs"));

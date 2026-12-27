@@ -21,9 +21,8 @@ control = ["nitfix-engine/control"]
 nitfix-core.workspace = true
 nitfix-engine.workspace = true
 nitfix-platform.workspace = true
-rune.workspace = true
-rune-kit.workspace = true
 anyhow.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 
 [lints]

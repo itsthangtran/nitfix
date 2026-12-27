@@ -1,2 +1,6 @@
 [alias]
 xtask = "run -q -p xtask --"
+
+[env]
+# The Swift window is built for this version, so everything linked with it must be too.
+MACOSX_DEPLOYMENT_TARGET = "27.0"

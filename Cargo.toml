@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "xtask"]
 
 [workspace.package]
-version = "0.2.1"
+version = "0.3.0"
 edition = "2024"
 license = "MIT"
 
@@ -11,8 +11,6 @@ license = "MIT"
 nitfix-core = { path = "crates/nitfix-core" }
 nitfix-platform = { path = "crates/nitfix-platform" }
 nitfix-engine = { path = "crates/nitfix-engine" }
-rune = { git = "https://github.com/anomalyco/rune", rev = "fe9b5cfd5409a32d66958d3ecad4645197ae2c75" }
-rune-kit = { git = "https://github.com/anomalyco/rune", rev = "fe9b5cfd5409a32d66958d3ecad4645197ae2c75" }
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
