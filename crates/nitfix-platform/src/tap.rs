@@ -12,7 +12,12 @@ use objc2_core_graphics::{
     CGEvent, CGEventField, CGEventFlags, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement, CGEventTapProxy,
     CGEventType,
 };
-use std::{ffi::c_void, ptr::NonNull, sync::mpsc, thread::JoinHandle};
+use std::{
+    ffi::c_void,
+    ptr::NonNull,
+    sync::{Mutex, PoisonError, mpsc},
+    thread::JoinHandle,
+};
 
 const SYSTEM_DEFINED: CGEventType = CGEventType(14);
 const MEDIA_SUBTYPE: i16 = 8;
@@ -26,11 +31,20 @@ unsafe extern "C" {
     fn IsSecureEventInputEnabled() -> u8;
 }
 
+/// Call once on the main thread before any other thread starts. See `secure_input`.
+pub fn prepare() {
+    secure_input();
+}
+
 /// True while an app such as a password field hides typing from everyone else.
 pub(crate) fn secure_input() -> bool {
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+    let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
     // SAFETY: Declared above as in CarbonEventsCore.h: no arguments, one byte back, and no memory
-    // handed out. Not settled: the header calls it "not thread safe", and the tap, lock and engine
-    // threads all call it.
+    // handed out. The header calls it "not thread safe", so the lock keeps our threads apart. Apple
+    // promises nothing more. In macOS 27.3 (26C62) the first call maps memory of the window server
+    // and keeps the address, which `prepare` does before other threads run, and later calls only
+    // read one byte there. Look again with each major macOS.
     unsafe { IsSecureEventInputEnabled() != 0 }
 }
 
