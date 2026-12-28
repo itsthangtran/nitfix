@@ -56,6 +56,28 @@ def nitfixctl_works_behind_it():
     return "enable, set and list worked, the first screen stayed, and a relaunch opened no window"
 
 
+def damaged_settings_are_kept_once():
+    copies = lambda: sorted(s.DATA.glob("settings.damaged-*.json"))
+    s.stop()
+    s.launch(clean=True)
+    s.first_screen()
+    s.stop()
+    s.DATA.mkdir(parents=True, exist_ok=True)
+    d.write(s.SETTINGS, '{"features": {"pick')
+    for _ in range(3):
+        s.launch()
+        s.first_screen()
+    d.same("copies after three starts", len(copies()), 1)
+    d.same("the copy", copies()[0].read_text(), '{"features": {"pick')
+    d.same("the original", s.SETTINGS.read_text(), '{"features": {"pick')
+    d.enable("pick-color")
+    s.launch()
+    time.sleep(3)
+    d.same("features on", on(), {"pick-color"})
+    d.same("copies at the end", len(copies()), 1)
+    return "three starts with a damaged file showed the first screen and kept one copy, and a choice was saved after that"
+
+
 def turning_on_is_exact():
     s.launch(clean=True)
     s.first_screen()
@@ -284,7 +306,7 @@ def quits():
 d.prepare()
 s.remove_login_item()
 try:
-    s.main([first_screen_changes_nothing, nitfixctl_works_behind_it, turning_on_is_exact, permission_step, one_window, options, missing_permission_is_reported, menu, launch_at_login, an_open_sheet_does_not_block_quitting, quits], sys.argv[1:])
+    s.main([first_screen_changes_nothing, nitfixctl_works_behind_it, damaged_settings_are_kept_once, turning_on_is_exact, permission_step, one_window, options, missing_permission_is_reported, menu, launch_at_login, an_open_sheet_does_not_block_quitting, quits], sys.argv[1:])
 finally:
     s.set_accessibility(True)
     s.remove_login_item()
