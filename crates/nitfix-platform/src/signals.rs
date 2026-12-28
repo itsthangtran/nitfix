@@ -80,7 +80,7 @@ fn observe(
     center: &NSNotificationCenter,
     name: &NSNotificationName,
     sink: &Sink,
-    read: impl Fn(&NSNotification) -> Option<Signal> + 'static,
+    read: impl Fn(&NSNotification) -> Option<Signal> + Send + Sync + 'static,
 ) {
     let sink = sink.clone();
     let block = RcBlock::new(move |notification: NonNull<NSNotification>| {
