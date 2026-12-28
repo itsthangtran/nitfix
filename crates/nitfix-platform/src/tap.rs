@@ -28,6 +28,9 @@ unsafe extern "C" {
 
 /// True while an app such as a password field hides typing from everyone else.
 pub(crate) fn secure_input() -> bool {
+    // SAFETY: Declared above as in CarbonEventsCore.h: no arguments, one byte back, and no memory
+    // handed out. Not settled: the header calls it "not thread safe", and the tap, lock and engine
+    // threads all call it.
     unsafe { IsSecureEventInputEnabled() != 0 }
 }
 
@@ -72,6 +75,9 @@ impl Drop for Tap {
                 current.stop();
             }
         });
+        // SAFETY: The mode is a string, as asked for. The loop keeps its own copy of the block, which
+        // captures nothing, so it may run on the tap thread. Run loops accept blocks from any
+        // thread, and our reference keeps this one alive even if its thread has ended.
         unsafe { run_loop.perform_block(kCFRunLoopDefaultMode.map(|mode| mode.as_ref()), Some(&stop)) };
         run_loop.wake_up();
         if let Some(thread) = self.thread.take()
@@ -107,6 +113,7 @@ fn mask() -> u64 {
 /// system took the port or the permission away.
 fn pump(port: &CFMachPort, interval: f64, is_lost: impl Fn() -> bool, is_trusted: impl Fn() -> bool) -> bool {
     loop {
+        // SAFETY: A constant that CoreFoundation sets before our code runs and never changes.
         match CFRunLoop::run_in_mode(unsafe { kCFRunLoopDefaultMode }, interval, false) {
             CFRunLoopRunResult::TimedOut if port.is_valid() && is_trusted() => {}
             CFRunLoopRunResult::Stopped => return is_lost(),
@@ -123,6 +130,9 @@ fn serve<F: FnMut(&Input) -> Verdict>(
 ) -> bool {
     let context =
         Box::into_raw(Box::new(Context { port: None, on_input, held: Vec::new(), mods: Mods::default(), lost: false }));
+    // SAFETY: `on_event::<F>` casts the pointer back to the `Context<F>` it is here. The callback
+    // runs only from the source added to this thread's loop below, and the context is freed after
+    // that source is gone.
     let port = unsafe {
         CGEvent::tap_create(
             CGEventTapLocation::SessionEventTap,
@@ -135,15 +145,22 @@ fn serve<F: FnMut(&Input) -> Verdict>(
     };
     let source = port.as_ref().and_then(|port| CFMachPort::new_run_loop_source(None, Some(port), 0));
     let (Some(port), Some(source), Some(run_loop)) = (port, source, CFRunLoop::current()) else {
+        // SAFETY: From `Box::into_raw` above. No source was added to a loop, so no callback has it.
         drop(unsafe { Box::from_raw(context) });
         let _ = ready.send(Err(anyhow!("Input access needs the Accessibility permission")));
         return false;
     };
+    // SAFETY: A constant that CoreFoundation sets before our code runs and never changes.
     let mode = unsafe { kCFRunLoopDefaultMode };
+    // SAFETY: The source is not in the loop yet, so the callback cannot hold a reference.
     unsafe { (*context).port = Some(port.clone()) };
     run_loop.add_source(Some(&source), mode);
     CGEvent::tap_enable(&port, true);
+    // SAFETY: Its new owner only queues a block, wakes the loop and releases it. CoreFoundation
+    // allows all three from any thread.
     let _ = ready.send(Ok(unsafe { AssertSend::new(run_loop.clone()) }));
+    // SAFETY: `pump` calls both closures between runs of the loop on this thread. The callback runs
+    // only inside the loop, so its reference to the context is gone. The trust check takes nothing.
     let lost = pump(&port, TRUST_CHECK, || unsafe { (*context).lost }, || unsafe { AXIsProcessTrusted() });
     if port.is_valid() {
         CGEvent::tap_enable(&port, false);
@@ -152,6 +169,8 @@ fn serve<F: FnMut(&Input) -> Verdict>(
     }
     run_loop.remove_source(Some(&source), mode);
     port.invalidate();
+    // SAFETY: From `Box::into_raw` above. The source is removed and the port closed, and callbacks
+    // ran only on this thread, so none is running or can start.
     drop(unsafe { Box::from_raw(context) });
     lost
 }
@@ -162,9 +181,13 @@ unsafe extern "C-unwind" fn on_event<F: FnMut(&Input) -> Verdict>(
     event: NonNull<CGEvent>,
     context: *mut c_void,
 ) -> *mut CGEvent {
+    // SAFETY: `serve::<F>` passed a `Context<F>` that it frees only after the last callback. All
+    // callbacks run on its thread, one at a time: nothing below turns the run loop, and `on_input`
+    // may not block. `serve` itself touches the context only while the loop is not running.
     let context = unsafe { &mut *context.cast::<Context<F>>() };
     if kind == CGEventType::TapDisabledByTimeout || kind == CGEventType::TapDisabledByUserInput {
         context.release_held();
+        // SAFETY: Takes nothing and only asks the system about this process.
         if unsafe { AXIsProcessTrusted() } {
             if let Some(port) = &context.port {
                 CGEvent::tap_enable(port, true);
@@ -183,6 +206,7 @@ unsafe extern "C-unwind" fn on_event<F: FnMut(&Input) -> Verdict>(
         context.release_held();
         return keep;
     }
+    // SAFETY: The system owns the event and keeps it alive until this callback returns.
     let event = unsafe { event.as_ref() };
     if CGEvent::integer_value_field(Some(event), CGEventField::EventSourceUserData) == synth::MAGIC {
         return keep;
@@ -202,6 +226,7 @@ unsafe extern "C-unwind" fn on_event<F: FnMut(&Input) -> Verdict>(
         Verdict::Consume => std::ptr::null_mut(),
         Verdict::Replace(events) => {
             for event in events.iter().flat_map(synth::build) {
+                // SAFETY: The system gave this callback the proxy, and it is valid until we return.
                 unsafe { CGEvent::tap_post_event(proxy, Some(&event)) };
             }
             std::ptr::null_mut()
@@ -326,8 +351,10 @@ mod tests {
 
     /// A plain port with a source on this thread's loop, as the tap has.
     fn port_on_this_loop() -> CFRetained<CFMachPort> {
+        // SAFETY: Without a callback there is no context to keep alive, and both pointers may be null.
         let port = unsafe { CFMachPort::new(None, None, std::ptr::null_mut(), std::ptr::null_mut()) }.expect("port");
         let source = CFMachPort::new_run_loop_source(None, Some(&port), 0).expect("source");
+        // SAFETY: A constant that CoreFoundation sets before our code runs and never changes.
         CFRunLoop::current().expect("loop").add_source(Some(&source), unsafe { kCFRunLoopDefaultMode });
         port
     }
@@ -353,6 +380,7 @@ mod tests {
         let stop = RcBlock::new(|| CFRunLoop::current().expect("loop").stop());
         let current = CFRunLoop::current().expect("loop");
         for lost in [false, true] {
+            // SAFETY: The mode is a string, as asked for, and the block runs on this same thread.
             unsafe { current.perform_block(kCFRunLoopDefaultMode.map(|mode| mode.as_ref()), Some(&stop)) };
             assert_eq!(pump(&port, 5.0, || lost, || true), lost);
         }

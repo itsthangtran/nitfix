@@ -14,6 +14,7 @@ pub fn set_text(text: &str) -> Result<()> {
     autoreleasepool(|_| {
         let board = NSPasteboard::generalPasteboard();
         board.clearContents();
+        // SAFETY: A constant that AppKit sets before our code runs and never changes.
         written(board.setString_forType(&NSString::from_str(text), unsafe { NSPasteboardTypeString }))
     })
 }

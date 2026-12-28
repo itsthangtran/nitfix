@@ -38,6 +38,8 @@ fn panel(main: MainThreadMarker, frame: CGRect) -> Retained<NSPanel> {
         NSBackingStoreType::Buffered,
         false,
     );
+    // SAFETY: False is the sound value: `Retained` gives up our reference, and a panel that also
+    // released itself on close would give it up a second time.
     unsafe { panel.setReleasedWhenClosed(false) };
     panel.setLevel(NSPopUpMenuWindowLevel);
     panel.setOpaque(false);
@@ -101,6 +103,7 @@ pub fn show_hold(message: String, duration: Duration) {
             layer.addSublayer(&bar);
             let key = NSString::from_str("transform.scale.x");
             let animation = CABasicAnimation::animationWithKeyPath(Some(&key));
+            // SAFETY: The animated `transform.scale.x` is a number, and so is this. It is retained.
             unsafe { animation.setFromValue(Some(&NSNumber::new_f64(0.0))) };
             animation.setDuration(duration.as_secs_f64());
             bar.addAnimation_forKey(&animation, Some(&key));

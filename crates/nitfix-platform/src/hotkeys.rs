@@ -75,7 +75,7 @@ pub struct Registration {
     raw: *mut c_void,
 }
 
-// The pointer is only passed back to Carbon on the main thread.
+// SAFETY: The pointer is never read here, only passed back to Carbon, and that on the main thread.
 unsafe impl Send for Registration {}
 
 /// `on_press` runs on the main thread, so it should only post work elsewhere.
@@ -87,8 +87,11 @@ pub fn register(hotkey: Hotkey, on_press: impl Fn() + Send + Sync + 'static) -> 
         install_handler()?;
         let mut raw = ptr::null_mut();
         let id = HotKeyId { signature: SIGNATURE, id };
+        // SAFETY: Carbon is not thread safe, and `main_thread::call` runs this on the main thread. The
+        // types above are those of CarbonEvents.h, and `raw` can take the one pointer it stores.
         match unsafe { RegisterEventHotKey(u32::from(hotkey.key.0), mods, id, GetEventDispatcherTarget(), 0, &mut raw) }
         {
+            // SAFETY: Other threads only carry the pointer. `Drop` takes it back to the main thread.
             0 => Ok(unsafe { AssertSend::new(raw) }),
             ALREADY_USED => bail!("This shortcut is already in use"),
             status => bail!("macOS does not allow this shortcut ({status})"),
@@ -106,8 +109,11 @@ pub fn register(hotkey: Hotkey, on_press: impl Fn() + Send + Sync + 'static) -> 
 impl Drop for Registration {
     fn drop(&mut self) {
         let _ = actions(|actions| actions.remove(&self.id));
+        // SAFETY: The pointer goes to the main thread, the one that Carbon gave it out on.
         let raw = unsafe { AssertSend::new(self.raw) };
         main_thread::run(move || {
+            // SAFETY: On the main thread, as Carbon needs. The pointer is from a registration that
+            // succeeded, and its only owner is being dropped, so this happens once.
             unsafe { UnregisterEventHotKey(raw.into_inner()) };
         });
     }
@@ -141,6 +147,9 @@ fn install_handler() -> Result<()> {
         return Ok(());
     }
     let pressed = EventType { class: u32::from_be_bytes(*b"keyb"), kind: 5 };
+    // SAFETY: Only `register` calls this, on the main thread, as Carbon needs. The list has the one
+    // entry that the count says and is read during the call. `on_event` has the type of a handler, is
+    // never removed and needs no data. The out pointer may be null.
     let status = unsafe {
         InstallEventHandler(GetEventDispatcherTarget(), on_event, 1, &pressed, ptr::null_mut(), ptr::null_mut())
     };
@@ -153,6 +162,8 @@ fn install_handler() -> Result<()> {
 
 unsafe extern "C" fn on_event(_next: *mut c_void, event: *mut c_void, _data: *mut c_void) -> i32 {
     let mut id = HotKeyId::default();
+    // SAFETY: Carbon owns the event until this handler returns. It writes at most the size given, and
+    // `HotKeyId` has the layout of `EventHotKeyID`, the type asked for. Both other outputs may be null.
     let status = unsafe {
         GetEventParameter(
             event,

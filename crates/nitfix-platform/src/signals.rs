@@ -44,6 +44,7 @@ pub fn watch_workspace(sink: impl Fn(Signal) + Send + Sync + 'static) -> Workspa
     let sink: Sink = Arc::new(sink);
     let center = NSWorkspace::sharedWorkspace().notificationCenter();
     let mut tokens = Vec::new();
+    // SAFETY: Constants that AppKit sets before our code runs and never changes.
     let app_events: [AppEvent; 4] = unsafe {
         [
             (NSWorkspaceDidLaunchApplicationNotification, |bundle, pid| Signal::AppLaunched { bundle, pid }),
@@ -54,12 +55,14 @@ pub fn watch_workspace(sink: impl Fn(Signal) + Send + Sync + 'static) -> Workspa
     };
     for (name, build) in app_events {
         observe(&mut tokens, &center, name, &sink, move |notification| {
+            // SAFETY: A constant that AppKit sets before our code runs and never changes.
             let app =
                 info(notification, unsafe { NSWorkspaceApplicationKey })?.downcast::<NSRunningApplication>().ok()?;
             let app = apps::describe(&app);
             Some(build(app.bundle, app.pid))
         });
     }
+    // SAFETY: A constant that AppKit sets before our code runs and never changes.
     unsafe {
         observe(&mut tokens, &center, NSWorkspaceDidWakeNotification, &sink, |_| Some(Signal::DidWake));
     }
@@ -67,7 +70,8 @@ pub fn watch_workspace(sink: impl Fn(Signal) + Send + Sync + 'static) -> Workspa
     observe(&mut tokens, &distributed, &NSString::from_str("com.apple.screenIsUnlocked"), &sink, |_| {
         Some(Signal::ScreenUnlocked)
     });
-    // Notification centers accept removal from any thread.
+    // SAFETY: Notification centers accept removal from any thread, which is all that `Drop` does. The
+    // blocks that the tokens may free there capture only `Send` values, see `observe`.
     Workspace { tokens: unsafe { AssertSend::new(tokens) } }
 }
 
@@ -84,10 +88,14 @@ fn observe(
 ) {
     let sink = sink.clone();
     let block = RcBlock::new(move |notification: NonNull<NSNotification>| {
+        // SAFETY: The center passes a notification that it keeps alive until the block returns.
         if let Some(signal) = read(unsafe { notification.as_ref() }) {
             sink(signal);
         }
     });
+    // SAFETY: `sink` and `read` are `Send`, `Sync` and `'static`, so the block may run on any thread
+    // and for as long as the center keeps its copy. It takes the one argument the center passes.
+    // Without a queue there is no other thread to agree with.
     let token = unsafe { center.addObserverForName_object_queue_usingBlock(Some(name), None, None, &block) };
     tokens.push((center.retain(), token));
 }
@@ -95,6 +103,7 @@ fn observe(
 impl Drop for Workspace {
     fn drop(&mut self) {
         for (center, token) in self.tokens.get() {
+            // SAFETY: The token is what this center returned for the observer, and we still own it.
             unsafe { center.removeObserver((**token).as_ref()) };
         }
     }
@@ -115,7 +124,9 @@ pub struct FolderWatch {
     started: bool,
 }
 
-// The stream is driven by its own serial queue and FSEvents calls are thread safe.
+// SAFETY: The stream belongs to its dispatch queue and not to a thread. After `watch_folder` only
+// `Drop` uses the pointers, with sole access. The context holds only `Send` values, and until it is
+// freed only the serial queue reads it, one callback at a time.
 unsafe impl Send for FolderWatch {}
 
 /// `sink` runs on a private queue. One change can be reported more than once.
@@ -126,6 +137,9 @@ pub fn watch_folder(dir: &Path, sink: impl Fn(PathBuf) + Send + 'static) -> Resu
     let mut stream_context =
         FSEventStreamContext { version: 0, info: context.cast(), retain: None, release: None, copyDescription: None };
     let queue = DispatchQueue::new("io.github.itsthangtran.nitfix.folder", None);
+    // SAFETY: The paths are an array of strings, and it and `stream_context` are only read during the
+    // call. `on_paths` casts `info` back to the `WatchContext` it is here, which outlives the stream.
+    // Without `kFSEventStreamCreateFlagUseCFTypes` it gets the C strings it expects.
     let stream = unsafe {
         FSEventStreamCreate(
             None,
@@ -138,11 +152,15 @@ pub fn watch_folder(dir: &Path, sink: impl Fn(PathBuf) + Send + 'static) -> Resu
         )
     };
     if stream.is_null() {
+        // SAFETY: From `Box::into_raw` above, and there is no stream that could pass it on.
         drop(unsafe { Box::from_raw(context) });
         bail!("{} cannot be watched", dir.display());
     }
     let mut watch = FolderWatch { stream, queue, context, started: false };
+    // SAFETY: The stream is not null and `watch` releases it only when dropped. `watch` keeps the
+    // queue for as long.
     unsafe { FSEventStreamSetDispatchQueue(stream, Some(&watch.queue)) };
+    // SAFETY: The same live stream, which has its queue, as a start requires.
     watch.started = unsafe { FSEventStreamStart(stream) };
     if !watch.started {
         bail!("{} cannot be watched", dir.display());
@@ -152,6 +170,8 @@ pub fn watch_folder(dir: &Path, sink: impl Fn(PathBuf) + Send + 'static) -> Resu
 
 impl Drop for FolderWatch {
     fn drop(&mut self) {
+        // SAFETY: We own the one reference from `FSEventStreamCreate` and give it up last. The stream
+        // has had a queue since `watch_folder`, as invalidating requires.
         unsafe {
             // FSEvents allows a stop only after a successful start.
             if self.started {
@@ -160,8 +180,11 @@ impl Drop for FolderWatch {
             FSEventStreamInvalidate(self.stream);
             FSEventStreamRelease(self.stream);
         }
-        // A callback may still be running, so free its context behind it on the same queue.
+        // SAFETY: The context holds only `Send` values, and from here only the queue uses it.
         let context = unsafe { AssertSend::new(self.context) };
+        // A callback may still be running, so free its context behind it on the same queue.
+        // SAFETY: From `Box::into_raw` in `watch_folder`, and freed only here. The invalidated stream
+        // queues no more callbacks, and on a serial queue the earlier ones have returned by then.
         self.queue.exec_async(move || drop(unsafe { Box::from_raw(context.into_inner()) }));
     }
 }
@@ -174,9 +197,14 @@ unsafe extern "C-unwind" fn on_paths(
     _flags: NonNull<FSEventStreamEventFlags>,
     _ids: NonNull<FSEventStreamEventId>,
 ) {
+    // SAFETY: `watch_folder` passed a `WatchContext`, which `Drop` frees on this queue behind the last
+    // callback. Only shared references to it are ever made.
     let context = unsafe { &*context.cast::<WatchContext>() };
+    // SAFETY: Without `kFSEventStreamCreateFlagUseCFTypes` this is a C array of `count` strings that
+    // FSEvents owns until the callback returns.
     let paths = unsafe { std::slice::from_raw_parts(paths.cast::<*const c_char>().as_ptr(), count) };
     for path in paths.iter().filter(|path| !ptr::eq(**path, ptr::null())) {
+        // SAFETY: Not null, checked above, and one of the C strings that live until we return.
         let path = Path::new(OsStr::from_bytes(unsafe { CStr::from_ptr(*path) }.to_bytes()));
         (context.sink)(match path.strip_prefix(&context.real) {
             Ok(rest) if rest.as_os_str().is_empty() => context.dir.clone(),

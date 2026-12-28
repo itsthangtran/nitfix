@@ -20,6 +20,8 @@ pub fn keep_awake() -> Result<Awake> {
     let kind = CFString::from_static_str("PreventUserIdleDisplaySleep");
     let name = CFString::from_static_str("Nitfix keeps this Mac awake");
     let mut id = 0;
+    // SAFETY: Declared above as in IOPMLib.h. Both strings live through the call, and `id` is the
+    // `u32` it fills.
     match unsafe { IOPMAssertionCreateWithName(&*kind, LEVEL_ON, &*name, &mut id) } {
         0 => Ok(Awake(id)),
         status => bail!("macOS refused to stay awake ({status})"),
@@ -28,6 +30,8 @@ pub fn keep_awake() -> Result<Awake> {
 
 impl Drop for Awake {
     fn drop(&mut self) {
+        // SAFETY: The id is from an assertion that was made, and its only owner is being dropped, so it
+        // is released once.
         unsafe { IOPMAssertionRelease(self.0) };
     }
 }

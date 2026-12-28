@@ -10,6 +10,8 @@ use std::{
 /// Whether the item itself, not a link's target, has the extended attribute.
 fn has_attribute(path: &Path, name: &CStr) -> bool {
     let Ok(path) = CString::new(path.as_os_str().as_bytes()) else { return false };
+    // SAFETY: Both strings end in NUL and live through the call. With size 0 nothing is written, and
+    // the buffer may be null.
     unsafe { libc::getxattr(path.as_ptr(), name.as_ptr(), ptr::null_mut(), 0, 0, libc::XATTR_NOFOLLOW) >= 0 }
 }
 

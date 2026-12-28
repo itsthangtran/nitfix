@@ -61,11 +61,13 @@ fn address(selector: u32, scope: u32, element: u32) -> AudioObjectPropertyAddres
 }
 
 fn has(object: u32, address: AudioObjectPropertyAddress) -> bool {
+    // SAFETY: The address is a local that is only read during the call. An unknown object has nothing.
     unsafe { AudioObjectHasProperty(object, NonNull::from(&address)) }
 }
 
 fn settable(object: u32, address: AudioObjectPropertyAddress) -> bool {
     let mut settable = 0;
+    // SAFETY: The address is only read during the call, and `settable` is the `Boolean` it fills.
     has(object, address)
         && unsafe { AudioObjectIsPropertySettable(object, NonNull::from(&address), NonNull::from(&mut settable)) } == 0
         && settable != 0
@@ -75,6 +77,8 @@ fn settable(object: u32, address: AudioObjectPropertyAddress) -> bool {
 fn get<T: Copy>(object: u32, address: AudioObjectPropertyAddress) -> Option<T> {
     let mut value = MaybeUninit::<T>::uninit();
     let mut size = size_of::<T>() as u32;
+    // SAFETY: Writes at most `size` bytes, the size of `value`, and the written number back to `size`.
+    // These properties take no qualifier, so it may be null.
     let status = unsafe {
         AudioObjectGetPropertyData(
             object,
@@ -85,11 +89,15 @@ fn get<T: Copy>(object: u32, address: AudioObjectPropertyAddress) -> Option<T> {
             NonNull::from(&mut value).cast(),
         )
     };
+    // SAFETY: All of `value` was written, checked first. Every caller, all in this file, asks for the C
+    // type that the Core Audio headers give the property: `u32`, `f32` or a string pointer.
     (status == 0 && size as usize == size_of::<T>()).then(|| unsafe { value.assume_init() })
 }
 
 fn get_ids(object: u32, address: AudioObjectPropertyAddress) -> Vec<u32> {
     let mut size = 0;
+    // SAFETY: The address is only read during the call, and `size` is the `u32` it fills. These
+    // properties take no qualifier, so it may be null.
     let status = unsafe {
         AudioObjectGetPropertyDataSize(object, NonNull::from(&address), 0, ptr::null(), NonNull::from(&mut size))
     };
@@ -97,6 +105,8 @@ fn get_ids(object: u32, address: AudioObjectPropertyAddress) -> Vec<u32> {
         return Vec::new();
     }
     let mut ids = vec![0u32; size as usize / size_of::<u32>()];
+    // SAFETY: Writes at most `size` bytes, even if the list has grown. That is the length of `ids`,
+    // because both properties read this way are lists of 4 byte ids.
     let status = unsafe {
         AudioObjectGetPropertyData(
             object,
@@ -117,10 +127,14 @@ fn get_ids(object: u32, address: AudioObjectPropertyAddress) -> Vec<u32> {
 
 fn get_text(object: u32, address: AudioObjectPropertyAddress) -> Option<String> {
     let text = NonNull::new(get::<*mut CFString>(object, address)?)?;
+    // SAFETY: Not null. AudioHardwareBase.h makes the caller release the name and the uid, the two
+    // properties read this way, so the one reference is ours.
     Some(unsafe { CFRetained::from_raw(text) }.to_string())
 }
 
 fn set<T: Copy>(object: u32, address: AudioObjectPropertyAddress, mut value: T) -> Result<()> {
+    // SAFETY: Reads `size_of::<T>()` bytes from `value` during the call. Every caller, all in this file,
+    // passes the C type of the property. These properties take no qualifier, so it may be null.
     let status = unsafe {
         AudioObjectSetPropertyData(
             object,

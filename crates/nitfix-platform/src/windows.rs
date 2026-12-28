@@ -34,6 +34,8 @@ pub fn all() -> Vec<Window> {
 
 fn list(options: CGWindowListOption) -> Vec<Window> {
     let Some(array) = CGWindowListCopyWindowInfo(options, 0) else { return Vec::new() };
+    // SAFETY: CGWindow.h promises an array of dictionaries with the string keys it names. Every value
+    // is a CF object, whose type `parse` checks.
     let array: CFRetained<objc2_core_foundation::CFArray<CFDictionary<CFString, CFType>>> =
         unsafe { CFRetained::cast_unchecked(array) };
     array.iter().filter_map(|entry| parse(&entry)).collect()
@@ -42,6 +44,8 @@ fn list(options: CGWindowListOption) -> Vec<Window> {
 fn parse(entry: &CFDictionary<CFString, CFType>) -> Option<Window> {
     let number = |key: &CFString| entry.get(key)?.downcast_ref::<CFNumber>()?.as_f64();
     let string = |key: &CFString| Some(entry.get(key)?.downcast_ref::<CFString>()?.to_string());
+    // SAFETY: The keys are constants that CoreGraphics sets before our code runs and never changes.
+    // `bounds` is the local rectangle that the one call here fills, from a checked dictionary.
     unsafe {
         let mut bounds = CGRect::default();
         let dictionary = entry.get(kCGWindowBounds)?;

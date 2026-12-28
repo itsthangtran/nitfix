@@ -26,10 +26,14 @@ unsafe extern "C" {
 /// Swift frees the answer. Null means that nothing changed.
 extern "C" fn event(text: *const c_char) -> *mut c_char {
     let answer = catch_unwind(AssertUnwindSafe(|| {
+        // SAFETY: Only `call` in Bridge.swift calls this, from inside `withCString`, which keeps the
+        // text and its NUL alive until we return.
         let text = unsafe { CStr::from_ptr(text) }.to_str().ok()?;
         CString::new(HANDLER.get()?(text)).ok()
     }));
     match answer {
+        // SAFETY: `model` ends in NUL and lives through the call. The copy is from `malloc`, so Swift may
+        // `free` it.
         Ok(Some(model)) => unsafe { libc::strdup(model.as_ptr()) },
         Ok(None) => ptr::null_mut(),
         Err(_) => {
@@ -43,6 +47,8 @@ extern "C" fn event(text: *const c_char) -> *mut c_char {
 /// does not return: quitting ends the process after the last event.
 pub fn run(handler: impl Fn(&str) -> String + Send + Sync + 'static) {
     if HANDLER.set(Box::new(handler)).is_ok() {
+        // SAFETY: Bridge.swift defines it with this type. It ends the process when not on the main
+        // thread, and `event` is a function, so it stays valid for as long as Swift keeps it.
         unsafe { nitfix_ui_run(event) }
     }
 }
@@ -51,6 +57,8 @@ pub fn run(handler: impl Fn(&str) -> String + Send + Sync + 'static) {
 pub fn update(model: impl FnOnce() -> String + Send + 'static) {
     main_thread::run(move || {
         if let Ok(model) = CString::new(model()) {
+            // SAFETY: Bridge.swift defines it with this type. This is the main thread, as it checks, and
+            // it copies the text, which ends in NUL, before it returns.
             unsafe { nitfix_ui_show(model.as_ptr()) }
         }
     });
@@ -66,6 +74,7 @@ pub enum LoginItem {
 }
 
 pub fn login_item() -> LoginItem {
+    // SAFETY: LoginItem.swift defines it with this type, not bound to the main actor.
     match unsafe { nitfix_login_status() } {
         1 => LoginItem::On,
         2 => LoginItem::NeedsApproval,
@@ -75,15 +84,19 @@ pub fn login_item() -> LoginItem {
 
 /// The error is the text macOS gives.
 pub fn set_login_item(on: bool) -> Result<(), String> {
+    // SAFETY: LoginItem.swift defines it with this type, not bound to the main actor.
     let error = unsafe { nitfix_login_set(on) };
     if error.is_null() {
         return Ok(());
     }
+    // SAFETY: Not null, so it is a string that Swift made with `strdup` and left to us.
     let text = unsafe { CStr::from_ptr(error) }.to_string_lossy().into_owned();
+    // SAFETY: `strdup` memory is from `malloc`. We own it, and `text` is a copy.
     unsafe { libc::free(error.cast()) };
     Err(text)
 }
 
 pub fn open_login_settings() {
+    // SAFETY: LoginItem.swift defines it with this type, not bound to the main actor.
     unsafe { nitfix_login_settings() }
 }
