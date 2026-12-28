@@ -83,27 +83,27 @@ pub fn register(hotkey: Hotkey, on_press: impl Fn() + Send + Sync + 'static) -> 
     let mods = carbon_mods(hotkey)?;
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     actions(|actions| actions.insert(id, Arc::new(on_press)))?;
-    let raw = main_thread::call(move || {
+    // Made on the main thread, so one that comes after the wait has an owner too and gives the shortcut back.
+    let registration = main_thread::call(move || {
         install_handler()?;
         let mut raw = ptr::null_mut();
-        let id = HotKeyId { signature: SIGNATURE, id };
+        let hotkey_id = HotKeyId { signature: SIGNATURE, id };
         // SAFETY: Carbon is not thread safe, and `main_thread::call` runs this on the main thread. The
         // types above are those of CarbonEvents.h, and `raw` can take the one pointer it stores.
-        match unsafe { RegisterEventHotKey(u32::from(hotkey.key.0), mods, id, GetEventDispatcherTarget(), 0, &mut raw) }
-        {
-            // SAFETY: Other threads only carry the pointer. `Drop` takes it back to the main thread.
-            0 => Ok(unsafe { AssertSend::new(raw) }),
+        let status = unsafe {
+            RegisterEventHotKey(u32::from(hotkey.key.0), mods, hotkey_id, GetEventDispatcherTarget(), 0, &mut raw)
+        };
+        match status {
+            0 => Ok(Registration { id, raw }),
             ALREADY_USED => bail!("This shortcut is already in use"),
             status => bail!("macOS does not allow this shortcut ({status})"),
         }
     });
-    match raw.and_then(|raw| raw) {
-        Ok(raw) => Ok(Registration { id, raw: raw.into_inner() }),
-        Err(error) => {
-            actions(|actions| actions.remove(&id))?;
-            Err(error)
-        }
+    let registration = registration.and_then(|registration| registration);
+    if registration.is_err() {
+        actions(|actions| actions.remove(&id))?;
     }
+    registration
 }
 
 impl Drop for Registration {

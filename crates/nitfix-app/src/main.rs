@@ -1,7 +1,7 @@
 use nitfix_app::ui::{Command, Event, State, questions};
 use nitfix_core::{FeatureId, ipc::FeatureState};
 use nitfix_engine::{Engine, EngineHandle, StartError, Started};
-use nitfix_platform::{log, panels, ui};
+use nitfix_platform::{log, panels, tap, ui};
 use std::{
     process::ExitCode,
     sync::{
@@ -149,6 +149,7 @@ impl Shell {
 }
 
 fn run() -> anyhow::Result<()> {
+    tap::prepare();
     let shared: Arc<OnceLock<Arc<Shell>>> = Arc::default();
     let on_change = {
         let shared = Arc::clone(&shared);
