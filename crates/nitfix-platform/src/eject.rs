@@ -21,6 +21,7 @@ const UNMOUNT_TIMEOUT: Duration = Duration::from_secs(60);
 /// disk, hidden system volumes or network folders.
 pub fn volumes() -> Vec<PathBuf> {
     autoreleasepool(|_| {
+        // SAFETY: Constants that Foundation sets before our code runs and never changes.
         let keys = unsafe {
             NSArray::from_slice(&[
                 NSURLVolumeIsLocalKey,
@@ -42,9 +43,12 @@ pub fn volumes() -> Vec<PathBuf> {
 fn removable(url: &NSURL) -> bool {
     let is = |key: &NSURLResourceKey| -> Option<bool> {
         let mut value = None;
+        // SAFETY: `value` takes any object, and the binding retains what the call stores. Its type is
+        // checked below.
         unsafe { url.getResourceValue_forKey_error(&mut value, key) }.ok()?;
         Some(value?.downcast::<NSNumber>().ok()?.as_bool())
     };
+    // SAFETY: Constants that Foundation sets before our code runs and never changes.
     unsafe {
         is(NSURLVolumeIsLocalKey) == Some(true)
             && is(NSURLVolumeIsRootFileSystemKey) != Some(true)
@@ -63,8 +67,11 @@ pub fn unmount(volume: &Path) -> Result<()> {
     let options = NSFileManagerUnmountOptions::WithoutUI | NSFileManagerUnmountOptions::AllPartitionsAndEjectDisk;
     let (tx, rx) = mpsc::channel();
     let done = RcBlock::new(move |error: *mut NSError| {
+        // SAFETY: Null, or an error that Foundation keeps alive until the block returns.
         let _ = tx.send(unsafe { error.as_ref() }.map(|error| error.localizedDescription().to_string()));
     });
+    // SAFETY: The block may run on any thread and after we stopped waiting: it owns its `Sender`, which
+    // is `Send`, and Foundation keeps a copy of the block. It takes the nullable error it is given.
     unsafe { NSFileManager::defaultManager().unmountVolumeAtURL_options_completionHandler(&url, options, &done) };
     match rx.recv_timeout(UNMOUNT_TIMEOUT) {
         Ok(None) => Ok(()),
