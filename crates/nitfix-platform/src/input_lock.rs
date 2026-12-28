@@ -410,6 +410,7 @@ fn hold(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::{collection::vec, option::weighted, prelude::*, sample::select};
 
     struct Bench {
         gate: Gate,
@@ -434,6 +435,117 @@ mod tests {
         fn commands(&mut self, times: u32) {
             for _ in 0..times {
                 assert_eq!(self.command(100, LEFT_COMMAND), [true, true]);
+            }
+        }
+    }
+
+    /// What macOS sends, after a pause in milliseconds. `None` is a tap that it paused.
+    type Step = (Option<Event>, u64);
+
+    fn held() -> impl Strategy<Value = Held> {
+        prop_oneof![
+            select(vec![LEFT_COMMAND, RIGHT_COMMAND, 56, 60, 12, 13]).prop_map(Held::Key),
+            (0..3i64).prop_map(Held::Button),
+        ]
+    }
+
+    fn event() -> impl Strategy<Value = Event> {
+        prop_oneof![
+            (held(), any::<bool>()).prop_map(|(what, repeat)| Event::Down { what, repeat }),
+            held().prop_map(Event::Up),
+            (select(vec![LEFT_COMMAND, RIGHT_COMMAND, 56, 60]), any::<bool>())
+                .prop_map(|(key, flag)| Event::Modifier { key, flag }),
+            Just(Event::Other),
+        ]
+    }
+
+    fn steps() -> impl Strategy<Value = Vec<Step>> {
+        vec((weighted(0.95, event()), 0..3000u64), 0..60)
+    }
+
+    /// Six presses of either Command key, each in time after the one before.
+    fn way_out() -> impl Strategy<Value = Vec<(u64, i64)>> {
+        vec((0..PRESS_GAP.as_millis() as u64, select(vec![LEFT_COMMAND, RIGHT_COMMAND])), PRESSES as usize)
+    }
+
+    impl Bench {
+        /// Returns whether the event was kept from the apps. Nothing is sent for a pause.
+        fn step(&mut self, (event, millis): Step) -> Option<bool> {
+            self.now += Duration::from_millis(millis);
+            if event.is_none() {
+                self.gate.held.clear();
+            }
+            event.map(|event| self.send(event))
+        }
+
+        fn leave(&mut self, presses: Vec<(u64, i64)>) {
+            for key in [LEFT_COMMAND, RIGHT_COMMAND] {
+                if self.gate.held.contains(&Held::Key(key)) {
+                    self.send(Event::Modifier { key, flag: false });
+                }
+            }
+            for (millis, key) in presses {
+                if self.gate.locked {
+                    self.command(millis, key);
+                }
+            }
+        }
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig { failure_persistence: None, ..ProptestConfig::default() })]
+
+        #[test]
+        fn six_presses_unlock_after_anything(before in steps(), presses in way_out()) {
+            let mut bench = Bench::new();
+            for step in before {
+                bench.step(step);
+            }
+            bench.leave(presses);
+            prop_assert!(!bench.gate.locked);
+        }
+
+        #[test]
+        fn new_presses_reach_apps_after_the_lock(
+            before in steps(),
+            presses in way_out(),
+            after in steps(),
+            what in held(),
+            modifier in select(vec![LEFT_COMMAND, RIGHT_COMMAND, 56, 60]),
+        ) {
+            let mut bench = Bench::new();
+            for step in before {
+                bench.step(step);
+            }
+            bench.leave(presses);
+            for step in after {
+                bench.step(step);
+            }
+            let press = Event::Down { what, repeat: false };
+            prop_assert!(!bench.send(press));
+            // One that is still recorded as held looks like its release while the other side is down.
+            if !bench.gate.held.contains(&Held::Key(modifier)) {
+                let press = Event::Modifier { key: modifier, flag: true };
+                prop_assert!(!bench.send(press));
+            }
+        }
+
+        #[test]
+        fn only_releases_from_before_the_lock_pass(steps in steps()) {
+            let mut bench = Bench::new();
+            for step in steps {
+                if !bench.gate.locked {
+                    break;
+                }
+                let held = bench.gate.held.clone();
+                if bench.step(step) == Some(false) {
+                    let released = match step.0 {
+                        Some(Event::Up(what)) => Some(what),
+                        Some(Event::Modifier { key, flag: false }) => Some(Held::Key(key)),
+                        _ => None,
+                    };
+                    prop_assert!(released.is_some_and(|what| !held.contains(&what)), "{:?} passed", step.0);
+                }
             }
         }
     }
