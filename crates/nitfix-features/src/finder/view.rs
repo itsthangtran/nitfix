@@ -97,6 +97,15 @@ pub fn focus() -> Focus {
     }
 }
 
+/// True when Finder says that no file is selected where the keyboard is. False also when it does not answer.
+pub fn nothing_selected() -> bool {
+    let focused = finder().and_then(|app| app.element("AXFocusedUIElement").ok());
+    // A list has rows. The other views and the desktop have children.
+    let selected = focused
+        .and_then(|files| files.elements("AXSelectedRows").or_else(|_| files.elements("AXSelectedChildren")).ok());
+    selected.is_some_and(|selected| selected.is_empty())
+}
+
 /// True while Spotlight or a similar panel floats above Finder and has the keyboard.
 pub fn launcher_open() -> bool {
     windows::on_screen().iter().any(|window| {

@@ -91,6 +91,57 @@ def cut_paste(slug):
     d.same("the first folder", names(f), ["box", "one.txt", "two.txt"])
     d.step("cut one.txt, then copy two.txt and paste: two.txt is copied and one.txt stays")
 
+    def in_view(view):
+        (box / "two.txt").unlink(missing_ok=True)
+        d.show(f)
+        d.script(f'tell application "Finder" to set current view of front Finder window to {view}')
+        time.sleep(1)
+
+    for view in ("list view", "icon view", "column view", "flow view"):
+        in_view(view)
+        d.select()
+        d.ui("key", X, "cmd")
+        # Well within the time a cut waits for its copy.
+        d.select(two)
+        d.ui("key", C, "cmd")
+        time.sleep(0.5)
+        paste()
+        d.until(f"{view}: a copy of two.txt", lambda: names(box) == ["two.txt"])
+        time.sleep(1)
+        d.expect(f"{view}: two.txt moved after a cut of nothing", two.exists())
+
+        in_view(view)
+        d.select(two)
+        d.ui("key", X, "cmd")
+        time.sleep(0.5)
+        paste()
+        d.until(f"{view}: two.txt to move", lambda: names(box) == ["two.txt"] and not two.exists())
+        (box / "two.txt").rename(two)
+    d.step("in list, icon, column and gallery view, press Command+X with nothing selected, then copy two.txt and paste: it is copied; cut and paste it: it moves")
+
+    probe = d.write(DESKTOP / "cut-probe.txt", "probe")
+    d.script('tell application "Finder"\nactivate\nclose every Finder window\nend tell')
+    time.sleep(1)
+    d.select()
+    d.ui("key", X, "cmd")
+    d.select(probe)
+    d.ui("key", C, "cmd")
+    time.sleep(0.5)
+    paste()
+    d.until("a copy from the desktop", lambda: "cut-probe.txt" in names(box))
+    time.sleep(1)
+    d.expect("the file on the desktop moved after a cut of nothing", probe.exists())
+    (box / "cut-probe.txt").unlink()
+    d.script('tell application "Finder"\nactivate\nclose every Finder window\nend tell')
+    time.sleep(1)
+    d.select(probe)
+    d.ui("key", X, "cmd")
+    time.sleep(0.5)
+    paste()
+    d.until("the file to leave the desktop", lambda: "cut-probe.txt" in names(box) and not probe.exists())
+    (box / "cut-probe.txt").unlink()
+    d.step("the same with a file on the desktop")
+
     d.show(f)
     d.select(one)
     d.ui("key", d.RETURN)
@@ -117,7 +168,7 @@ def cut_paste(slug):
     d.ctl("disable", slug)
     d.step("turn it off")
     nothing_cut()
-    return "cut files stayed until Command+V moved them; undo, a later copy and cutting text in a name worked as usual"
+    return "cut files stayed until Command+V moved them, in every view and from the desktop; a copy after Command+X with nothing selected stayed a copy; undo, a later copy and cutting text in a name worked as usual"
 
 
 def new_file(slug):

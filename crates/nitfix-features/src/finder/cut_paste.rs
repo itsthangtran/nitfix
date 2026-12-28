@@ -4,6 +4,7 @@
 use crate::finder::{
     ctx::{COMMAND, Ctx, lock, tap},
     keys::{KeyFilter, Rule, give_back},
+    view,
 };
 use anyhow::Result;
 use nitfix_core::{
@@ -43,6 +44,8 @@ enum Stage {
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Event {
     Cut,
+    /// Command+X with no file selected.
+    EmptyCut,
     Check,
     Paste,
 }
@@ -58,6 +61,8 @@ enum Effect {
 fn step(stage: Stage, event: Event, count: i64) -> (Stage, Vec<Effect>) {
     match (stage, event) {
         (_, Event::Cut) => (Stage::Copying { before: count, checks: CHECKS }, vec![Effect::Copy, Effect::CheckLater]),
+        // Finder answers the copy with its usual sound. Waiting for it would take the next copy for the cut.
+        (_, Event::EmptyCut) => (Stage::Idle, vec![Effect::Copy]),
         (Stage::Copying { before, .. }, Event::Check) if count != before => (Stage::Cut { count }, Vec::new()),
         (Stage::Copying { checks: 0, .. }, Event::Check) => (Stage::Idle, Vec::new()),
         (Stage::Copying { before, checks }, Event::Check) => {
@@ -66,7 +71,7 @@ fn step(stage: Stage, event: Event, count: i64) -> (Stage, Vec<Effect>) {
         (stage, Event::Check) => (stage, Vec::new()),
         (Stage::Copying { before, .. }, Event::Paste) if count != before => (Stage::Idle, vec![Effect::Move]),
         (Stage::Cut { count: cut }, Event::Paste) if count == cut => (Stage::Idle, vec![Effect::Move]),
-        // Something else was copied since, or nothing was selected to cut.
+        // Something else was copied since, or nothing was cut.
         (_, Event::Paste) => (Stage::Idle, vec![Effect::Paste]),
     }
 }
@@ -160,7 +165,8 @@ impl Feature for CutPaste {
                     Message::Paste(key) => (Event::Paste, key),
                 };
                 if self.ctx.live() {
-                    self.advance(event, host);
+                    let is_empty = event == Event::Cut && view::nothing_selected();
+                    self.advance(if is_empty { Event::EmptyCut } else { event }, host);
                 } else {
                     self.armed.store(self.stage != Stage::Idle, Ordering::Relaxed);
                     give_back(key);
@@ -235,6 +241,29 @@ mod tests {
             stage = step(stage, Event::Check, count).0;
             prop_assert_eq!(stage, Stage::Cut { count });
             count += 1;
+            for (event, copied) in after {
+                count += i64::from(copied);
+                let (next, effects) = step(stage, event, count);
+                prop_assert!(!effects.contains(&Effect::Move), "{:?} moved in {:?}", event, stage);
+                stage = next;
+            }
+        }
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig { failure_persistence: None, ..ProptestConfig::default() })]
+
+        #[test]
+        fn nothing_moves_after_a_cut_of_nothing(
+            before in steps(&[Event::Cut, Event::EmptyCut, Event::Check, Event::Paste]),
+            after in steps(&[Event::Check, Event::Paste]),
+        ) {
+            let (mut stage, mut count) = (Stage::Idle, 0);
+            for (event, copied) in before {
+                count += i64::from(copied);
+                stage = step(stage, event, count).0;
+            }
+            stage = step(stage, Event::EmptyCut, count).0;
             for (event, copied) in after {
                 count += i64::from(copied);
                 let (next, effects) = step(stage, event, count);
