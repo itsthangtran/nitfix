@@ -260,6 +260,7 @@ impl State {
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
+    use crate::ui::ScreenName;
     use nitfix_core::settings::{Control, OptionSpec};
     use serde_json::json;
 
@@ -330,7 +331,7 @@ pub(super) mod tests {
         }
         assert_eq!(selected(&state), recommended[1..], "the choice was lost");
         assert!(!state.model().choose_login && !state.model().login && state.model().menu.is_empty());
-        assert_eq!(state.model().screen, "welcome");
+        assert_eq!(state.model().screen, ScreenName::Welcome);
     }
 
     #[test]
@@ -349,9 +350,9 @@ pub(super) mod tests {
             send(&mut state, json!({"event": "confirm"})),
             [Command::TurnOn(ids), Command::LaunchAtLogin(true), Command::WatchAccess(true)]
         );
-        assert_eq!(state.model().screen, "access");
+        assert_eq!(state.model().screen, ScreenName::Access);
         assert_eq!(send(&mut state, json!({"event": "confirm"})), [], "a double click chose twice");
-        assert_eq!(state.model().screen, "access");
+        assert_eq!(state.model().screen, ScreenName::Access);
     }
 
     #[test]
@@ -372,9 +373,9 @@ pub(super) mod tests {
         }
         state.set_access(ALL.into());
         assert_eq!(missing(&state), []);
-        assert_eq!(state.model().screen, "access", "it must not vanish while someone reads it");
+        assert_eq!(state.model().screen, ScreenName::Access, "it must not vanish while someone reads it");
         assert_eq!(send(&mut state, json!({"event": "closed"})), [Command::WatchAccess(false)]);
-        assert_eq!(state.model().screen, "settings");
+        assert_eq!(state.model().screen, ScreenName::Settings);
     }
 
     #[test]
@@ -383,7 +384,7 @@ pub(super) mod tests {
         state.set_access(ALL.into());
         let commands = send(&mut state, json!({"event": "confirm"}));
         assert!(!commands.contains(&Command::WatchAccess(true)));
-        assert_eq!(state.model().screen, "settings");
+        assert_eq!(state.model().screen, ScreenName::Settings);
     }
 
     #[test]

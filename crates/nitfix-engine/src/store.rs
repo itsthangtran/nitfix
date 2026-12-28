@@ -61,7 +61,11 @@ impl Store {
                 Err(error) => return Err(error.into()),
             }
         };
-        file.write_all(bytes)?;
+        if let Err(error) = file.write_all(bytes) {
+            // Half a copy would match nothing, and every launch would leave another.
+            let _ = fs::remove_file(&aside);
+            return Err(error.into());
+        }
         log::error(format_args!("damaged settings kept at {}", aside.display()));
         Ok(())
     }

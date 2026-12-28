@@ -11,10 +11,10 @@ use std::{
 
 const CARBON: &CStr = c"/System/Library/Frameworks/Carbon.framework/Carbon";
 
-/// US layout, which is also the answer until [`refresh`] ran.
+const US: [u16; 26] = [0, 11, 8, 2, 14, 3, 5, 4, 34, 38, 40, 37, 46, 45, 31, 35, 12, 15, 1, 17, 32, 9, 13, 7, 16, 6];
+
+/// US layout until [`refresh`] ran.
 static CODES: [AtomicU16; 26] = {
-    const US: [u16; 26] =
-        [0, 11, 8, 2, 14, 3, 5, 4, 34, 38, 40, 37, 46, 45, 31, 35, 12, 15, 1, 17, 32, 9, 13, 7, 16, 6];
     let mut codes = [const { AtomicU16::new(0) }; 26];
     let mut index = 0;
     while index < codes.len() {
@@ -24,7 +24,8 @@ static CODES: [AtomicU16; 26] = {
     codes
 };
 
-/// The key that types `letter` (`a` to `z`) together with Command.
+/// The key that types `letter` (`a` to `z`) together with Command, or its place on a US keyboard when the
+/// layout has none.
 pub fn letter(letter: char) -> Key {
     let index = (letter as usize).wrapping_sub('a' as usize);
     Key(CODES.get(index).map_or(u16::MAX, |code| code.load(Ordering::Relaxed)))
@@ -35,10 +36,8 @@ pub fn letter(letter: char) -> Key {
 pub fn refresh() {
     main_thread::run(|| {
         let Some(found) = read() else { return };
-        for (code, found) in CODES.iter().zip(found) {
-            if let Some(found) = found {
-                code.store(found, Ordering::Relaxed);
-            }
+        for ((code, found), us) in CODES.iter().zip(found).zip(US) {
+            code.store(found.unwrap_or(us), Ordering::Relaxed);
         }
     });
 }

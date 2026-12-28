@@ -7,5 +7,5 @@ mod names;
 mod state;
 
 pub use menu::questions;
-pub use model::Model;
+pub use model::{Model, ScreenName};
 pub use state::{Command, Event, State};

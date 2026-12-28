@@ -80,8 +80,8 @@ pub struct Element(CFRetained<AXUIElement>);
 
 // SAFETY: An AXUIElement names a process and an element in it, which never change, CoreFoundation
 // counts references atomically, and its calls are messages to that process. The timeout is the only
-// thing we change, on elements just made. Not settled: Apple documents no thread rule for it, and
-// clones on two threads share one object.
+// thing we change, before the element is shared, or in a callback on the thread that delivers it.
+// Not settled: Apple documents no thread rule for it, and clones on two threads share one object.
 unsafe impl Send for Element {}
 
 impl Element {

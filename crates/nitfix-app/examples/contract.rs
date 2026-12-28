@@ -6,7 +6,7 @@
 use anyhow::{Context, Result, bail, ensure};
 use nitfix_app::{
     hotkey,
-    ui::{Event, Model, State},
+    ui::{Event, Model, ScreenName, State},
 };
 use nitfix_core::{
     CATALOG, FeatureId, Permission,
@@ -31,23 +31,35 @@ fn main() -> Result<()> {
 }
 
 /// Every screen. Together they give each optional field and each list a value.
-fn models() -> Result<[Model; 3]> {
-    let first = State::new(true, features(false).into());
+fn models() -> Result<Vec<Model>> {
+    [ScreenName::Welcome, ScreenName::Access, ScreenName::Settings].into_iter().map(model).collect()
+}
 
-    let mut access = State::new(true, features(false).into());
-    access.set_access(Vec::new());
-    access.handle(Event::Confirm);
-
-    let mut shown = features(true);
-    let color = &mut shown[FeatureId::PickColor as usize];
-    color.hotkey = Some(hotkey::parse("cmd+alt+c")?);
-    color.problem = Some("Something is in the way.".into());
-    let mut settings = State::new(false, shown.into());
-    settings.set_access(vec![Permission::Accessibility, Permission::ScreenRecording, Permission::Automation]);
-    settings.set_login(LoginItem::NeedsApproval);
-    settings.set_notice("Something went wrong.".into());
-
-    Ok([first.model(), access.model(), settings.model()])
+/// A new screen fails to compile here until it has a sample. List it above too.
+fn model(screen: ScreenName) -> Result<Model> {
+    let state = match screen {
+        ScreenName::Welcome => State::new(true, features(false).into()),
+        ScreenName::Access => {
+            let mut state = State::new(true, features(false).into());
+            state.set_access(Vec::new());
+            state.handle(Event::Confirm);
+            state
+        }
+        ScreenName::Settings => {
+            let mut shown = features(true);
+            let color = &mut shown[FeatureId::PickColor as usize];
+            color.hotkey = Some(hotkey::parse("cmd+alt+c")?);
+            color.problem = Some("Something is in the way.".into());
+            let mut state = State::new(false, shown.into());
+            state.set_access(vec![Permission::Accessibility, Permission::ScreenRecording, Permission::Automation]);
+            state.set_login(LoginItem::NeedsApproval);
+            state.set_notice("Something went wrong.".into());
+            state
+        }
+    };
+    let model = state.model();
+    ensure!(model.screen == screen, "the sample of {screen:?} shows {:?}", model.screen);
+    Ok(model)
 }
 
 /// All features with their real options, in catalog order.
