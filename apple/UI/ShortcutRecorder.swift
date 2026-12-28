@@ -53,16 +53,16 @@ struct ShortcutRecorder: View {
         let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
         switch (event.keyCode, flags.isEmpty) {
         case (53, true): break
-        case (51, true), (117, true): save(NSNull())
+        case (51, true), (117, true): save(nil)
         default:
-            save(["key": Int(event.keyCode), "mods": [
-                "command": flags.contains(.command), "shift": flags.contains(.shift),
-                "option": flags.contains(.option), "control": flags.contains(.control), "function": false,
-            ]])
+            save(Hotkey(key: event.keyCode, mods: .init(
+                command: flags.contains(.command), shift: flags.contains(.shift),
+                option: flags.contains(.option), control: flags.contains(.control)
+            )))
         }
     }
 
-    private func save(_ hotkey: Any) {
-        Store.shared.send("set-hotkey", ["id": feature.id, "hotkey": hotkey])
+    private func save(_ hotkey: Hotkey?) {
+        Store.shared.send(.setHotkey(id: feature.id, hotkey: hotkey))
     }
 }

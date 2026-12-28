@@ -15,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.mainMenu = mainMenu()
         menu.openSettings = { [weak self] in self?.showWindow() }
         store.changed = { [weak self] in self?.follow() }
-        store.send("started")
+        store.send(.started)
         if store.model.screen == .welcome { showWindow() }
     }
 
@@ -30,13 +30,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func windowDidBecomeKey(_: Notification) {
-        store.send("focused")
+        store.send(.focused)
     }
 
     func windowWillClose(_: Notification) {
         if let tabs = window?.contentViewController as? SettingsTabs { lastTab = tabs.selectedTabViewItemIndex }
         window = nil
-        store.send("closed")
+        store.send(.closed)
     }
 
     @objc func showWindow() {
@@ -82,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             alert.window.preventsApplicationTerminationWhenModal = false
             alert.beginSheetModal(for: window) { _ in
                 // A newer message still has to be read.
-                if self.store.model.notice == notice { self.store.send("dismiss-notice") } else { self.follow() }
+                if self.store.model.notice == notice { self.store.send(.dismissNotice) } else { self.follow() }
             }
         }
     }

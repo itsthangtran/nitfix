@@ -12,7 +12,7 @@ struct OptionRow: View {
         LabeledContent {
             switch option.value {
             case let .choice(value, choices):
-                Picker(option.label, selection: Binding(get: { value }, set: { save($0) })) {
+                Picker(option.label, selection: Binding(get: { value }, set: { save(.choice($0)) })) {
                     ForEach(choices, id: \.first) { Text($0[1]).tag($0[0]) }
                 }
                 .labelsHidden()
@@ -30,8 +30,8 @@ struct OptionRow: View {
 
     private var identifier: String { "option-\(feature)-\(option.id)" }
 
-    private func save(_ value: Any) {
-        Store.shared.send("set-option", ["id": feature, "key": option.id, "value": value])
+    private func save(_ value: OptionValue) {
+        Store.shared.send(.setOption(id: feature, key: option.id, value: value))
     }
 
     private func appList(_ apps: [String]) -> some View {
@@ -43,7 +43,7 @@ struct OptionRow: View {
                     }
                     Text(name(app))
                     Spacer()
-                    Button("Remove \(name(app))", systemImage: "minus.circle") { save(apps.filter { $0 != app }) }
+                    Button("Remove \(name(app))", systemImage: "minus.circle") { save(.apps(apps.filter { $0 != app })) }
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
                 }
@@ -75,12 +75,12 @@ struct OptionRow: View {
             for url in panel.urls {
                 guard let app = Bundle(url: url)?.bundleIdentifier else {
                     let name = url.deletingPathExtension().lastPathComponent
-                    Store.shared.send("report", ["message": "\(name) is not an app Nitfix can recognize."])
+                    Store.shared.send(.report(message: "\(name) is not an app Nitfix can recognize."))
                     continue
                 }
                 if !all.contains(app) { all.append(app) }
             }
-            if all != apps { save(all) }
+            if all != apps { save(.apps(all)) }
         }
     }
 }

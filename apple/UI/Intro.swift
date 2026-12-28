@@ -14,7 +14,7 @@ struct IntroPage: View {
                 Section(section.title) {
                     ForEach(section.rows) { row in
                         LabeledContent {
-                            Toggle(row.title, isOn: Binding(get: { row.on }, set: { _ in store.send("choose", ["id": row.id]) }))
+                            Toggle(row.title, isOn: Binding(get: { row.on }, set: { _ in store.send(.choose(id: row.id)) }))
                                 .labelsHidden()
                                 .accessibilityIdentifier("choose-\(row.id)")
                         } label: {
@@ -24,12 +24,12 @@ struct IntroPage: View {
                 }
             }
         } foot: {
-            Toggle("Launch at login", isOn: Binding(get: { store.model.chooseLogin }, set: { _ in store.send("choose-login") }))
+            Toggle("Launch at login", isOn: Binding(get: { store.model.chooseLogin }, set: { _ in store.send(.chooseLogin) }))
                 .toggleStyle(.switch)
                 .controlSize(.small)
                 .accessibilityIdentifier("choose-launch-at-login")
             Spacer()
-            Button("Turn on") { store.send("confirm") }
+            Button("Turn on") { store.send(.confirm) }
                 .keyboardShortcut(.defaultAction)
                 .accessibilityIdentifier("turn-on")
         }
@@ -49,7 +49,7 @@ struct IntroPage: View {
         }
     }
 
-    private func finish() { store.send("closed") }
+    private func finish() { store.send(.closed) }
 
     /// The foot stays in view while the list scrolls.
     private func page(
