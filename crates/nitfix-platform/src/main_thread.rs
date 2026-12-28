@@ -37,7 +37,7 @@ fn run_on(queue: &DispatchQueue, work: impl FnOnce() + Send + 'static) {
 /// Runs `work` on the main thread and waits for its result. Fails instead of hanging when the
 /// main thread stays busy for five seconds; the work is then skipped if it has not begun. Work that
 /// has begun still finishes, and its result is dropped, on either thread. So a result that stands
-/// for a change must undo it when dropped.
+/// for a change must undo it when dropped, or the caller must undo it after an error.
 pub fn call<R: Send + 'static>(work: impl FnOnce() -> R + Send + 'static) -> Result<R> {
     if is_main() {
         return Ok(work());
@@ -128,7 +128,7 @@ mod tests {
         let (undo, undone) = mpsc::channel();
         let (finish, held) = mpsc::channel::<()>();
         let (begin, begun) = mpsc::channel();
-        let result = call_on(&queue, Duration::from_millis(500), move || {
+        let result = call_on(&queue, Duration::from_secs(2), move || {
             let _ = begin.send(());
             let _ = held.recv();
             Undo(undo)

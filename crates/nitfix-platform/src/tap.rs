@@ -42,9 +42,10 @@ pub(crate) fn secure_input() -> bool {
     let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
     // SAFETY: Declared above as in CarbonEventsCore.h: no arguments, one byte back, and no memory
     // handed out. The header calls it "not thread safe", so the lock keeps our threads apart. Apple
-    // promises nothing more. In macOS 27.3 (26C62) the first call maps memory of the window server
-    // and keeps the address, which `prepare` does before other threads run, and later calls only
-    // read one byte there. Look again with each major macOS.
+    // promises nothing more. Seen in macOS 27.3 (26C62): the first call maps memory of the window
+    // server and keeps the address, which `prepare` does before other threads run, and later calls
+    // only read there. If mapping fails, it answers false and the next call tries again. Look again
+    // with each major macOS.
     unsafe { IsSecureEventInputEnabled() != 0 }
 }
 
