@@ -181,6 +181,7 @@ mod tests {
         view::Focus,
     };
     use nitfix_core::Key;
+    use proptest::prelude::*;
 
     #[test]
     fn a_cut_moves_once_and_then_pastes_normally() {
@@ -209,6 +210,38 @@ mod tests {
         }
         assert_eq!(stage, Stage::Idle);
         assert_eq!(step(Stage::Cut { count: 6 }, Event::Paste, 7), (Stage::Idle, vec![Effect::Paste]));
+    }
+
+    /// Events, each with whether something was copied right before it.
+    fn steps(events: &'static [Event]) -> impl Strategy<Value = Vec<(Event, bool)>> {
+        prop::collection::vec((prop::sample::select(events), any::<bool>()), 0..20)
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig { failure_persistence: None, ..ProptestConfig::default() })]
+
+        #[test]
+        fn a_paste_never_moves_once_the_clipboard_changed_after_the_cut(
+            before in steps(&[Event::Cut, Event::Check, Event::Paste]),
+            after in steps(&[Event::Check, Event::Paste]),
+        ) {
+            let (mut stage, mut count) = (Stage::Idle, 0);
+            for (event, copied) in before {
+                count += i64::from(copied);
+                stage = step(stage, event, count).0;
+            }
+            stage = step(stage, Event::Cut, count).0;
+            count += 1;
+            stage = step(stage, Event::Check, count).0;
+            prop_assert_eq!(stage, Stage::Cut { count });
+            count += 1;
+            for (event, copied) in after {
+                count += i64::from(copied);
+                let (next, effects) = step(stage, event, count);
+                prop_assert!(!effects.contains(&Effect::Move), "{:?} moved in {:?}", event, stage);
+                stage = next;
+            }
+        }
     }
 
     #[test]
