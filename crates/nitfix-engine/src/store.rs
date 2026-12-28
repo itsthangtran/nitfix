@@ -33,12 +33,37 @@ impl Store {
             Err(error) => return Err(error).context("Settings could not be read"),
         };
         if !store.parse(&bytes) {
-            let seconds = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
-            let aside = store.path.with_file_name(format!("settings.damaged-{seconds}.json"));
-            fs::copy(&store.path, &aside).context("Damaged settings could not be set aside")?;
-            log::error(format_args!("damaged settings kept at {}", aside.display()));
+            store.set_aside(&bytes).context("Damaged settings could not be set aside")?;
         }
         Ok(store)
+    }
+
+    /// Keeps one copy of each damaged file, however often it is loaded.
+    fn set_aside(&self, bytes: &[u8]) -> Result<()> {
+        let folder = self.path.parent().context("The settings have no folder")?;
+        for entry in fs::read_dir(folder)? {
+            let entry = entry?;
+            let name = entry.file_name();
+            let is_copy =
+                name.to_str().is_some_and(|name| name.starts_with("settings.damaged-") && name.ends_with(".json"));
+            // A copy that cannot be read does not count.
+            if is_copy && fs::read(entry.path()).is_ok_and(|kept| kept == bytes) {
+                return Ok(());
+            }
+        }
+        let mut seconds = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+        let (aside, mut file) = loop {
+            let aside = folder.join(format!("settings.damaged-{seconds}.json"));
+            match File::create_new(&aside) {
+                Ok(file) => break (aside, file),
+                // Never replaces a copy of other damage from the same second.
+                Err(error) if error.kind() == ErrorKind::AlreadyExists => seconds += 1,
+                Err(error) => return Err(error.into()),
+            }
+        };
+        file.write_all(bytes)?;
+        log::error(format_args!("damaged settings kept at {}", aside.display()));
+        Ok(())
     }
 
     /// Reads every entry it can. Returns false when something had to be left out.
@@ -151,14 +176,17 @@ mod tests {
         Ok(())
     }
 
-    fn damaged_copy(dir: &TempDir) -> Result<Option<Vec<u8>>> {
+    /// In order of their names.
+    fn damaged_copies(dir: &TempDir) -> Result<Vec<Vec<u8>>> {
+        let mut paths = Vec::new();
         for entry in fs::read_dir(dir.path())? {
             let entry = entry?;
             if entry.file_name().to_string_lossy().starts_with("settings.damaged-") {
-                return Ok(Some(fs::read(entry.path())?));
+                paths.push(entry.path());
             }
         }
-        Ok(None)
+        paths.sort();
+        Ok(paths.into_iter().map(fs::read).collect::<Result<_, _>>()?)
     }
 
     #[test]
@@ -168,8 +196,35 @@ mod tests {
         fs::write(&path, b"{\"features\": {\"x")?;
         let mut store = Store::load(path.clone())?;
         store.update(CATALOG[0].id, |entry| entry.enabled = true)?;
-        assert_eq!(damaged_copy(&dir)?.as_deref(), Some(&b"{\"features\": {\"x"[..]));
+        assert_eq!(damaged_copies(&dir)?, [b"{\"features\": {\"x"]);
         assert!(Store::load(path)?.entry(CATALOG[0].id).is_some_and(|entry| entry.enabled));
+        Ok(())
+    }
+
+    #[test]
+    fn each_damage_is_kept_once() -> Result<()> {
+        let dir = TempDir::new()?;
+        let path = dir.path().join("settings.json");
+        for damage in [b"{one", b"{two"] {
+            fs::write(&path, damage)?;
+            Store::load(path.clone())?;
+            Store::load(path.clone())?;
+            assert_eq!(fs::read(&path)?, damage, "loading changed the original");
+        }
+        assert_eq!(damaged_copies(&dir)?, [b"{one", b"{two"]);
+        Ok(())
+    }
+
+    #[test]
+    fn a_session_saved_by_an_older_version_is_harmless() -> Result<()> {
+        let dir = TempDir::new()?;
+        let path = dir.path().join("settings.json");
+        let id = FeatureId::KeepAwake;
+        let options = json!({"session": {"pid": 1}, "kept": 1});
+        fs::write(&path, json!({"features": {id.slug(): {"enabled": true, "options": options}}}).to_string())?;
+        let store = Store::load(path)?;
+        assert_eq!(store.entry(id), Some(&Entry { enabled: true, hotkey: None, options }));
+        assert!(damaged_copies(&dir)?.is_empty());
         Ok(())
     }
 
@@ -185,7 +240,7 @@ mod tests {
         let store = Store::load(path)?;
         assert!(store.entry(good.id).is_some_and(|entry| entry.enabled));
         assert_eq!(store.entry(bad.id), None);
-        assert!(damaged_copy(&dir)?.is_some());
+        assert_eq!(damaged_copies(&dir)?.len(), 1);
         Ok(())
     }
 }

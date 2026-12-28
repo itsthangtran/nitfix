@@ -3,14 +3,13 @@
 use crate::{
     client,
     gate::{Gate, OwnParts},
-    handle::{Engine, EngineHandle, Parts, StartError},
+    handle::{Engine, EngineHandle, Parts, StartError, Started},
     store::Store,
     system::{Guard, OnInput, System},
 };
 use anyhow::{Context, Result, bail};
 use nitfix_core::{
-    CATALOG, Feature, FeatureId, Host, Input, InputFilter, Invocation, Key, Kind, Mods, Output, Permission, Signal,
-    Verdict,
+    CATALOG, Feature, FeatureId, Host, Input, InputFilter, Key, Kind, Mods, Output, Permission, Signal, Verdict,
     ipc::{FeatureState, Request, Response},
     settings::Hotkey,
 };
@@ -58,9 +57,13 @@ struct World {
     on_lost: Option<Box<dyn FnOnce() + Send>>,
     hotkeys: Vec<(Hotkey, Box<dyn Fn() + Send + Sync>)>,
     refused: Option<Hotkey>,
+    workspace: Option<Box<dyn Fn(Signal) + Send + Sync>>,
+    keymap_reads: usize,
     /// Checks callers like the real app.
     strict: bool,
     disable_fails: bool,
+    /// What features answer when asked for their state.
+    state: Option<fn() -> Result<Option<bool>>>,
     log: Vec<String>,
 }
 
@@ -127,8 +130,14 @@ impl System for Fake {
         Ok(Box::new(OnDrop(move || fake.world().hotkeys.retain(|(other, _)| *other != hotkey))))
     }
 
-    fn workspace(&self, _: Box<dyn Fn(Signal) + Send + Sync>) -> Guard {
-        Box::new(())
+    fn workspace(&self, sink: Box<dyn Fn(Signal) + Send + Sync>) -> Guard {
+        self.world().workspace = Some(sink);
+        let fake = self.clone();
+        Box::new(OnDrop(move || fake.world().workspace = None))
+    }
+
+    fn refresh_keymap(&self) {
+        self.world().keymap_reads += 1;
     }
 
     fn show_failure(&self, title: &str, error: &anyhow::Error) {
@@ -186,20 +195,28 @@ impl Feature for Probe {
     fn on_signal(&mut self, signal: &Signal, _: &dyn Host) -> Result<()> {
         self.fake.note(match signal {
             Signal::Timer { token } => format!("timer {token}"),
-            Signal::Custom { name, data } => format!("{name} {data}"),
+            Signal::Custom(message) => format!("posted {message}"),
             other => format!("{other:?}"),
         });
         Ok(())
     }
 
-    fn run(&mut self, invocation: &Invocation, host: &dyn Host) -> Result<Output> {
-        match invocation.args["do"].as_str() {
+    fn run(&mut self, host: &dyn Host) -> Result<Output> {
+        let options = host.options(self.id);
+        let what = options["run"].as_str();
+        match what {
             Some("panic") => panic!("run broke"),
             Some("fail") => bail!("run failed"),
-            Some("post") => host.poster(self.id)("posted", json!(1)),
+            Some("post") => host.poster(self.id)(json!(1)),
             _ => self.fake.note("run"),
         }
-        Ok(Output { text: Some(invocation.args.to_string()) })
+        Ok(Output { text: what.map(Into::into) })
+    }
+
+    fn state(&self) -> Result<Option<bool>> {
+        // The lock is free again before the answer, which may panic.
+        let answer = self.fake.world().state;
+        answer.map_or(Ok(None), |answer| answer())
     }
 }
 
@@ -255,6 +272,10 @@ impl Drop for Setup {
 }
 
 fn start(dir: &TempDir, fake: &Fake, ids: &[FeatureId]) -> Result<EngineHandle, StartError> {
+    launch(dir, fake, ids).map(|started| started.engine)
+}
+
+fn launch(dir: &TempDir, fake: &Fake, ids: &[FeatureId]) -> Result<Started, StartError> {
     let parts = Parts {
         features: ids.iter().map(|id| Box::new(Probe { id: *id, fake: fake.clone() }) as Box<dyn Feature>).collect(),
         dir: dir.path().to_owned(),
@@ -282,19 +303,16 @@ fn is_error(response: &Response, text: &str) -> bool {
 fn requests_over_the_socket_reach_the_feature() -> Result<()> {
     use std::os::unix::fs::PermissionsExt;
     let action = pick(Kind::Action, &[], 0);
-    let setup = Setup::new(&[action], json!({}))?;
+    let settings = json!({ "features": { action.slug(): { "options": { "run": "hi" } } } });
+    let setup = Setup::new(&[action], settings)?;
     assert!(matches!(setup.ask(&Request::Ping)?, Response::Pong { pid, .. } if pid == std::process::id()));
     assert_eq!(fs::metadata(setup.dir.path().join("s"))?.permissions().mode() & 0o777, 0o600);
-    let invocation = Invocation { args: json!("hi") };
-    match setup.ask(&Request::Run { id: action, invocation })? {
-        Response::Output { output } => assert_eq!(output, Output { text: Some("\"hi\"".into()) }),
+    match setup.ask(&Request::Run { id: action })? {
+        Response::Output { output } => assert_eq!(output, Output { text: Some("hi".into()) }),
         other => bail!("{other:?}"),
     }
     let other = pick(Kind::Action, &[], 1);
-    assert!(is_error(
-        &setup.ask(&Request::Run { id: other, invocation: Invocation::default() })?,
-        "not part of this version"
-    ));
+    assert!(is_error(&setup.ask(&Request::Run { id: other })?, "not part of this version"));
     let mut stream = UnixStream::connect(setup.dir.path().join("s"))?;
     std::io::Write::write_all(&mut stream, b"{\"op\":\"nonsense\"}\n")?;
     let mut reply = String::new();
@@ -314,6 +332,27 @@ fn a_second_copy_is_refused_and_a_stale_socket_is_replaced() -> Result<()> {
     assert!(matches!(setup.ask(&Request::Ping)?, Response::Pong { .. }));
     third.shutdown();
     assert!(!setup.dir.path().join("s").exists());
+    Ok(())
+}
+
+#[test]
+fn damaged_settings_count_as_new_and_are_kept_once() -> Result<()> {
+    let (dir, fake) = (TempDir::new()?, Fake::default());
+    let path = dir.path().join("settings.json");
+    let copies = || -> Result<usize> {
+        // Beside the settings and the socket.
+        Ok(fs::read_dir(dir.path())?.count() - 2)
+    };
+    fs::write(&path, "{one")?;
+    launch(&dir, &fake, &[])?.engine.shutdown();
+    let started = launch(&dir, &fake, &[])?;
+    assert!(started.first_run);
+    assert_eq!(copies()?, 1);
+    // A second copy ends before it writes anything.
+    fs::write(&path, "{two")?;
+    assert!(matches!(launch(&dir, &fake, &[]), Err(StartError::AlreadyRunning)));
+    assert_eq!(copies()?, 1);
+    started.engine.shutdown();
     Ok(())
 }
 
@@ -359,10 +398,13 @@ fn a_panic_stops_one_feature_only() -> Result<()> {
     let setup = Setup::new(&[broken, action], enabled(broken, json!({"enable": "panic"})))?;
     let state = setup.state(broken)?;
     assert!(state.enabled && state.problem.is_some_and(|problem| problem.contains("internal error")));
-    let run = |text: &str| Request::Run { id: action, invocation: Invocation { args: json!({"do": text}) } };
-    assert!(is_error(&setup.ask(&run("panic"))?, "internal error"));
+    let run = |what: &str| {
+        setup.ask(&Request::SetOptions { id: action, options: json!({"run": what}) })?;
+        setup.ask(&Request::Run { id: action })
+    };
+    assert!(is_error(&run("panic")?, "internal error"));
     assert!(setup.state(action)?.problem.is_some());
-    assert!(matches!(setup.ask(&run("fine"))?, Response::Output { .. }));
+    assert!(matches!(run("fine")?, Response::Output { .. }));
     assert_eq!(setup.state(action)?.problem, None);
     setup.ask(&Request::SetOptions { id: broken, options: json!({}) })?;
     assert_eq!(setup.state(broken)?.problem, None);
@@ -428,16 +470,35 @@ fn hotkeys_run_actions_and_bad_ones_are_not_saved() -> Result<()> {
 #[test]
 fn a_disabled_action_still_gets_its_own_messages() -> Result<()> {
     let action = pick(Kind::Action, &[], 0);
-    let setup = Setup::new(&[action], json!({}))?;
-    setup.ask(&Request::Run { id: action, invocation: Invocation { args: json!({"do": "post"}) } })?;
+    let settings = json!({ "features": { action.slug(): { "options": { "run": "post" } } } });
+    let setup = Setup::new(&[action], settings)?;
+    setup.ask(&Request::Run { id: action })?;
     setup.fake.until("the message", |world| world.log == ["posted 1"])
+}
+
+#[test]
+fn asking_for_a_state_runs_nothing_and_needs_no_permission() -> Result<()> {
+    let action = pick(Kind::Action, &[Permission::Accessibility], 0);
+    let setup = Setup::new(&[action], json!({}))?;
+    let ask = |answer| {
+        setup.fake.world().state = answer;
+        setup.ask(&Request::State { id: action })
+    };
+    assert!(matches!(ask(None)?, Response::State { on: None }));
+    assert!(matches!(ask(Some(|| Ok(Some(true))))?, Response::State { on: Some(true) }));
+    assert!(matches!(ask(Some(|| Ok(Some(false))))?, Response::State { on: Some(false) }));
+    assert!(is_error(&ask(Some(|| bail!("no microphone")))?, "no microphone"));
+    assert!(setup.fake.log().is_empty());
+    assert!(is_error(&ask(Some(|| panic!("state broke")))?, "internal error"));
+    assert!(setup.state(action)?.problem.is_some());
+    Ok(())
 }
 
 #[test]
 fn only_failures_nobody_else_shows_become_alerts() -> Result<()> {
     let action = pick(Kind::Action, &[Permission::Accessibility], 0);
     let setup = Setup::new(&[action], json!({}))?;
-    let run = Request::Run { id: action, invocation: Invocation::default() };
+    let run = Request::Run { id: action };
     assert!(is_error(&setup.ask(&run)?, "Needs permission: Accessibility"));
     assert!(setup.fake.log().is_empty());
     setup.ask(&Request::Enable { id: action, on: true })?;
@@ -455,7 +516,7 @@ fn a_process_outside_the_bundle_is_refused() -> Result<()> {
     let action = pick(Kind::Action, &[], 0);
     let setup = Setup::new(&[action], json!({}))?;
     setup.fake.world().strict = true;
-    for request in [Request::Ping, Request::List, Request::Run { id: action, invocation: Invocation::default() }] {
+    for request in [Request::Ping, Request::List, Request::Run { id: action }] {
         assert!(is_error(&setup.ask(&request)?, "does not accept requests from other programs"));
     }
     // The answer comes without a request.
@@ -509,6 +570,23 @@ fn a_crash_is_cleaned_up_once_when_the_permission_is_gone_at_relaunch() -> Resul
         next.engine.shutdown();
         assert_eq!(&next.fake.log()[1..], at_quit);
     }
+    Ok(())
+}
+
+#[test]
+fn the_keyboard_layout_is_read_at_the_start_and_with_each_app_that_comes_forward() -> Result<()> {
+    let id = pick(Kind::Behavior, &[], 0);
+    let setup = Setup::new(&[id], json!({}))?;
+    setup.state(id)?;
+    assert_eq!(setup.fake.world().keymap_reads, 0);
+    setup.ask(&Request::Enable { id, on: true })?;
+    setup.fake.until("the first read", |world| world.keymap_reads == 1)?;
+    for signal in [Signal::DidWake, Signal::AppActivated { bundle: "notes".into(), pid: 7 }] {
+        let world = setup.fake.world();
+        world.workspace.as_ref().context("nothing watches the workspace")?(signal);
+    }
+    setup.state(id)?;
+    assert_eq!(setup.fake.world().keymap_reads, 2);
     Ok(())
 }
 

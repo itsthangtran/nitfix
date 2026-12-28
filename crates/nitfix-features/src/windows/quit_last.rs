@@ -7,10 +7,11 @@ use crate::windows::{
 use anyhow::Result;
 use nitfix_core::{
     Feature, FeatureId, Host, Input, InputFilter, MouseButton, Signal, Verdict,
+    message::{self, Poster},
     settings::{Control, OptionSpec},
 };
 use nitfix_platform::{apps, ax::Element, keymap, log};
-use serde_json::{Value, json};
+use serde::{Deserialize, Serialize};
 use std::{
     sync::Arc,
     time::{Duration, Instant},
@@ -23,11 +24,18 @@ pub struct QuitOnLastWindow {
     map: Option<Arc<WindowMap>>,
 }
 
+/// A window is about to close.
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+struct Closing {
+    pid: i32,
+    /// `None` after Command+W.
+    window: Option<u32>,
+}
+
 struct CloseFilter {
     map: Arc<WindowMap>,
     excluded: Vec<String>,
-    /// Gets the process and the window, or null after Command+W.
-    post: Box<dyn Fn(&'static str, Value) + Send + Sync>,
+    post: Poster<Closing>,
     pressed: Option<u32>,
 }
 
@@ -51,7 +59,7 @@ impl InputFilter for CloseFilter {
                 if let Some(window) = front.and_then(|front| self.map.scene().front_window(front).cloned())
                     && self.counts(&window)
                 {
-                    (self.post)("closing", json!([window.pid, null]));
+                    (self.post)(Closing { pid: window.pid, window: None });
                 }
             }
             Input::MouseDown { button: MouseButton::Left, at, .. } => {
@@ -61,7 +69,7 @@ impl InputFilter for CloseFilter {
                 if let Some(pressed) = self.pressed.take()
                     && let Some(window) = self.red_button(*at).filter(|window| window.id == pressed)
                 {
-                    (self.post)("closing", json!([window.pid, window.id]));
+                    (self.post)(Closing { pid: window.pid, window: Some(window.id) });
                 }
             }
             _ => {}
@@ -78,9 +86,8 @@ impl Feature for QuitOnLastWindow {
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
         let map = self.map.get_or_insert_with(WindowMap::shared).clone();
         let excluded = serde_json::from_value(host.options(ID)["excluded-apps"].take()).unwrap_or_default();
-        let filter = CloseFilter { map, excluded, post: host.poster(ID), pressed: None };
+        let filter = CloseFilter { map, excluded, post: message::poster(host, ID), pressed: None };
         host.add_filter(ID, Box::new(filter));
-        keymap::refresh();
         Ok(())
     }
 
@@ -93,8 +100,8 @@ impl Feature for QuitOnLastWindow {
         if let Some(map) = &self.map {
             map.signal(signal);
         }
-        let Signal::Custom { data, .. } = signal else { return Ok(()) };
-        let (pid, window) = serde_json::from_value(data.clone())?;
+        let Signal::Custom(message) = signal else { return Ok(()) };
+        let Closing { pid, window } = message::read(message)?;
         background(ID, move || {
             if last_window_closed(pid, window) {
                 // The app may have quit by itself.
@@ -169,12 +176,12 @@ mod tests {
     const FRAME: Rect = Rect { x: 0.0, y: 0.0, width: 500.0, height: 400.0 };
     const RED: (f64, f64) = (10.0, 10.0);
 
-    fn filter(window: Window) -> (CloseFilter, mpsc::Receiver<Value>) {
+    fn filter(window: Window) -> (CloseFilter, mpsc::Receiver<Closing>) {
         let (tx, rx) = mpsc::channel();
         let filter = CloseFilter {
             map: WindowMap::fixed(Scene { layers: vec![Layer::Window(window)] }),
             excluded: vec!["mail".into()],
-            post: Box::new(move |_, data| tx.send(data).expect("receiver")),
+            post: Box::new(move |closing| tx.send(closing).expect("receiver")),
             pressed: None,
         };
         (filter, rx)
@@ -190,7 +197,7 @@ mod tests {
             assert_eq!((down, up), (Verdict::Pass, Verdict::Pass));
             rx.try_recv().ok()
         };
-        assert_eq!(click("notes", false, RED), Some(json!([3, 3])));
+        assert_eq!(click("notes", false, RED), Some(Closing { pid: 3, window: Some(3) }));
         assert_eq!(click("notes", false, (300.0, 300.0)), None, "released elsewhere");
         assert_eq!(click("notes", true, RED), None);
         assert_eq!(click("mail", false, RED), None);
@@ -205,7 +212,7 @@ mod tests {
         filter.on_input(&Input::KeyDown(KeyEvent { repeat: true, ..key }), Some("notes"));
         assert!(rx.try_recv().is_err());
         assert_eq!(filter.on_input(&Input::KeyDown(key), Some("notes")), Verdict::Pass);
-        assert_eq!(rx.try_recv(), Ok(json!([3, null])));
+        assert_eq!(rx.try_recv(), Ok(Closing { pid: 3, window: None }));
     }
 
     #[test]

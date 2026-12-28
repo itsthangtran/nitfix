@@ -1,7 +1,7 @@
 //! The files on the desktop.
 
 use anyhow::Result;
-use nitfix_core::{Feature, FeatureId, Host, Invocation, Output};
+use nitfix_core::{Feature, FeatureId, Host, Output};
 use nitfix_platform::defaults::{self, Domain};
 use serde_json::{Value, json};
 
@@ -24,6 +24,10 @@ struct Desktop {
 }
 
 impl Desktop {
+    fn of_this_mac() -> Self {
+        Self { manager: Domain::app("com.apple.WindowManager"), finder: Domain::app("com.apple.finder") }
+    }
+
     /// The setting that hides the icons, and its value. Stage Manager has its own, which hides them unless told otherwise.
     fn hidden(&self) -> Result<(&'static str, bool)> {
         let stage_manager = flag(self.manager.read("GloballyEnabled")?, false);
@@ -55,18 +59,18 @@ impl Feature for DesktopIcons {
         FeatureId::DesktopIconsToggle
     }
 
-    /// The menu asks with `{"state": "get"}` whether the icons show.
-    fn run(&mut self, invocation: &Invocation, _: &dyn Host) -> Result<Output> {
-        let desktop =
-            Desktop { manager: Domain::app("com.apple.WindowManager"), finder: Domain::app("com.apple.finder") };
-        let mut visible = desktop.is_visible()?;
-        if invocation.args["state"] != "get" {
-            visible = !visible;
-            if desktop.show(visible)? {
-                defaults::restart("Finder");
-            }
+    fn run(&mut self, _: &dyn Host) -> Result<Output> {
+        let desktop = Desktop::of_this_mac();
+        let visible = !desktop.is_visible()?;
+        if desktop.show(visible)? {
+            defaults::restart("Finder");
         }
         Ok(Output { text: Some(if visible { "on" } else { "off" }.into()) })
+    }
+
+    /// On while the icons show.
+    fn state(&self) -> Result<Option<bool>> {
+        Desktop::of_this_mac().is_visible().map(Some)
     }
 }
 

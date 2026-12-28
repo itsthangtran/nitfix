@@ -1,7 +1,7 @@
 //! Clears notifications through the interface of Notification Center.
 
 use anyhow::{Context, Result, bail};
-use nitfix_core::{Feature, FeatureId, Host, Invocation, Output};
+use nitfix_core::{Feature, FeatureId, Host, Output};
 use nitfix_platform::{
     apps,
     ax::{Element, Error},
@@ -220,7 +220,7 @@ impl Feature for ClearNotifications {
         FeatureId::ClearAllNotifications
     }
 
-    fn run(&mut self, _: &Invocation, _: &dyn Host) -> Result<Output> {
+    fn run(&mut self, _: &dyn Host) -> Result<Output> {
         let title = self.id().descriptor().title;
         thread::Builder::new().name("nitfix-notifications".into()).spawn(move || {
             if let Err(error) = clear_all() {

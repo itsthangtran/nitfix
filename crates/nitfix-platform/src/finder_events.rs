@@ -1,16 +1,10 @@
 //! Finder through in-process Apple events, which answer in milliseconds where `osascript` needs a
-//! new process, and the keys that type letters with Command.
-//! Everything that talks to Finder needs the Automation permission.
+//! new process. Needs the Automation permission.
 
-use crate::{main_thread, process::ScriptError};
-use anyhow::Result;
+use crate::process::ScriptError;
 use objc2::rc::{Retained, autoreleasepool};
 use objc2_foundation::{NSAppleEventDescriptor as Descriptor, NSAppleEventSendOptions, NSString, NSURL};
-use std::{
-    collections::HashMap,
-    ffi::c_void,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 const FINDER: &str = "com.apple.finder";
 const TIMEOUT: f64 = 3.0;
@@ -139,64 +133,5 @@ pub fn select(paths: &[PathBuf]) -> Answer<()> {
             list.insertDescriptor_atIndex(&*alias(path)?, 0);
         }
         set(&*property(b"sele", &Descriptor::nullDescriptor())?, &list)
-    })
-}
-
-#[link(name = "Carbon", kind = "framework")]
-unsafe extern "C" {
-    static kTISPropertyUnicodeKeyLayoutData: *const c_void;
-    fn TISCopyCurrentKeyboardLayoutInputSource() -> *mut c_void;
-    fn TISGetInputSourceProperty(source: *mut c_void, key: *const c_void) -> *const c_void;
-    fn LMGetKbdType() -> u8;
-    fn UCKeyTranslate(
-        layout: *const c_void,
-        key: u16,
-        action: u16,
-        modifiers: u32,
-        keyboard: u32,
-        options: u32,
-        dead: *mut u32,
-        capacity: usize,
-        length: *mut usize,
-        out: *mut u16,
-    ) -> i32;
-    fn CFDataGetBytePtr(data: *const c_void) -> *const u8;
-    fn CFRelease(value: *const c_void);
-}
-
-/// Which key types each letter together with Command in the current keyboard layout. Empty when
-/// the layout has no key data.
-pub fn command_keys() -> Result<HashMap<char, u16>> {
-    main_thread::call(|| unsafe {
-        let mut keys = HashMap::new();
-        let source = TISCopyCurrentKeyboardLayoutInputSource();
-        if source.is_null() {
-            return keys;
-        }
-        let data = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData);
-        if !data.is_null() {
-            let layout = CFDataGetBytePtr(data).cast::<c_void>();
-            for key in 0..=50u16 {
-                let (mut dead, mut length, mut out) = (0u32, 0usize, [0u16; 4]);
-                // Key down, Command held, dead keys off.
-                let status = UCKeyTranslate(
-                    layout,
-                    key,
-                    0,
-                    1,
-                    u32::from(LMGetKbdType()),
-                    1,
-                    &mut dead,
-                    out.len(),
-                    &mut length,
-                    out.as_mut_ptr(),
-                );
-                if let (0, 1, Some(letter)) = (status, length, char::from_u32(u32::from(out[0]))) {
-                    keys.entry(letter.to_ascii_lowercase()).or_insert(key);
-                }
-            }
-        }
-        CFRelease(source);
-        keys
     })
 }

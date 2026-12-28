@@ -1,7 +1,7 @@
 //! Steps through the sound outputs.
 
 use anyhow::{Context, Result};
-use nitfix_core::{Feature, FeatureId, Host, Invocation, Output};
+use nitfix_core::{Feature, FeatureId, Host, Output};
 use nitfix_platform::{
     audio::{self, Direction},
     result_panel,
@@ -14,7 +14,7 @@ impl Feature for CycleOutput {
         FeatureId::CycleAudioOutput
     }
 
-    fn run(&mut self, _: &Invocation, _: &dyn Host) -> Result<Output> {
+    fn run(&mut self, _: &dyn Host) -> Result<Output> {
         let devices = audio::devices(Direction::Output);
         let ids: Vec<_> = devices.iter().map(|device| device.uid.as_str()).collect();
         let current = audio::default_device(Direction::Output);

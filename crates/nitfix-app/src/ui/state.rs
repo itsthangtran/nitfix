@@ -205,8 +205,9 @@ impl State {
         self.on.clear();
     }
 
-    pub fn set_on(&mut self, id: FeatureId) {
-        self.on.insert(id);
+    /// Takes one answer. Returns whether the menu looks different now.
+    pub fn set_on(&mut self, id: FeatureId, on: bool) -> bool {
+        if on { self.on.insert(id) } else { self.on.remove(&id) }
     }
 
     /// An entry waiting for approval is registered too.

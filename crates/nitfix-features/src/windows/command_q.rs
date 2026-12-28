@@ -1,9 +1,12 @@
 //! Command+Q needs a deliberate gesture.
 
 use anyhow::Result;
-use nitfix_core::{Feature, FeatureId, Host, Input, InputFilter, Key, KeyEvent, Mods, Signal, Synth, Verdict};
+use nitfix_core::{
+    Feature, FeatureId, Host, Input, InputFilter, Key, KeyEvent, Mods, Signal, Synth, Verdict,
+    message::{self, Poster},
+};
 use nitfix_platform::{apps, keymap, overlay, synth};
-use serde_json::{Value, json};
+use serde::{Deserialize, Serialize};
 use std::{
     sync::{Arc, Mutex, MutexGuard},
     time::Duration,
@@ -97,9 +100,17 @@ impl Gesture {
     }
 }
 
+#[derive(Serialize, Deserialize)]
+enum Message {
+    /// Q went down. Carries the number of its timer.
+    Hold(u64),
+    /// The hold ended before its timer.
+    Stop,
+}
+
 struct GuardFilter {
     gesture: Arc<Mutex<Gesture>>,
-    post: Box<dyn Fn(&'static str, Value) + Send + Sync>,
+    post: Poster<Message>,
 }
 
 fn lock(gesture: &Mutex<Gesture>) -> MutexGuard<'_, Gesture> {
@@ -140,13 +151,13 @@ impl InputFilter for GuardFilter {
             (effect, holding && gesture.hold.is_none())
         };
         if stopped {
-            (self.post)("stop", Value::Null);
+            (self.post)(Message::Stop);
         }
         match effect {
             Effect::Pass => Verdict::Pass,
             Effect::Swallow => Verdict::Consume,
             Effect::Hold(number) => {
-                (self.post)("hold", json!(number));
+                (self.post)(Message::Hold(number));
                 Verdict::Consume
             }
             Effect::Deliver => Verdict::Replace(vec![command_q()]),
@@ -166,8 +177,7 @@ impl Feature for GuardCommandQ {
 
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
         self.gesture = Arc::default();
-        keymap::refresh();
-        let filter = GuardFilter { gesture: self.gesture.clone(), post: host.poster(ID) };
+        let filter = GuardFilter { gesture: self.gesture.clone(), post: message::poster(host, ID) };
         host.add_filter(ID, Box::new(filter));
         Ok(())
     }
@@ -179,17 +189,17 @@ impl Feature for GuardCommandQ {
 
     fn on_signal(&mut self, signal: &Signal, host: &dyn Host) -> Result<()> {
         match signal {
-            Signal::AppActivated { .. } => keymap::refresh(),
-            Signal::Custom { name: "hold", data } => {
-                let number = data.as_u64().unwrap_or_default();
-                if lock(&self.gesture).hold != Some(number) {
-                    return Ok(());
+            Signal::Custom(message) => match message::read(message)? {
+                Message::Hold(number) => {
+                    if lock(&self.gesture).hold != Some(number) {
+                        return Ok(());
+                    }
+                    let app = apps::frontmost().map(|app| app.name).unwrap_or_default();
+                    overlay::show_hold(format!("Hold ⌘Q to quit {app}"), HOLD);
+                    host.wake_after(ID, HOLD, number);
                 }
-                let app = apps::frontmost().map(|app| app.name).unwrap_or_default();
-                overlay::show_hold(format!("Hold ⌘Q to quit {app}"), HOLD);
-                host.wake_after(ID, HOLD, number);
-            }
-            Signal::Custom { name: "stop", .. } => overlay::hide_hold(),
+                Message::Stop => overlay::hide_hold(),
+            },
             Signal::Timer { token } => {
                 let effect = lock(&self.gesture).step(Event::Elapsed(*token));
                 if effect == Effect::Deliver {
@@ -206,6 +216,7 @@ impl Feature for GuardCommandQ {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::prelude::*;
 
     const PRESS: Event = Event::Press { shift: false, repeat: false };
     const REPEAT: Event = Event::Press { shift: false, repeat: true };
@@ -246,6 +257,85 @@ mod tests {
     #[test]
     fn shift_quits_at_once() {
         assert_eq!(run(&[SHIFT, Event::Release]), [Effect::Deliver, Effect::Swallow]);
+    }
+
+    fn events() -> impl Strategy<Value = Vec<Event>> {
+        let event = prop_oneof![
+            4 => Just(PRESS),
+            2 => Just(REPEAT),
+            1 => Just(SHIFT),
+            3 => Just(Event::Release),
+            1 => Just(Event::Switcher),
+            2 => Just(Event::CommandUp),
+            3 => (1..6u64).prop_map(Event::Elapsed),
+        ];
+        prop::collection::vec(event, 0..30)
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig { failure_persistence: None, ..ProptestConfig::default() })]
+
+        #[test]
+        fn a_short_press_never_quits_whatever_came_before(
+            before in events(),
+            repeats in 0..4usize,
+            command_up_first: bool,
+        ) {
+            let mut state = Gesture::default();
+            for event in before {
+                state.step(event);
+            }
+            state.step(Event::CommandUp);
+            let pressed = state.step(PRESS);
+            let Effect::Hold(number) = pressed else { panic!("the press gave {pressed:?}") };
+            let mut rest = vec![REPEAT; repeats];
+            // The timers of earlier presses run out during this one, its own right after the first key comes up.
+            rest.extend((1..number).map(Event::Elapsed));
+            let (first, second) =
+                if command_up_first { (Event::CommandUp, Event::Release) } else { (Event::Release, Event::CommandUp) };
+            rest.extend([first, Event::Elapsed(number), second]);
+            for event in rest {
+                let effect = state.step(event);
+                prop_assert_ne!(effect, Effect::Deliver, "{:?}", event);
+                prop_assert!(event != REPEAT || effect == Effect::Swallow, "a repeat reached the app");
+            }
+        }
+
+        #[test]
+        fn a_quit_needs_a_second_press_shift_or_the_timer_of_the_current_hold(events in events()) {
+            let mut state = Gesture::default();
+            // What happened since Command last came up or an app last got the shortcut.
+            let mut recent = Vec::new();
+            let mut switcher = false;
+            for event in events {
+                let effect = state.step(event);
+                if effect == Effect::Deliver {
+                    let earned = match event {
+                        Event::Press { shift, .. } => shift || recent.iter().any(|(earlier, _)| *earlier == PRESS),
+                        Event::Elapsed(number) => recent
+                            .iter()
+                            .rposition(|step| *step == (PRESS, Effect::Hold(number)))
+                            .is_some_and(|at| recent[at..].iter().all(|(later, _)| *later != Event::Release)),
+                        _ => false,
+                    };
+                    prop_assert!(earned, "{:?} after {:?}", event, recent);
+                    recent.clear();
+                    continue;
+                }
+                if effect == Effect::Pass && matches!(event, Event::Press { repeat: false, .. }) {
+                    prop_assert!(switcher, "{:?} passed after {:?}", event, recent);
+                }
+                recent.push((event, effect));
+                match event {
+                    Event::Switcher => switcher = true,
+                    Event::CommandUp => {
+                        switcher = false;
+                        recent.clear();
+                    }
+                    _ => {}
+                }
+            }
+        }
     }
 
     #[test]

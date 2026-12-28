@@ -2,13 +2,50 @@
 
 use anyhow::Result;
 use nitfix_core::{
-    Feature, FeatureId, Host, Invocation, Output,
+    Feature, FeatureId, Host, Output,
     settings::{Control, OptionSpec},
 };
 use nitfix_platform::{
     color::{self, Rgb},
     log, pasteboard, result_panel,
 };
+use serde_json::Value;
+
+/// How the color is written.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+enum Format {
+    #[default]
+    Hex,
+    Rgb,
+    Oklch,
+}
+
+impl Format {
+    const ALL: [Self; 3] = [Self::Hex, Self::Rgb, Self::Oklch];
+
+    /// As it is saved.
+    fn id(self) -> &'static str {
+        match self {
+            Self::Hex => "hex",
+            Self::Rgb => "rgb",
+            Self::Oklch => "oklch",
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Hex => "Hex",
+            Self::Rgb => "RGB",
+            Self::Oklch => "OKLCH",
+        }
+    }
+
+    /// Hex when nothing, or something unknown, is saved.
+    fn saved(options: &Value) -> Self {
+        let id = options["format"].as_str();
+        Self::ALL.into_iter().find(|format| Some(format.id()) == id).unwrap_or_default()
+    }
+}
 
 pub struct PickColor;
 
@@ -17,11 +54,11 @@ impl Feature for PickColor {
         FeatureId::PickColor
     }
 
-    fn run(&mut self, _: &Invocation, host: &dyn Host) -> Result<Output> {
-        let options = host.options(self.id());
+    fn run(&mut self, host: &dyn Host) -> Result<Output> {
+        let format = Format::saved(&host.options(self.id()));
         color::pick(move |color| {
             let Some(color) = color else { return };
-            let text = write(color, options["format"].as_str().unwrap_or("hex"));
+            let text = write(color, format);
             if let Err(error) = pasteboard::set_text(&text) {
                 log::error(format_args!("copying the color failed: {error}"));
             } else {
@@ -32,22 +69,21 @@ impl Feature for PickColor {
     }
 
     fn option_specs(&self) -> Vec<OptionSpec> {
-        let choices = [("hex", "Hex"), ("rgb", "RGB"), ("oklch", "OKLCH")];
-        let choices = choices.map(|(id, label)| (id.into(), label.into())).into();
-        let control = Control::Choice { default: "hex".into(), choices };
+        let choices = Format::ALL.map(|format| (format.id().into(), format.label().into())).into();
+        let control = Control::Choice { default: Format::default().id().into(), choices };
         vec![OptionSpec { key: "format".into(), label: "Copy as".into(), control }]
     }
 }
 
-fn write(color: Rgb, format: &str) -> String {
+fn write(color: Rgb, format: Format) -> String {
     let [red, green, blue] = color.map(|part| (part.clamp(0.0, 1.0) * 255.0).round() as u8);
     match format {
-        "rgb" => format!("rgb({red}, {green}, {blue})"),
-        "oklch" => {
+        Format::Rgb => format!("rgb({red}, {green}, {blue})"),
+        Format::Oklch => {
             let [lightness, chroma, hue] = oklch(color);
             format!("oklch({}% {} {})", trim(lightness * 100.0, 2), trim(chroma, 4), trim(hue, 2))
         }
-        _ => format!("#{red:02X}{green:02X}{blue:02X}"),
+        Format::Hex => format!("#{red:02X}{green:02X}{blue:02X}"),
     }
 }
 
@@ -84,24 +120,40 @@ fn oklch(color: Rgb) -> [f64; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     const RED: Rgb = [1.0, 0.0, 0.0];
 
     #[test]
+    fn saved_formats_are_found_and_others_mean_hex() {
+        for (options, format) in [
+            (json!({"format": "hex"}), Format::Hex),
+            (json!({"format": "rgb"}), Format::Rgb),
+            (json!({"format": "oklch"}), Format::Oklch),
+            (json!({"format": "cmyk"}), Format::Hex),
+            (json!({"format": 3}), Format::Hex),
+            (Value::Null, Format::Hex),
+        ] {
+            assert_eq!(Format::saved(&options), format, "{options}");
+        }
+    }
+
+    #[test]
     fn hex_and_rgb_round_and_clamp() {
-        assert_eq!(write([0.2, 0.4, 0.6], "hex"), "#336699");
-        assert_eq!(write([0.2, 0.4, 0.6], "rgb"), "rgb(51, 102, 153)");
-        assert_eq!(write([1.09, -0.2, 0.0], "hex"), "#FF0000");
+        assert_eq!(write([0.2, 0.4, 0.6], Format::Hex), "#336699");
+        assert_eq!(write([0.2, 0.4, 0.6], Format::Rgb), "rgb(51, 102, 153)");
+        assert_eq!(write([1.09, -0.2, 0.0], Format::Hex), "#FF0000");
     }
 
     #[test]
     fn oklch_matches_the_css_reference_colors() {
-        assert_eq!(write(RED, "oklch"), "oklch(62.8% 0.2577 29.23)");
-        assert_eq!(write([0.0, 1.0, 0.0], "oklch"), "oklch(86.64% 0.2948 142.5)");
-        assert_eq!(write([0.0, 0.0, 1.0], "oklch"), "oklch(45.2% 0.3132 264.05)");
-        assert_eq!(write([1.0; 3], "oklch"), "oklch(100% 0 0)");
-        assert_eq!(write([0.0; 3], "oklch"), "oklch(0% 0 0)");
-        assert_eq!(write([0.5; 3], "oklch"), "oklch(59.82% 0 0)");
+        let write = |color| write(color, Format::Oklch);
+        assert_eq!(write(RED), "oklch(62.8% 0.2577 29.23)");
+        assert_eq!(write([0.0, 1.0, 0.0]), "oklch(86.64% 0.2948 142.5)");
+        assert_eq!(write([0.0, 0.0, 1.0]), "oklch(45.2% 0.3132 264.05)");
+        assert_eq!(write([1.0; 3]), "oklch(100% 0 0)");
+        assert_eq!(write([0.0; 3]), "oklch(0% 0 0)");
+        assert_eq!(write([0.5; 3]), "oklch(59.82% 0 0)");
     }
 
     #[test]
