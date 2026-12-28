@@ -9,8 +9,7 @@ use crate::{
 };
 use anyhow::{Context, Result, bail};
 use nitfix_core::{
-    CATALOG, Feature, FeatureId, Host, Input, InputFilter, Invocation, Key, Kind, Mods, Output, Permission, Signal,
-    Verdict,
+    CATALOG, Feature, FeatureId, Host, Input, InputFilter, Key, Kind, Mods, Output, Permission, Signal, Verdict,
     ipc::{FeatureState, Request, Response},
     settings::Hotkey,
 };
@@ -63,6 +62,8 @@ struct World {
     /// Checks callers like the real app.
     strict: bool,
     disable_fails: bool,
+    /// What features answer when asked for their state.
+    state: Option<fn() -> Result<Option<bool>>>,
     log: Vec<String>,
 }
 
@@ -200,14 +201,22 @@ impl Feature for Probe {
         Ok(())
     }
 
-    fn run(&mut self, invocation: &Invocation, host: &dyn Host) -> Result<Output> {
-        match invocation.args["do"].as_str() {
+    fn run(&mut self, host: &dyn Host) -> Result<Output> {
+        let options = host.options(self.id);
+        let what = options["run"].as_str();
+        match what {
             Some("panic") => panic!("run broke"),
             Some("fail") => bail!("run failed"),
             Some("post") => host.poster(self.id)("posted", json!(1)),
             _ => self.fake.note("run"),
         }
-        Ok(Output { text: Some(invocation.args.to_string()) })
+        Ok(Output { text: what.map(Into::into) })
+    }
+
+    fn state(&self) -> Result<Option<bool>> {
+        // The lock is free again before the answer, which may panic.
+        let answer = self.fake.world().state;
+        answer.map_or(Ok(None), |answer| answer())
     }
 }
 
@@ -294,19 +303,16 @@ fn is_error(response: &Response, text: &str) -> bool {
 fn requests_over_the_socket_reach_the_feature() -> Result<()> {
     use std::os::unix::fs::PermissionsExt;
     let action = pick(Kind::Action, &[], 0);
-    let setup = Setup::new(&[action], json!({}))?;
+    let settings = json!({ "features": { action.slug(): { "options": { "run": "hi" } } } });
+    let setup = Setup::new(&[action], settings)?;
     assert!(matches!(setup.ask(&Request::Ping)?, Response::Pong { pid, .. } if pid == std::process::id()));
     assert_eq!(fs::metadata(setup.dir.path().join("s"))?.permissions().mode() & 0o777, 0o600);
-    let invocation = Invocation { args: json!("hi") };
-    match setup.ask(&Request::Run { id: action, invocation })? {
-        Response::Output { output } => assert_eq!(output, Output { text: Some("\"hi\"".into()) }),
+    match setup.ask(&Request::Run { id: action })? {
+        Response::Output { output } => assert_eq!(output, Output { text: Some("hi".into()) }),
         other => bail!("{other:?}"),
     }
     let other = pick(Kind::Action, &[], 1);
-    assert!(is_error(
-        &setup.ask(&Request::Run { id: other, invocation: Invocation::default() })?,
-        "not part of this version"
-    ));
+    assert!(is_error(&setup.ask(&Request::Run { id: other })?, "not part of this version"));
     let mut stream = UnixStream::connect(setup.dir.path().join("s"))?;
     std::io::Write::write_all(&mut stream, b"{\"op\":\"nonsense\"}\n")?;
     let mut reply = String::new();
@@ -392,10 +398,13 @@ fn a_panic_stops_one_feature_only() -> Result<()> {
     let setup = Setup::new(&[broken, action], enabled(broken, json!({"enable": "panic"})))?;
     let state = setup.state(broken)?;
     assert!(state.enabled && state.problem.is_some_and(|problem| problem.contains("internal error")));
-    let run = |text: &str| Request::Run { id: action, invocation: Invocation { args: json!({"do": text}) } };
-    assert!(is_error(&setup.ask(&run("panic"))?, "internal error"));
+    let run = |what: &str| {
+        setup.ask(&Request::SetOptions { id: action, options: json!({"run": what}) })?;
+        setup.ask(&Request::Run { id: action })
+    };
+    assert!(is_error(&run("panic")?, "internal error"));
     assert!(setup.state(action)?.problem.is_some());
-    assert!(matches!(setup.ask(&run("fine"))?, Response::Output { .. }));
+    assert!(matches!(run("fine")?, Response::Output { .. }));
     assert_eq!(setup.state(action)?.problem, None);
     setup.ask(&Request::SetOptions { id: broken, options: json!({}) })?;
     assert_eq!(setup.state(broken)?.problem, None);
@@ -461,16 +470,35 @@ fn hotkeys_run_actions_and_bad_ones_are_not_saved() -> Result<()> {
 #[test]
 fn a_disabled_action_still_gets_its_own_messages() -> Result<()> {
     let action = pick(Kind::Action, &[], 0);
-    let setup = Setup::new(&[action], json!({}))?;
-    setup.ask(&Request::Run { id: action, invocation: Invocation { args: json!({"do": "post"}) } })?;
+    let settings = json!({ "features": { action.slug(): { "options": { "run": "post" } } } });
+    let setup = Setup::new(&[action], settings)?;
+    setup.ask(&Request::Run { id: action })?;
     setup.fake.until("the message", |world| world.log == ["posted 1"])
+}
+
+#[test]
+fn asking_for_a_state_runs_nothing_and_needs_no_permission() -> Result<()> {
+    let action = pick(Kind::Action, &[Permission::Accessibility], 0);
+    let setup = Setup::new(&[action], json!({}))?;
+    let ask = |answer| {
+        setup.fake.world().state = answer;
+        setup.ask(&Request::State { id: action })
+    };
+    assert!(matches!(ask(None)?, Response::State { on: None }));
+    assert!(matches!(ask(Some(|| Ok(Some(true))))?, Response::State { on: Some(true) }));
+    assert!(matches!(ask(Some(|| Ok(Some(false))))?, Response::State { on: Some(false) }));
+    assert!(is_error(&ask(Some(|| bail!("no microphone")))?, "no microphone"));
+    assert!(setup.fake.log().is_empty());
+    assert!(is_error(&ask(Some(|| panic!("state broke")))?, "internal error"));
+    assert!(setup.state(action)?.problem.is_some());
+    Ok(())
 }
 
 #[test]
 fn only_failures_nobody_else_shows_become_alerts() -> Result<()> {
     let action = pick(Kind::Action, &[Permission::Accessibility], 0);
     let setup = Setup::new(&[action], json!({}))?;
-    let run = Request::Run { id: action, invocation: Invocation::default() };
+    let run = Request::Run { id: action };
     assert!(is_error(&setup.ask(&run)?, "Needs permission: Accessibility"));
     assert!(setup.fake.log().is_empty());
     setup.ask(&Request::Enable { id: action, on: true })?;
@@ -488,7 +516,7 @@ fn a_process_outside_the_bundle_is_refused() -> Result<()> {
     let action = pick(Kind::Action, &[], 0);
     let setup = Setup::new(&[action], json!({}))?;
     setup.fake.world().strict = true;
-    for request in [Request::Ping, Request::List, Request::Run { id: action, invocation: Invocation::default() }] {
+    for request in [Request::Ping, Request::List, Request::Run { id: action }] {
         assert!(is_error(&setup.ask(&request)?, "does not accept requests from other programs"));
     }
     // The answer comes without a request.

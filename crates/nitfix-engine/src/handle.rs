@@ -11,7 +11,7 @@ use crate::{
 };
 use anyhow::{Context, Result, anyhow};
 use nitfix_core::{
-    Feature, FeatureId, Invocation, Output, Permission,
+    Feature, FeatureId, Output, Permission,
     ipc::{FeatureState, Request, Response},
     settings::Hotkey,
 };
@@ -146,10 +146,21 @@ impl EngineHandle {
     }
 
     /// `done` runs on the engine thread.
-    pub fn run(&self, id: FeatureId, invocation: Invocation, done: impl FnOnce(Result<Output>) + Send + 'static) {
-        self.request(Request::Run { id, invocation }, move |response| {
+    pub fn run(&self, id: FeatureId, done: impl FnOnce(Result<Output>) + Send + 'static) {
+        self.request(Request::Run { id }, move |response| {
             done(match response {
                 Response::Output { output } => Ok(output),
+                Response::Error { message } => Err(anyhow!(message)),
+                other => Err(anyhow!("Unexpected answer: {other:?}")),
+            });
+        });
+    }
+
+    /// Whether an action with two states is on. `done` runs on the engine thread.
+    pub fn state(&self, id: FeatureId, done: impl FnOnce(Result<Option<bool>>) + Send + 'static) {
+        self.request(Request::State { id }, move |response| {
+            done(match response {
+                Response::State { on } => Ok(on),
                 Response::Error { message } => Err(anyhow!(message)),
                 other => Err(anyhow!("Unexpected answer: {other:?}")),
             });

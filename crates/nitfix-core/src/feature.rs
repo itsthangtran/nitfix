@@ -36,13 +36,6 @@ pub enum Signal {
     },
 }
 
-/// A request to run a feature once.
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
-pub struct Invocation {
-    #[serde(default)]
-    pub args: Value,
-}
-
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Output {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -58,7 +51,6 @@ pub trait Host {
     fn wake_after(&self, id: FeatureId, delay: Duration, token: u64);
     /// This feature's saved options. `Null` until the user changes one.
     fn options(&self, id: FeatureId) -> Value;
-    fn set_options(&self, id: FeatureId, value: Value);
 }
 
 pub trait Feature: Send {
@@ -78,8 +70,14 @@ pub trait Feature: Send {
         Ok(())
     }
 
-    fn run(&mut self, _invocation: &Invocation, _host: &dyn Host) -> Result<Output> {
+    fn run(&mut self, _host: &dyn Host) -> Result<Output> {
         bail!("{} is not an action", self.id().slug())
+    }
+
+    /// Whether an action with two states is on now. `None` for every other feature. The menu asks each time it
+    /// opens, also without the permissions of the feature.
+    fn state(&self) -> Result<Option<bool>> {
+        Ok(None)
     }
 
     /// Option controls shown under the feature in Settings.

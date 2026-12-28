@@ -2,7 +2,7 @@
 
 use anyhow::Result;
 use nitfix_core::{
-    Feature, FeatureId, Host, Invocation, Output,
+    Feature, FeatureId, Host, Output,
     settings::{Control, OptionSpec},
 };
 use nitfix_platform::{
@@ -17,7 +17,7 @@ impl Feature for PickColor {
         FeatureId::PickColor
     }
 
-    fn run(&mut self, _: &Invocation, host: &dyn Host) -> Result<Output> {
+    fn run(&mut self, host: &dyn Host) -> Result<Output> {
         let options = host.options(self.id());
         color::pick(move |color| {
             let Some(color) = color else { return };

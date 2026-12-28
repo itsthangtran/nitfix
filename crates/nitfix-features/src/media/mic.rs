@@ -2,7 +2,7 @@
 
 use crate::media::state::StateFile;
 use anyhow::{Context, Result};
-use nitfix_core::{Feature, FeatureId, Host, Invocation, Output};
+use nitfix_core::{Feature, FeatureId, Host, Output};
 use nitfix_platform::{
     audio::{self, Device, Direction},
     log, result_panel,
@@ -53,6 +53,12 @@ fn microphone() -> Result<Device> {
     audio::default_device(INPUT).context("There is no microphone")
 }
 
+/// A change that is still in progress counts as done.
+fn muted(work: &Work) -> Result<bool> {
+    let device = microphone()?;
+    Ok(work.wanted.unwrap_or_else(|| is_muted(&device)))
+}
+
 pub struct ToggleMic;
 
 impl Feature for ToggleMic {
@@ -62,19 +68,19 @@ impl Feature for ToggleMic {
 
     /// "on" means the microphone is muted. The change happens on a worker thread, because a
     /// wireless device can take a while. A newer request replaces one that has not begun.
-    fn run(&mut self, invocation: &Invocation, _: &dyn Host) -> Result<Output> {
+    fn run(&mut self, _: &dyn Host) -> Result<Output> {
         let mut work = lock();
-        let device = microphone()?;
-        let mut muted = work.wanted.unwrap_or_else(|| is_muted(&device));
-        if invocation.args["state"] != "get" {
-            muted = !muted;
-            work.wanted = Some(muted);
-            if !work.running {
-                std::thread::Builder::new().name("nitfix-mic".into()).spawn(change)?;
-                work.running = true;
-            }
+        let muted = !muted(&work)?;
+        work.wanted = Some(muted);
+        if !work.running {
+            std::thread::Builder::new().name("nitfix-mic".into()).spawn(change)?;
+            work.running = true;
         }
         Ok(Output { text: Some(if muted { "on" } else { "off" }.into()) })
+    }
+
+    fn state(&self) -> Result<Option<bool>> {
+        muted(&lock()).map(Some)
     }
 }
 

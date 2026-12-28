@@ -7,7 +7,7 @@ use crate::{
 };
 use anyhow::{Result, anyhow, bail};
 use nitfix_core::{
-    Feature, FeatureId, Host, Invocation, Kind, Output, Permission, Signal,
+    Feature, FeatureId, Host, Kind, Output, Permission, Signal,
     ipc::{FeatureState, Request, Response},
     settings::Hotkey,
 };
@@ -184,7 +184,7 @@ impl Runtime {
             Command::Signal(signal) => self.broadcast(&signal),
             Command::Direct(id, signal) => self.direct(id, &signal),
             Command::Hotkey(id) => {
-                if let Err(error) = self.run(id, &Invocation::default()) {
+                if let Err(error) = self.run(id) {
                     self.report(id, &error);
                 }
             }
@@ -212,7 +212,8 @@ impl Runtime {
             Request::Enable { id, on } => done(self.enable(id, on)),
             Request::SetOptions { id, options } => done(self.set_options(id, options)),
             Request::SetHotkey { id, hotkey } => done(self.set_hotkey(id, hotkey)),
-            Request::Run { id, invocation } => self.run(id, &invocation).map(|output| Response::Output { output }),
+            Request::Run { id } => self.run(id).map(|output| Response::Output { output }),
+            Request::State { id } => self.state(id).map(|on| Response::State { on }),
             Request::Permissions => {
                 let (granted, missing) =
                     permissions::ALL.iter().partition(|permission| self.host.system.granted(**permission));
@@ -416,7 +417,7 @@ impl Runtime {
         )
     }
 
-    fn run(&mut self, id: FeatureId, invocation: &Invocation) -> Result<Output> {
+    fn run(&mut self, id: FeatureId) -> Result<Output> {
         let index = self.find(id)?;
         let descriptor = id.descriptor();
         if descriptor.kind == Kind::Behavior && self.slots[index].run != Run::Running {
@@ -428,18 +429,30 @@ impl Runtime {
         if !missing.is_empty() {
             bail!(needs_text(&missing));
         }
-        match self.call(index, |feature, host| feature.run(invocation, host)) {
+        match self.call(index, |feature, host| feature.run(host)) {
             Ok(result) => {
                 if !self.is_enabled(index) {
                     self.set_run(index, Run::Off);
                 }
                 result
             }
-            Err(panic) => {
-                self.crash(index, &panic);
-                bail!("{} stopped after an internal error", descriptor.title)
-            }
+            Err(panic) => Err(self.crash_answer(index, &panic)),
         }
+    }
+
+    /// Needs no permission and no running feature, because the menu shows the answer in any case.
+    fn state(&mut self, id: FeatureId) -> Result<Option<bool>> {
+        let index = self.find(id)?;
+        match self.call(index, |feature, _| feature.state()) {
+            Ok(result) => result,
+            Err(panic) => Err(self.crash_answer(index, &panic)),
+        }
+    }
+
+    /// Stops a feature that panicked in a request. The error is the answer.
+    fn crash_answer(&mut self, index: usize, panic: &str) -> anyhow::Error {
+        self.crash(index, panic);
+        anyhow!("{} stopped after an internal error", self.slots[index].id.descriptor().title)
     }
 
     fn broadcast(&mut self, signal: &Signal) {

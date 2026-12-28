@@ -1,8 +1,7 @@
 use nitfix_app::ui::{Command, Event, State, questions};
-use nitfix_core::{FeatureId, Invocation, Output, ipc::FeatureState};
+use nitfix_core::{FeatureId, ipc::FeatureState};
 use nitfix_engine::{Engine, EngineHandle, StartError, Started};
 use nitfix_platform::{log, panels, ui};
-use serde_json::json;
 use std::{
     process::ExitCode,
     sync::{
@@ -71,16 +70,12 @@ impl Shell {
         let (answered, answers) = mpsc::channel();
         for id in questions(&self.engine.snapshot()) {
             let (shell, answered) = (Arc::clone(self), answered.clone());
-            let invocation = Invocation { args: json!({"state": "get"}) };
-            self.engine.run(id, invocation, move |result| {
+            self.engine.state(id, move |result| {
                 // A feature that cannot tell stays unmarked.
-                if let Ok(Output { text: Some(text) }) = result
-                    && text == "on"
-                {
-                    shell.state().set_on(id);
-                    if answered.send(()).is_err() {
-                        shell.update(|_| {});
-                    }
+                let on = matches!(result, Ok(Some(true)));
+                let changed = shell.state().set_on(id, on);
+                if changed && answered.send(()).is_err() {
+                    shell.update(|_| {});
                 }
             });
         }
@@ -90,7 +85,7 @@ impl Shell {
     }
 
     fn run(&self, id: FeatureId) {
-        self.engine.run(id, Invocation::default(), move |result| {
+        self.engine.run(id, move |result| {
             if let Err(error) = result {
                 panels::failure(&format!("{} did not work", id.descriptor().title), &error);
             }

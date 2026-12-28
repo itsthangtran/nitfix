@@ -2,7 +2,6 @@
 
 use crate::{router::Change, runtime::Command, store::Store, system::System};
 use nitfix_core::{FeatureId, Host, InputFilter, Signal};
-use nitfix_platform::log;
 use serde_json::Value;
 use std::{
     cell::RefCell,
@@ -120,13 +119,5 @@ impl Host for EngineHost {
 
     fn options(&self, id: FeatureId) -> Value {
         self.state.borrow().store.entry(id).map_or(Value::Null, |entry| entry.options.clone())
-    }
-
-    fn set_options(&self, id: FeatureId, value: Value) {
-        let mut state = self.state.borrow_mut();
-        match state.store.update(id, |entry| entry.options = value) {
-            Ok(()) => state.changed = true,
-            Err(error) => log::error(format_args!("{}: {error:#}", id.slug())),
-        }
     }
 }

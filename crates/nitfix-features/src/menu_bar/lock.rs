@@ -1,7 +1,7 @@
 //! Cleaning mode and Cat mode. Both lock all input; only the first one blacks out the screen.
 
 use anyhow::Result;
-use nitfix_core::{Feature, FeatureId, Host, Invocation, Output};
+use nitfix_core::{Feature, FeatureId, Host, Output};
 use nitfix_platform::input_lock::InputLock;
 use std::time::Duration;
 
@@ -32,7 +32,7 @@ impl Feature for LockMode {
         Ok(())
     }
 
-    fn run(&mut self, _: &Invocation, _: &dyn Host) -> Result<Output> {
+    fn run(&mut self, _: &dyn Host) -> Result<Output> {
         let (text, limit) = if self.black {
             ("Press Command six times to finish.\nEnds by itself after 10 minutes.", 10 * MINUTE)
         } else {

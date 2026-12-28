@@ -2,7 +2,7 @@
 //! One request per connection, one response, then close.
 
 use crate::{
-    FeatureId, Invocation, Output,
+    FeatureId, Output,
     settings::{Hotkey, OptionSpec},
 };
 use serde::{Deserialize, Serialize};
@@ -29,8 +29,10 @@ pub enum Request {
     },
     Run {
         id: FeatureId,
-        #[serde(default)]
-        invocation: Invocation,
+    },
+    /// Asks an action with two states whether it is on, without running it.
+    State {
+        id: FeatureId,
     },
     Permissions,
 }
@@ -39,11 +41,27 @@ pub enum Request {
 #[serde(tag = "status", rename_all = "kebab-case")]
 pub enum Response {
     Ok,
-    Pong { version: String, pid: u32 },
-    Features { features: Vec<FeatureState> },
-    Output { output: Output },
-    Permissions { granted: Vec<crate::Permission>, missing: Vec<crate::Permission> },
-    Error { message: String },
+    Pong {
+        version: String,
+        pid: u32,
+    },
+    Features {
+        features: Vec<FeatureState>,
+    },
+    Output {
+        output: Output,
+    },
+    /// `None` when the feature has no two states.
+    State {
+        on: Option<bool>,
+    },
+    Permissions {
+        granted: Vec<crate::Permission>,
+        missing: Vec<crate::Permission>,
+    },
+    Error {
+        message: String,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

@@ -2,7 +2,7 @@
 
 use crate::finder::in_background;
 use anyhow::{Result, bail};
-use nitfix_core::{Feature, FeatureId, Host, Invocation, Output};
+use nitfix_core::{Feature, FeatureId, Host, Output};
 use nitfix_platform::eject;
 use std::{path::Path, thread, time::Duration};
 
@@ -16,7 +16,7 @@ impl Feature for EjectAll {
         FeatureId::EjectAllDisks
     }
 
-    fn run(&mut self, _invocation: &Invocation, _host: &dyn Host) -> Result<Output> {
+    fn run(&mut self, _host: &dyn Host) -> Result<Output> {
         in_background(self.id(), eject_all)?;
         Ok(Output::default())
     }

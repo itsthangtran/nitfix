@@ -3,7 +3,7 @@
 use crate::hotkey;
 use anyhow::{Context, Result, bail};
 use nitfix_core::{
-    FeatureId, Invocation, Permission,
+    FeatureId, Permission,
     ipc::{Request, Response},
 };
 use serde_json::Value;
@@ -19,6 +19,7 @@ Usage: nitfixctl <command>
   set <slug> <json>                         Replace a feature's options
   hotkey <slug> <key|none>                  Set or clear a hotkey, such as cmd+shift+k
   run <slug>                                Run a feature once
+  state <slug>                              Print on or off, or nothing for a feature without a state
   permissions                               Show granted and missing permissions
 ";
 
@@ -47,7 +48,8 @@ pub fn parse(args: &[String]) -> Result<Command> {
         ("hotkey", [slug, key]) => {
             Request::SetHotkey { id: feature(slug)?, hotkey: (key != "none").then(|| hotkey::parse(key)).transpose()? }
         }
-        ("run", [slug]) => Request::Run { id: feature(slug)?, invocation: Invocation::default() },
+        ("run", [slug]) => Request::Run { id: feature(slug)? },
+        ("state", [slug]) => Request::State { id: feature(slug)? },
         ("permissions", []) => Request::Permissions,
         _ => bail!("{USAGE}"),
     };
@@ -83,6 +85,11 @@ pub fn render(response: Response, json: bool) -> Result<String> {
                 writeln!(out, "{text}")?;
             }
         }
+        Response::State { on } => {
+            if let Some(on) = on {
+                writeln!(out, "{}", if on { "on" } else { "off" })?;
+            }
+        }
         Response::Permissions { granted, missing } => {
             for (state, list) in [("granted", granted), ("missing", missing)] {
                 for permission in list {
@@ -116,10 +123,18 @@ mod tests {
             &["enable", "no-such-feature"],
             &["set", slug, "{oops"],
             &["run", slug, "extra"],
+            &["state"],
             &["hotkey", slug, "k"],
         ] {
             let args: Vec<String> = line.iter().map(|arg| (*arg).to_owned()).collect();
             assert!(parse(&args).is_err(), "{line:?} was accepted");
+        }
+    }
+
+    #[test]
+    fn a_state_prints_one_word_or_nothing() {
+        for (on, text) in [(Some(true), "on\n"), (Some(false), "off\n"), (None, "")] {
+            assert_eq!(render(Response::State { on }, false).unwrap(), text);
         }
     }
 

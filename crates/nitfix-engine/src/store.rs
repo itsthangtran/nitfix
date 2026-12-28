@@ -216,6 +216,19 @@ mod tests {
     }
 
     #[test]
+    fn a_session_saved_by_an_older_version_is_harmless() -> Result<()> {
+        let dir = TempDir::new()?;
+        let path = dir.path().join("settings.json");
+        let id = FeatureId::KeepAwake;
+        let options = json!({"session": {"pid": 1}, "kept": 1});
+        fs::write(&path, json!({"features": {id.slug(): {"enabled": true, "options": options}}}).to_string())?;
+        let store = Store::load(path)?;
+        assert_eq!(store.entry(id), Some(&Entry { enabled: true, hotkey: None, options }));
+        assert!(damaged_copies(&dir)?.is_empty());
+        Ok(())
+    }
+
+    #[test]
     fn one_bad_entry_does_not_lose_the_others() -> Result<()> {
         let dir = TempDir::new()?;
         let path = dir.path().join("settings.json");

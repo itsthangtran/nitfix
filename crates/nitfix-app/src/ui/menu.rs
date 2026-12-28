@@ -1,14 +1,9 @@
 //! The actions in the menu bar menu. Swift adds the rows of the app itself.
 
 use super::{model::Shortcut, names};
-use nitfix_core::{FeatureId, Group, ipc::FeatureState};
+use nitfix_core::{FeatureId, Group, Kind, ipc::FeatureState};
 use serde::Serialize;
-use serde_json::Value;
 use std::collections::HashSet;
-
-/// Actions with two states that answer `{"state": "get"}`. Others may do their work when asked, so
-/// only these are ever asked.
-const ASKED: [FeatureId; 2] = [FeatureId::ToggleMicMute, FeatureId::DesktopIconsToggle];
 
 #[derive(Debug, PartialEq, Serialize)]
 pub struct MenuRow {
@@ -20,13 +15,8 @@ pub struct MenuRow {
 
 /// The features to ask for their state each time the menu opens.
 pub fn questions(features: &[FeatureState]) -> impl Iterator<Item = FeatureId> {
-    features.iter().filter(|state| state.enabled && ASKED.contains(&state.id)).map(|state| state.id)
-}
-
-/// Whether the Mac is kept awake now. A session with another process id is from before a crash.
-fn awake(state: &FeatureState) -> bool {
-    let pid = state.options.get("session").and_then(|session| session.get("pid")).and_then(Value::as_u64);
-    pid == Some(u64::from(std::process::id()))
+    let shown = features.iter().filter(|state| state.enabled && state.id.descriptor().kind == Kind::Action);
+    shown.map(|state| state.id)
 }
 
 /// Groups of rows. `on` holds the features that answered that they are on.
@@ -43,7 +33,7 @@ fn row(state: &FeatureState, on: &HashSet<FeatureId>) -> MenuRow {
     MenuRow {
         id: entry.slug,
         title: entry.title,
-        checked: if state.id == FeatureId::KeepAwake { awake(state) } else { on.contains(&state.id) },
+        checked: on.contains(&state.id),
         shortcut: state.hotkey.and_then(Shortcut::new),
     }
 }
@@ -52,7 +42,6 @@ fn row(state: &FeatureState, on: &HashSet<FeatureId>) -> MenuRow {
 mod tests {
     use super::*;
     use crate::ui::state::tests::features;
-    use serde_json::json;
 
     /// Each row as its id, with a mark when checked.
     fn shape(features: &[FeatureState], on: &[FeatureId]) -> Vec<Vec<String>> {
@@ -81,18 +70,14 @@ mod tests {
     }
 
     #[test]
-    fn features_that_are_off_are_neither_listed_nor_asked() {
+    fn exactly_the_features_in_the_menu_are_asked() {
         assert!(menu(&features(false), &HashSet::new()).is_empty());
         assert_eq!(questions(&features(false)).count(), 0);
-        assert_eq!(questions(&features(true)).collect::<Vec<_>>(), ASKED);
-    }
-
-    #[test]
-    fn a_session_from_before_a_crash_does_not_count_as_awake() {
-        for (pid, shown) in [(std::process::id(), "keep-awake ✓"), (1, "keep-awake")] {
-            let mut features = features(true);
-            features[FeatureId::KeepAwake as usize].options = json!({"session": {"pid": pid}});
-            assert_eq!(shape(&features, &[])[0][0], shown);
-        }
+        let features = features(true);
+        let mut listed: Vec<_> = menu(&features, &HashSet::new()).iter().flatten().map(|row| row.id).collect();
+        let mut asked: Vec<_> = questions(&features).map(FeatureId::slug).collect();
+        listed.sort_unstable();
+        asked.sort_unstable();
+        assert_eq!(asked, listed);
     }
 }
