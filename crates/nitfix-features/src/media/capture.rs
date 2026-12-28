@@ -1,7 +1,7 @@
 //! Text and codes from a part of the screen.
 
 use anyhow::{Context, Result, bail};
-use nitfix_core::{Feature, FeatureId, Host, Invocation, Output};
+use nitfix_core::{Feature, FeatureId, Host, Output};
 use nitfix_platform::{log, ocr, pasteboard, process, result_panel, vision};
 use std::{
     fs,
@@ -34,7 +34,7 @@ impl Feature for Capture {
         }
     }
 
-    fn run(&mut self, _: &Invocation, _: &dyn Host) -> Result<Output> {
+    fn run(&mut self, _: &dyn Host) -> Result<Output> {
         let job = self.0;
         let turn = Turn::take().context("A region is already being selected")?;
         thread::Builder::new().name("nitfix-capture".into()).spawn(move || {

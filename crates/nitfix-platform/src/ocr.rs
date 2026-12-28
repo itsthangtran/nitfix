@@ -30,6 +30,7 @@ pub fn text(image: &[u8]) -> Result<String> {
 pub fn to_png(image: &[u8]) -> Option<Vec<u8>> {
     autoreleasepool(|_| {
         let picture = NSBitmapImageRep::imageRepWithData(&NSData::with_bytes(image))?;
+        // SAFETY: The properties are empty, so none has a wrong type.
         let png =
             unsafe { picture.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) }?;
         Some(png.to_vec())

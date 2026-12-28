@@ -15,6 +15,7 @@ pub const ALL: [Permission; 3] = [Permission::Accessibility, Permission::ScreenR
 /// Never prompts. `Automation` means control of Finder.
 pub fn check(permission: Permission) -> bool {
     match permission {
+        // SAFETY: Takes nothing and only asks the system about this process.
         Permission::Accessibility => unsafe { AXIsProcessTrusted() },
         Permission::ScreenRecording => CGPreflightScreenCaptureAccess(),
         Permission::Automation => automation("com.apple.finder", false).unwrap_or(false),
@@ -26,7 +27,9 @@ pub fn check(permission: Permission) -> bool {
 pub fn request(permission: Permission) -> Result<()> {
     match permission {
         Permission::Accessibility => {
+            // SAFETY: A constant that HIServices sets before our code runs and never changes.
             let options = CFDictionary::from_slices(&[unsafe { kAXTrustedCheckOptionPrompt }], &[CFBoolean::new(true)]);
+            // SAFETY: The one key is a string that AXUIElement.h pairs with a `CFBoolean`, as here.
             unsafe { AXIsProcessTrustedWithOptions(Some(options.as_opaque())) };
         }
         Permission::ScreenRecording => {
@@ -76,6 +79,7 @@ fn automation(bundle: &str, ask: bool) -> Result<bool> {
     if address.is_null() {
         bail!("{bundle} cannot be addressed");
     }
+    // SAFETY: Not null. The address points into `target`, which lives until this function returns.
     match unsafe { AEDeterminePermissionToAutomateTarget(address, ANY, ANY, ask) } {
         0 => Ok(true),
         DENIED | NEEDS_CONSENT => Ok(false),

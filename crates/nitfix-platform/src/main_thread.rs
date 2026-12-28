@@ -66,6 +66,7 @@ pub fn wait<T>(rx: &Receiver<T>, timeout: Duration) -> Option<T> {
             Err(RecvTimeoutError::Disconnected) => return None,
             Err(RecvTimeoutError::Timeout) if Instant::now() >= deadline => return None,
             Err(RecvTimeoutError::Timeout) => {
+                // SAFETY: A constant that CoreFoundation sets before our code runs and never changes.
                 CFRunLoop::run_in_mode(unsafe { kCFRunLoopDefaultMode }, 0.01, true);
             }
         }
@@ -75,11 +76,12 @@ pub fn wait<T>(rx: &Receiver<T>, timeout: Duration) -> Option<T> {
 /// Moves a value that Apple documents as usable or releasable on another thread.
 pub(crate) struct AssertSend<T>(T);
 
+// SAFETY: `new` is the only way to make one, and its caller promises that `T` may move.
 unsafe impl<T> Send for AssertSend<T> {}
 
 impl<T> AssertSend<T> {
     /// # Safety
-    /// The caller guarantees `value` may be used on the thread that takes it out.
+    /// The caller guarantees that `value` may be used and dropped on every thread it is moved to.
     pub unsafe fn new(value: T) -> Self {
         Self(value)
     }

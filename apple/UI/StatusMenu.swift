@@ -25,7 +25,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     /// Asks what is on before the menu shows. The answer comes back through `update`.
     func menuNeedsUpdate(_: NSMenu) {
-        store.send("menu-opened")
+        store.send(.menuOpened)
         rebuild()
     }
 
@@ -69,11 +69,11 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     @objc private func runFeature(_ item: NSMenuItem) {
-        if let id = item.representedObject as? String { store.send("run", ["id": id]) }
+        if let id = item.representedObject as? String { store.send(.run(id: id)) }
     }
 
     @objc private func settings() { openSettings() }
-    @objc private func launchAtLogin() { store.send("launch-at-login", ["on": !store.model.login]) }
+    @objc private func launchAtLogin() { store.send(.launchAtLogin(on: !store.model.login)) }
     @objc private func quit() { NSApp.terminate(nil) }
 }
 

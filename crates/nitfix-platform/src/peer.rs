@@ -32,12 +32,15 @@ fn status(code: i32, what: &str) -> Result<()> {
 /// Takes over a result that the Security framework created.
 fn owned<T: objc2_core_foundation::Type>(raw: *const T, what: &str) -> Result<CFRetained<T>> {
     let raw = NonNull::new(raw.cast_mut()).with_context(|| what.to_owned())?;
+    // SAFETY: Not null. Every caller, all in this file, passes what a Create or Copy function stored
+    // after it reported success: a live object of this type with one reference that is ours.
     Ok(unsafe { CFRetained::from_raw(raw) })
 }
 
 fn on_disk(code: &SecCode) -> Result<CFRetained<SecStaticCode>> {
     let mut found = ptr::null();
     let what = "The code has no file";
+    // SAFETY: `found` is a local that can take the one object pointer the call stores.
     status(unsafe { code.copy_static_code(SecCSFlags::DefaultFlags, NonNull::from(&mut found)) }, what)?;
     owned(found, what)
 }
@@ -45,6 +48,7 @@ fn on_disk(code: &SecCode) -> Result<CFRetained<SecStaticCode>> {
 fn location(code: &SecStaticCode) -> Result<PathBuf> {
     let mut url: *const CFURL = ptr::null();
     let what = "The code has no location";
+    // SAFETY: `url` is a local that can take the one object pointer the call stores.
     status(unsafe { SecCode::copy_path(code, SecCSFlags::DefaultFlags, NonNull::from(&mut url)) }, what)?;
     Ok(owned(url, what)?.to_file_path().context(what)?.canonicalize()?)
 }
@@ -53,6 +57,7 @@ fn at(path: &Path) -> Result<CFRetained<SecStaticCode>> {
     let url = CFURL::from_file_path(path).context("The path is not valid")?;
     let mut found = ptr::null();
     let what = format!("{} is not signed", path.display());
+    // SAFETY: `found` is a local that can take the one object pointer the call stores.
     let made = unsafe { SecStaticCode::create_with_path(&url, SecCSFlags::DefaultFlags, NonNull::from(&mut found)) };
     status(made, &what)?;
     owned(found, &what)
@@ -61,9 +66,13 @@ fn at(path: &Path) -> Result<CFRetained<SecStaticCode>> {
 fn code_hash(code: &SecStaticCode) -> Result<String> {
     let mut info: *const CFDictionary = ptr::null();
     let what = "The code has no signature";
+    // SAFETY: `info` is a local that can take the one object pointer the call stores.
     let read = unsafe { SecCode::copy_signing_information(code, SecCSFlags::DefaultFlags, NonNull::from(&mut info)) };
     status(read, what)?;
+    // SAFETY: SecCode.h names string keys for this dictionary, and every value is a CF object. The one
+    // read here is checked with `downcast_ref`.
     let info: CFRetained<CFDictionary<CFString, CFType>> = unsafe { CFRetained::cast_unchecked(owned(info, what)?) };
+    // SAFETY: A constant that Security sets before our code runs and never changes.
     let hash = info.get(unsafe { kSecCodeInfoUnique }).context(what)?;
     let hash = hash.downcast_ref::<CFData>().context(what)?;
     Ok(hash.to_vec().iter().fold(String::new(), |mut text, byte| {
@@ -78,6 +87,7 @@ fn requirement(text: &str) -> Result<CFRetained<SecRequirement>> {
     let what = "The code requirement is not valid";
     let text = CFString::from_str(text);
     let flags = SecCSFlags::DefaultFlags;
+    // SAFETY: `made` is a local that can take the one object pointer the call stores.
     status(unsafe { SecRequirement::create_with_string(&text, flags, NonNull::from(&mut made)) }, what)?;
     owned(made, what)
 }
@@ -85,6 +95,8 @@ fn requirement(text: &str) -> Result<CFRetained<SecRequirement>> {
 fn audit_token(stream: &UnixStream) -> Result<AuditToken> {
     let mut token = AuditToken::default();
     let mut size = size_of::<AuditToken>() as libc::socklen_t;
+    // SAFETY: `stream` keeps the descriptor open. The kernel writes at most `size` bytes, the size of
+    // `token`, and any bytes are a valid `[u32; 8]`. A shorter answer is refused below.
     let read = unsafe {
         libc::getsockopt(
             stream.as_raw_fd(),
@@ -107,9 +119,11 @@ impl Trusted {
     pub fn load(parts: &[(&str, &str)]) -> Result<Self> {
         let mut own = ptr::null_mut();
         let what = "This process is not signed";
+        // SAFETY: `own` is a local that can take the one object pointer the call stores.
         status(unsafe { SecCode::copy_self(SecCSFlags::DefaultFlags, NonNull::from(&mut own)) }, what)?;
         let own = owned(own, what)?;
         // Compares the file on disk with the code that is running.
+        // SAFETY: `own` is a live code object that we hold, and no requirement is allowed.
         let valid = unsafe { own.check_validity(SecCSFlags::DefaultFlags, None) };
         status(valid, "The app on disk is not the one that is running")?;
         Self::inside(&*on_disk(&own)?, parts)
@@ -127,6 +141,8 @@ impl Trusted {
             })
             .collect::<Result<Vec<_>>>()?;
         let nested = SecCSFlags(kSecCSCheckNestedCode);
+        // SAFETY: `app` is a live static code object that the caller holds, the kind that nested code
+        // can be checked for, and no requirement is allowed.
         status(unsafe { app.check_validity(nested, None) }, "The app bundle was changed after it was signed")?;
         Ok(Self(parts))
     }
@@ -136,9 +152,12 @@ impl Trusted {
         let token = audit_token(stream)?;
         let bytes: Vec<u8> = token.iter().flat_map(|word| word.to_ne_bytes()).collect();
         let bytes = CFData::from_bytes(&bytes);
+        // SAFETY: A constant that Security sets before our code runs and never changes.
         let attributes = CFDictionary::from_slices(&[unsafe { kSecGuestAttributeAudit }], &[&*bytes]);
         let mut code = ptr::null_mut();
         let what = "The caller has no code identity";
+        // SAFETY: The dictionary pairs the audit key with `CFData` of a whole audit token, as that key
+        // requires. No host means the system. `code` can take the one object pointer the call stores.
         let found = unsafe {
             SecCode::copy_guest_with_attributes(
                 None,
@@ -153,6 +172,7 @@ impl Trusted {
         // The hash names the exact code. The path says nothing more: macOS may run a downloaded app
         // from a temporary place.
         for part in &self.0 {
+            // SAFETY: We hold the code object, and the requirement lives until the call returns.
             let valid = unsafe { code.check_validity(SecCSFlags::DefaultFlags, Some(&*requirement(part)?)) };
             if valid == 0 {
                 return Ok(());

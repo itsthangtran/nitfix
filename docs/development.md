@@ -11,7 +11,7 @@ cargo xtask bundle --sign -
 open build/Nitfix.app
 ```
 
-`cargo xtask check` runs formatting, lints, tests and the crate boundary check.
+`cargo xtask check` runs formatting, lints, tests, the crate boundary check, and `cargo xtask contract`, which checks that Rust and Swift agree on the JSON between them.
 
 ## How it is built
 

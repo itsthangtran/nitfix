@@ -19,11 +19,13 @@ pub fn to_json(value: &CFType) -> Result<Value> {
         return number.as_i64().map(Value::from).ok_or_else(|| anyhow!("number is too large"));
     }
     if let Some(array) = value.downcast_ref::<CFArray>() {
-        // Property list containers only hold CF objects.
+        // SAFETY: Property list containers only hold CF objects, and the generic type changes no
+        // layout. The reference lives no longer than `value`.
         let array = unsafe { &*(&raw const *array).cast::<CFArray<CFType>>() };
         return array.iter().map(|item| to_json(&item)).collect::<Result<_>>().map(Value::Array);
     }
     if let Some(dictionary) = value.downcast_ref::<CFDictionary>() {
+        // SAFETY: As for the array, and the keys of a property list are strings.
         let dictionary = unsafe { &*(&raw const *dictionary).cast::<CFDictionary<CFString, CFType>>() };
         let (keys, values) = dictionary.to_vecs();
         let mut map = Map::with_capacity(keys.len());
@@ -50,6 +52,7 @@ pub fn from_json(value: &Value) -> Result<CFRetained<CFType>> {
         Value::String(text) => CFString::from_str(text).into(),
         Value::Array(items) => {
             let items = items.iter().map(from_json).collect::<Result<Vec<_>>>()?;
+            // SAFETY: Every CF object is a `CFType`, and the array retains its items.
             unsafe { CFRetained::cast_unchecked(CFArray::from_retained_objects(&items)) }
         }
         Value::Object(map) => {
@@ -59,6 +62,7 @@ pub fn from_json(value: &Value) -> Result<CFRetained<CFType>> {
                 &keys.iter().map(|key| &**key).collect::<Vec<_>>(),
                 &values.iter().map(|value| &**value).collect::<Vec<_>>(),
             );
+            // SAFETY: Every CF object is a `CFType`, and the dictionary retains its keys and values.
             unsafe { CFRetained::cast_unchecked(dictionary) }
         }
     })

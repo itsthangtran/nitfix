@@ -1,5 +1,6 @@
 mod boundaries;
 mod bundle;
+mod contract;
 mod coverage;
 mod dist;
 mod plist;
@@ -17,8 +18,9 @@ const USAGE: &str = "cargo xtask <command>
   dist                                    Zip a release signed with the release key into build/dist
   publish                                 Upload that zip as a draft release of the pushed tag
   notarize                                Zip a Developer ID signed, notarized release into build/dist
-  check                                   Format, lint, test and boundary checks
+  check                                   Format, lint, test, contract and boundary checks
   boundaries                              Check which crates may touch Apple APIs
+  contract                                Check that Rust and Swift agree on the model and the events
   coverage                                Check that every catalog row has one feature and a current status
   status                                  Rewrite docs/features.md";
 
@@ -37,6 +39,7 @@ fn main() -> Result<()> {
         ["notarize"] => dist::notarize(&workspace),
         ["check"] => check(&workspace),
         ["boundaries"] => boundaries::check(&workspace),
+        ["contract"] => contract::check(&workspace),
         ["coverage"] => coverage::check(&workspace),
         ["status"] => status::write(&workspace),
         _ => bail!("{USAGE}"),
@@ -56,6 +59,7 @@ fn check(workspace: &Workspace) -> Result<()> {
         "warnings",
     ]))?;
     run(cargo(workspace).args(["test", "--workspace"]))?;
+    contract::check(workspace)?;
     no_captures(workspace)?;
     boundaries::check(workspace)
 }

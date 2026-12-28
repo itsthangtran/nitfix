@@ -29,18 +29,8 @@ pub enum Signal {
     Timer {
         token: u64,
     },
-    /// Posted by this feature's own input filter.
-    Custom {
-        name: &'static str,
-        data: Value,
-    },
-}
-
-/// A request to run a feature once.
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
-pub struct Invocation {
-    #[serde(default)]
-    pub args: Value,
+    /// Posted by this feature's own input filter. [`crate::message::read`] gives it its type back.
+    Custom(Value),
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -53,12 +43,11 @@ pub struct Output {
 pub trait Host {
     fn add_filter(&self, id: FeatureId, filter: Box<dyn InputFilter>);
     fn remove_filters(&self, id: FeatureId);
-    /// Cloneable sender for filters and worker threads. Arrives as `Signal::Custom`.
-    fn poster(&self, id: FeatureId) -> Box<dyn Fn(&'static str, Value) + Send + Sync>;
+    /// Sender for filters and worker threads. Features use [`crate::message::poster`], which keeps the type.
+    fn poster(&self, id: FeatureId) -> Box<dyn Fn(Value) + Send + Sync>;
     fn wake_after(&self, id: FeatureId, delay: Duration, token: u64);
     /// This feature's saved options. `Null` until the user changes one.
     fn options(&self, id: FeatureId) -> Value;
-    fn set_options(&self, id: FeatureId, value: Value);
 }
 
 pub trait Feature: Send {
@@ -78,8 +67,14 @@ pub trait Feature: Send {
         Ok(())
     }
 
-    fn run(&mut self, _invocation: &Invocation, _host: &dyn Host) -> Result<Output> {
+    fn run(&mut self, _host: &dyn Host) -> Result<Output> {
         bail!("{} is not an action", self.id().slug())
+    }
+
+    /// Whether an action with two states is on now. `None` for every other feature. The menu asks each time it
+    /// opens, also without the permissions of the feature.
+    fn state(&self) -> Result<Option<bool>> {
+        Ok(None)
     }
 
     /// Option controls shown under the feature in Settings.

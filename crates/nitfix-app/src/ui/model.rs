@@ -18,7 +18,7 @@ use serde_json::Value;
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Model {
-    pub screen: &'static str,
+    pub screen: ScreenName,
     pub fixes: Vec<Section>,
     pub actions: Vec<Section>,
     pub needs: Vec<NeedRow>,
@@ -30,6 +30,14 @@ pub struct Model {
     pub notice: Option<String>,
     pub menu: Vec<Vec<MenuRow>>,
     pub version: &'static str,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ScreenName {
+    Welcome,
+    Access,
+    Settings,
 }
 
 #[derive(Debug, Serialize)]
@@ -98,9 +106,9 @@ pub struct NeedRow {
 impl State {
     pub fn model(&self) -> Model {
         let (screen, chosen, choose_login) = match &self.screen {
-            Screen::Welcome { fixes, login } => ("welcome", Some(fixes), *login),
-            Screen::Access => ("access", None, false),
-            Screen::Settings => ("settings", None, false),
+            Screen::Welcome { fixes, login } => (ScreenName::Welcome, Some(fixes), *login),
+            Screen::Access => (ScreenName::Access, None, false),
+            Screen::Settings => (ScreenName::Settings, None, false),
         };
         let rows = |shown: &dyn Fn(&FeatureState) -> bool| {
             let shown = self.features.iter().filter(|state| shown(state));

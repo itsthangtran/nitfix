@@ -37,9 +37,13 @@ pub fn failure(title: &str, error: &anyhow::Error) {
     let Some(message) = failure_text(error) else { return };
     let open = Open::new(&message);
     let waiting = show(title, &message).and_then(|dialog| {
+        // SAFETY: We hold the only reference. It moves to the one thread that waits for the answer and
+        // releases it, so two threads never use it at the same time.
         let dialog = unsafe { main_thread::AssertSend::new(dialog) };
         // The dialog closes when its object goes away, so a thread keeps it until the answer.
         std::thread::Builder::new().name("nitfix-alert".into()).spawn(move || {
+            // SAFETY: The thread owns the dialog during the call, and the flags go to a temporary that
+            // lives as long.
             unsafe { dialog.get().receive_response(0.0, &mut 0) };
             drop(open);
         })?;
@@ -60,6 +64,7 @@ fn failure_text(error: &anyhow::Error) -> Option<String> {
 }
 
 fn show(title: &str, message: &str) -> Result<CFRetained<CFUserNotification>> {
+    // SAFETY: Constants that CoreFoundation sets before our code runs and never changes.
     let mut content: Vec<(Option<&CFString>, CFRetained<CFType>)> = unsafe {
         vec![
             (kCFUserNotificationAlertHeaderKey, CFString::from_str(title).into()),
@@ -69,6 +74,7 @@ fn show(title: &str, message: &str) -> Result<CFRetained<CFUserNotification>> {
     };
     // Without it the system shows a placeholder.
     if let Some(icon) = icon() {
+        // SAFETY: A constant that CoreFoundation sets before our code runs and never changes.
         content.push((unsafe { kCFUserNotificationIconURLKey }, icon.into()));
     }
     let keys: Vec<&CFString> = content.iter().filter_map(|(key, _)| *key).collect();
@@ -76,6 +82,8 @@ fn show(title: &str, message: &str) -> Result<CFRetained<CFUserNotification>> {
     let content = CFDictionary::from_slices(&keys, &values);
     let mut error = 0;
     let level = kCFUserNotificationPlainAlertLevel;
+    // SAFETY: The keys are the strings that CFUserNotification.h names, with the text or URL that each
+    // one needs. `error` is a local `SInt32` that the call fills.
     unsafe { CFUserNotification::new(None, 0.0, level, &mut error, Some(content.as_opaque())) }
         .ok_or_else(|| anyhow!("The dialog could not be shown ({error})"))
 }

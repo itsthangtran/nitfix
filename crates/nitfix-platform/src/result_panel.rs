@@ -104,6 +104,8 @@ fn hud(main: MainThreadMarker) -> Hud {
         NSBackingStoreType::Buffered,
         true,
     );
+    // SAFETY: False is the sound value: `Retained` gives up our reference, and a panel that also
+    // released itself on close would give it up a second time.
     unsafe { window.setReleasedWhenClosed(false) };
     window.setLevel(STATUS);
     window.setHidesOnDeactivate(false);

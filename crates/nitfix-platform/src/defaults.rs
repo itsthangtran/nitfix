@@ -24,6 +24,7 @@ impl Domain {
 
     fn with<R>(&self, work: impl FnOnce(&CFString, &CFString, &CFString) -> R) -> R {
         let name = CFString::from_str(&self.0);
+        // SAFETY: Constants that CoreFoundation sets before our code runs and never changes.
         unsafe { work(&name, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) }
     }
 
@@ -46,6 +47,8 @@ impl Domain {
         }
         let value = value.map(cf::from_json).transpose()?;
         let saved = self.with(|app, user, host| {
+            // SAFETY: The value is a property list, because `cf::from_json` makes nothing else, or null to
+            // remove the key. The names are strings, and all of them live through the call.
             unsafe { CFPreferencesSetValue(&CFString::from_str(key), value.as_deref(), app, user, host) };
             CFPreferencesSynchronize(app, user, host)
         });

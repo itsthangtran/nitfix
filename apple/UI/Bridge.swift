@@ -15,46 +15,38 @@ final class Store {
     @ObservationIgnored private var sending = false
 
     /// Events made while another one is answered wait for their turn.
-    func send(_ event: String, _ values: [String: Any] = [:]) {
+    func send(_ event: Event) {
         if sending {
-            let values = Unchecked(values)
-            DispatchQueue.main.async { self.send(event, values.value) }
+            DispatchQueue.main.async { self.send(event) }
             return
         }
         sending = true
-        let answer = call(event, values)
+        let answer = call(event)
         sending = false
         if let answer { show(answer) }
     }
 
     /// Quitting cannot wait, and nothing is shown any more.
     func quit() {
-        _ = call("quit", [:])
+        _ = call(.quit)
     }
 
     func show(_ json: Data) {
         do {
-            model = try JSONDecoder().decode(Model.self, from: json)
+            model = try Model(json: json)
             changed()
         } catch {
             NSLog("Nitfix cannot show its state: \(error)")
         }
     }
 
-    private func call(_ event: String, _ values: [String: Any]) -> Data? {
-        let event = values.merging(["event": event]) { value, _ in value }
-        guard let handler, let json = try? JSONSerialization.data(withJSONObject: event),
+    private func call(_ event: Event) -> Data? {
+        guard let handler, let json = try? event.json(),
               let answer = String(decoding: json, as: UTF8.self).withCString({ handler($0) })
         else { return nil }
         defer { free(answer) }
         return Data(bytes: answer, count: strlen(answer))
     }
-}
-
-/// JSON values that stay on the main thread.
-private struct Unchecked: @unchecked Sendable {
-    let value: [String: Any]
-    init(_ value: [String: Any]) { self.value = value }
 }
 
 @_cdecl("nitfix_ui_run")

@@ -1,12 +1,12 @@
-//! What the Finder features share: the cached keyboard focus that input filters read, the
-//! keyboard layout, and the last check before a key gets a new meaning.
+//! What the Finder features share: the cached keyboard focus that input filters read, and the last
+//! check before a key gets a new meaning.
 
 use crate::finder::view::{self, Focus};
 use anyhow::Result;
 use nitfix_core::{FeatureId, Input, Key, Mods, MouseButton, Signal, Synth};
-use nitfix_platform::{apps, ax::Observer, finder_events, log, synth};
+use nitfix_platform::{apps, ax::Observer, synth};
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::BTreeSet,
     sync::{
         Arc, Mutex, MutexGuard, PoisonError,
         mpsc::{self, Receiver, RecvTimeoutError, Sender},
@@ -70,7 +70,6 @@ struct Tracker {
 #[derive(Default)]
 pub struct Ctx {
     pub cache: Mutex<Cache>,
-    keys: Mutex<HashMap<char, u16>>,
     tracker: Mutex<Tracker>,
 }
 
@@ -131,11 +130,6 @@ impl Ctx {
             }
             if matches!(next, Message::Attach) {
                 self.attach(&mut watched, &own);
-                match finder_events::command_keys() {
-                    Ok(keys) if !keys.is_empty() => *lock(&self.keys) = keys,
-                    Ok(_) => {}
-                    Err(problem) => log::error(format_args!("reading the keyboard layout failed: {problem:#}")),
-                }
             }
             let focus = view::focus();
             lock(&self.cache).focus = focus;
@@ -205,29 +199,10 @@ impl Ctx {
         };
         menus == 0 && focus == Focus::Files && !view::launcher_open()
     }
-
-    /// The key that types a letter with Command, or its place on a US keyboard.
-    pub fn key(&self, letter: char) -> Key {
-        Key(lock(&self.keys).get(&letter).copied().unwrap_or_else(|| us_key(letter)))
-    }
-
-    pub fn press(&self, letter: char, mods: Mods) {
-        tap(self.key(letter), mods);
-    }
 }
 
 pub fn tap(key: Key, mods: Mods) {
     synth::post(&[Synth::KeyTap { key, mods }]);
-}
-
-fn us_key(letter: char) -> u16 {
-    match letter {
-        'c' => 8,
-        'n' => 45,
-        'v' => 9,
-        'x' => 7,
-        _ => u16::MAX,
-    }
 }
 
 #[cfg(test)]

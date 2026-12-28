@@ -48,7 +48,7 @@ def spotlight():
 
 
 def kept_awake():
-    return bool((d.states()["keep-awake"].get("options") or {}).get("session"))
+    return d.ctl("state", "keep-awake") == "on"
 
 
 def shortcuts():

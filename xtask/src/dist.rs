@@ -3,6 +3,7 @@ use crate::{
     plist::BUNDLE_ID,
     process::{Workspace, capture, run},
     sign::{self, DEVELOPER_ID, RELEASE},
+    status,
 };
 use anyhow::{Context, Result};
 use std::{
@@ -12,12 +13,14 @@ use std::{
 };
 
 pub fn dist(workspace: &Workspace) -> Result<()> {
+    status::require_fresh(workspace)?;
     let app = bundle(workspace, &Options { release: true, identity: Some(RELEASE.to_owned()) })?;
     sign::verify_release(&app, BUNDLE_ID)?;
     checksum(&archive(workspace, &app)?)
 }
 
 pub fn notarize(workspace: &Workspace) -> Result<()> {
+    status::require_fresh(workspace)?;
     let variable = |name: &str| env::var(name).with_context(|| format!("{name} is not set"));
     let key = variable("APPLE_API_KEY_PATH")?;
     let key_id = variable("APPLE_API_KEY_ID")?;

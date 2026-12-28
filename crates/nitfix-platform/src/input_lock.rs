@@ -171,6 +171,9 @@ unsafe extern "C-unwind" fn on_event(
     event: NonNull<CGEvent>,
     context: *mut c_void,
 ) -> *mut CGEvent {
+    // SAFETY: `serve` passed a `Context` that it frees only after the last callback. All callbacks
+    // run on its thread, one at a time: nothing below turns the run loop. `serve` and `hold` touch
+    // the context only while the loop is not running.
     let context = unsafe { &mut *context.cast::<Context>() };
     let keep = event.as_ptr();
     if matches!(kind, CGEventType::TapDisabledByTimeout | CGEventType::TapDisabledByUserInput) {
@@ -180,6 +183,7 @@ unsafe extern "C-unwind" fn on_event(
         }
         return keep;
     }
+    // SAFETY: The system owns the event and keeps it alive until this callback returns.
     let event = unsafe { event.as_ref() };
     // Sent by Nitfix for a press from before the lock, so it says nothing about the person's keys.
     if CGEvent::integer_value_field(Some(event), CGEventField::EventSourceUserData) == synth::MAGIC {
@@ -228,6 +232,8 @@ impl Drop for Session {
             // A stuck main thread leaves the screens black. macOS closes the windows of a process
             // that ended.
             log::error("the cover could not be closed, so Nitfix ends");
+            // SAFETY: Allowed on any thread. Unlike `exit` it runs no handlers, which could race with
+            // the other threads or wait for the stuck one.
             unsafe { libc::_exit(1) };
         }
     }
@@ -237,12 +243,17 @@ impl Drop for Session {
 fn hide_pointer() -> Result<()> {
     type Connection = unsafe extern "C" fn() -> i32;
     type SetProperty = unsafe extern "C" fn(i32, i32, *const CFString, *const c_void) -> i32;
+    // SAFETY: A function pointer is as large as the address and never null. No header declares this
+    // function, so its type, an `int` from nothing, is an assumption that only the running app proves.
     let connection =
         unsafe { std::mem::transmute::<NonNull<c_void>, Connection>(private::symbol(None, c"CGSMainConnectionID")?) };
+    // SAFETY: As above. The assumed type is two connections, a string key and any CF value.
     let set = unsafe {
         std::mem::transmute::<NonNull<c_void>, SetProperty>(private::symbol(None, c"CGSSetConnectionProperty")?)
     };
     let key = CFString::from_static_str("SetsCursorInBackground");
+    // SAFETY: The library with both functions is never unloaded. The key is a string and the value a
+    // `CFBoolean`, and both live through the call, which keeps its own reference if it needs one.
     let status = unsafe {
         let id = connection();
         set(id, id, &*key, (&raw const *CFBoolean::new(true)).cast())
@@ -255,6 +266,8 @@ fn hide_pointer() -> Result<()> {
 
 fn login_session<R>(key: &str, read: impl FnOnce(&CFType) -> Option<R>) -> Option<R> {
     let session = CGSessionCopyCurrentDictionary()?;
+    // SAFETY: CGSession.h names string keys, and every value is a CF object. Its type is checked by
+    // `read`.
     let session: CFRetained<CFDictionary<CFString, CFType>> = unsafe { CFRetained::cast_unchecked(session) };
     read(&*session.get(&CFString::from_str(key))?)
 }
@@ -276,6 +289,7 @@ fn secure_app() -> String {
 /// Changes when a display is connected, removed or rearranged. Does not need the main thread.
 fn displays() -> Vec<CGRect> {
     let (mut ids, mut count) = ([0; 16], 0);
+    // SAFETY: Writes at most as many ids as the length says fit in `ids`, and their number to `count`.
     unsafe { CGGetActiveDisplayList(ids.len() as u32, ids.as_mut_ptr(), &mut count) };
     ids.iter().take(count as usize).map(|id| CGDisplayBounds(*id)).collect()
 }
@@ -322,6 +336,9 @@ impl Drop for InputLock {
 
 fn serve(black: bool, text: &str, limit: Duration, stop: &AtomicBool, ready: &mpsc::Sender<Result<()>>) {
     let context = Box::into_raw(Box::new(Context { port: None, gate: Gate::new() }));
+    // SAFETY: `on_event` casts the pointer back to the `Context` it is here. The callback runs only
+    // from the source added to this thread's loop below, and the context is freed after that source
+    // is gone.
     let port = unsafe {
         CGEvent::tap_create(
             CGEventTapLocation::SessionEventTap,
@@ -334,6 +351,7 @@ fn serve(black: bool, text: &str, limit: Duration, stop: &AtomicBool, ready: &mp
     };
     let source = port.as_ref().and_then(|port| CFMachPort::new_run_loop_source(None, Some(port), 0));
     let (Some(port), Some(source), Some(run_loop)) = (port, source, CFRunLoop::current()) else {
+        // SAFETY: From `Box::into_raw` above. No source was added to a loop, so no callback has it.
         drop(unsafe { Box::from_raw(context) });
         let _ = ready.send(Err(anyhow!("Input access needs the Accessibility permission")));
         return;
@@ -342,7 +360,9 @@ fn serve(black: bool, text: &str, limit: Duration, stop: &AtomicBool, ready: &mp
     CGEvent::tap_enable(&port, false);
     match Session::begin(black, text) {
         Ok(session) => {
+            // SAFETY: The source is not in the loop yet, so the callback cannot hold a reference.
             unsafe { (*context).port = Some(port.clone()) };
+            // SAFETY: A constant that CoreFoundation sets before our code runs and never changes.
             let mode = unsafe { kCFRunLoopDefaultMode };
             run_loop.add_source(Some(&source), mode);
             CGEvent::tap_enable(&port, true);
@@ -355,6 +375,8 @@ fn serve(black: bool, text: &str, limit: Duration, stop: &AtomicBool, ready: &mp
         }
     }
     port.invalidate();
+    // SAFETY: From `Box::into_raw` above. `hold` has returned, the source is not in the loop and the
+    // port is closed. Callbacks ran only on this thread, so none is running or can start.
     drop(unsafe { Box::from_raw(context) });
 }
 
@@ -370,9 +392,13 @@ fn hold(
     let mut session = Some(session);
     let mut layout = displays();
     loop {
+        // SAFETY: A constant that CoreFoundation sets before our code runs and never changes.
         let result = CFRunLoop::run_in_mode(unsafe { kCFRunLoopDefaultMode }, TICK, false);
-        // The callback runs only inside the loop above, on this thread.
+        // SAFETY: `serve` frees the context after this function. The callback runs only inside the
+        // loop above, on this thread, so its reference is gone, and `gate` is not used again once
+        // the loop runs next.
         let gate = unsafe { &mut (*context).gate };
+        // SAFETY: The trust check takes nothing and only asks the system about this process.
         let lost = !matches!(result, CFRunLoopRunResult::TimedOut | CFRunLoopRunResult::Stopped)
             || !port.is_valid()
             || !unsafe { AXIsProcessTrusted() };
@@ -410,6 +436,7 @@ fn hold(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::{collection::vec, option::weighted, prelude::*, sample::select};
 
     struct Bench {
         gate: Gate,
@@ -434,6 +461,117 @@ mod tests {
         fn commands(&mut self, times: u32) {
             for _ in 0..times {
                 assert_eq!(self.command(100, LEFT_COMMAND), [true, true]);
+            }
+        }
+    }
+
+    /// What macOS sends, after a pause in milliseconds. `None` is a tap that it paused.
+    type Step = (Option<Event>, u64);
+
+    fn held() -> impl Strategy<Value = Held> {
+        prop_oneof![
+            select(vec![LEFT_COMMAND, RIGHT_COMMAND, 56, 60, 12, 13]).prop_map(Held::Key),
+            (0..3i64).prop_map(Held::Button),
+        ]
+    }
+
+    fn event() -> impl Strategy<Value = Event> {
+        prop_oneof![
+            (held(), any::<bool>()).prop_map(|(what, repeat)| Event::Down { what, repeat }),
+            held().prop_map(Event::Up),
+            (select(vec![LEFT_COMMAND, RIGHT_COMMAND, 56, 60]), any::<bool>())
+                .prop_map(|(key, flag)| Event::Modifier { key, flag }),
+            Just(Event::Other),
+        ]
+    }
+
+    fn steps() -> impl Strategy<Value = Vec<Step>> {
+        vec((weighted(0.95, event()), 0..3000u64), 0..60)
+    }
+
+    /// Six presses of either Command key, each in time after the one before.
+    fn way_out() -> impl Strategy<Value = Vec<(u64, i64)>> {
+        vec((0..PRESS_GAP.as_millis() as u64, select(vec![LEFT_COMMAND, RIGHT_COMMAND])), PRESSES as usize)
+    }
+
+    impl Bench {
+        /// Returns whether the event was kept from the apps. Nothing is sent for a pause.
+        fn step(&mut self, (event, millis): Step) -> Option<bool> {
+            self.now += Duration::from_millis(millis);
+            if event.is_none() {
+                self.gate.held.clear();
+            }
+            event.map(|event| self.send(event))
+        }
+
+        fn leave(&mut self, presses: Vec<(u64, i64)>) {
+            for key in [LEFT_COMMAND, RIGHT_COMMAND] {
+                if self.gate.held.contains(&Held::Key(key)) {
+                    self.send(Event::Modifier { key, flag: false });
+                }
+            }
+            for (millis, key) in presses {
+                if self.gate.locked {
+                    self.command(millis, key);
+                }
+            }
+        }
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig { failure_persistence: None, ..ProptestConfig::default() })]
+
+        #[test]
+        fn six_presses_unlock_after_anything(before in steps(), presses in way_out()) {
+            let mut bench = Bench::new();
+            for step in before {
+                bench.step(step);
+            }
+            bench.leave(presses);
+            prop_assert!(!bench.gate.locked);
+        }
+
+        #[test]
+        fn new_presses_reach_apps_after_the_lock(
+            before in steps(),
+            presses in way_out(),
+            after in steps(),
+            what in held(),
+            modifier in select(vec![LEFT_COMMAND, RIGHT_COMMAND, 56, 60]),
+        ) {
+            let mut bench = Bench::new();
+            for step in before {
+                bench.step(step);
+            }
+            bench.leave(presses);
+            for step in after {
+                bench.step(step);
+            }
+            let press = Event::Down { what, repeat: false };
+            prop_assert!(!bench.send(press));
+            // One that is still recorded as held looks like its release while the other side is down.
+            if !bench.gate.held.contains(&Held::Key(modifier)) {
+                let press = Event::Modifier { key: modifier, flag: true };
+                prop_assert!(!bench.send(press));
+            }
+        }
+
+        #[test]
+        fn only_releases_from_before_the_lock_pass(steps in steps()) {
+            let mut bench = Bench::new();
+            for step in steps {
+                if !bench.gate.locked {
+                    break;
+                }
+                let held = bench.gate.held.clone();
+                if bench.step(step) == Some(false) {
+                    let released = match step.0 {
+                        Some(Event::Up(what)) => Some(what),
+                        Some(Event::Modifier { key, flag: false }) => Some(Held::Key(key)),
+                        _ => None,
+                    };
+                    prop_assert!(released.is_some_and(|what| !held.contains(&what)), "{:?} passed", step.0);
+                }
             }
         }
     }

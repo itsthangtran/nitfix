@@ -41,6 +41,8 @@ Capture the state before, the action, and the state after. Check side effects su
 
 Write `verification/evidence/<slug>.json` with `commit`, `macos`, `env` (`vm`, `hardware`, or `simulated` when a stand-in took the place of a device; the first step then names the stand-in), `steps`, `observed` and `artifacts`. `verification/scripts/run.sh` writes it for Python scripts; write the others by hand. Look at the screenshots, and never keep evidence for a run you did not watch pass. Raw captures stay in `verification/runs/`, which Git ignores.
 
+`cargo xtask dist` and `notarize` refuse evidence from before the last change of the app, its dependencies, icons, `Info.plist` or signing. A new version number alone is fine.
+
 SIP is off and permissions are granted in the VM. A pass there says nothing about permission prompts.
 
 ## Cleanup

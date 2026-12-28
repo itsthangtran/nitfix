@@ -24,6 +24,9 @@ objc2-quartz-core = "0.3"
 objc2-security = { version = "0.3", default-features = false, features = ["CSCommon", "SecCode", "SecRequirement", "SecStaticCode", "bitflags", "std"] }
 objc2-vision = { version = "0.3", default-features = false, features = ["VNDetectBarcodesRequest", "VNObservation", "VNRecognizeTextRequest", "VNRequest", "VNRequestHandler", "VNTypes", "objc2-core-foundation", "std"] }
 
+[dev-dependencies]
+proptest.workspace = true
+
 [lints.rust]
 unused_must_use = "deny"
 unsafe_op_in_unsafe_fn = "deny"
@@ -34,3 +37,4 @@ unwrap_used = "deny"
 todo = "deny"
 unimplemented = "deny"
 dbg_macro = "deny"
+undocumented_unsafe_blocks = "deny"

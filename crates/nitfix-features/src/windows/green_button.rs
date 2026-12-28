@@ -5,10 +5,12 @@ use crate::windows::{
     window_map::{Button, Window, WindowMap},
 };
 use anyhow::{Result, anyhow};
-use nitfix_core::{Feature, FeatureId, Host, Input, InputFilter, Mods, MouseButton, Signal, Verdict};
+use nitfix_core::{
+    Feature, FeatureId, Host, Input, InputFilter, Mods, MouseButton, Signal, Verdict,
+    message::{self, Poster},
+};
 use nitfix_platform::{Rect, ax::Element, log, screens};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex},
@@ -16,6 +18,7 @@ use std::{
 
 const ID: FeatureId = FeatureId::GreenButtonFill;
 
+/// The filter posts it when the button is released.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 struct Click {
     pid: i32,
@@ -36,7 +39,7 @@ fn click(button: Button, window: &Window, mods: Mods) -> Option<Click> {
 
 struct GreenFilter {
     map: Arc<WindowMap>,
-    post: Box<dyn Fn(&'static str, Value) + Send + Sync>,
+    post: Poster<Click>,
     pressed: Option<Click>,
 }
 
@@ -60,7 +63,7 @@ impl InputFilter for GreenFilter {
                         .button_at(*at)
                         .is_some_and(|(button, window)| button == Button::Zoom && window.id == pressed.window)
                 {
-                    (self.post)("click", json!(pressed));
+                    (self.post)(pressed);
                 }
                 verdict
             }
@@ -91,7 +94,7 @@ impl Feature for GreenButtonFill {
 
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
         let map = self.map.get_or_insert_with(WindowMap::shared).clone();
-        host.add_filter(ID, Box::new(GreenFilter { map, post: host.poster(ID), pressed: None }));
+        host.add_filter(ID, Box::new(GreenFilter { map, post: message::poster(host, ID), pressed: None }));
         Ok(())
     }
 
@@ -104,8 +107,8 @@ impl Feature for GreenButtonFill {
         if let Some(map) = &self.map {
             map.signal(signal);
         }
-        let Signal::Custom { data, .. } = signal else { return Ok(()) };
-        let click: Click = serde_json::from_value(data.clone())?;
+        let Signal::Custom(message) = signal else { return Ok(()) };
+        let click: Click = message::read(message)?;
         let (filled, map) = (self.filled.clone(), self.map.clone());
         background(ID, move || {
             let result = perform(click, &filled);
@@ -206,13 +209,13 @@ mod tests {
         let window = Window { fullscreen, ..sample::window(7, "chat", FRAME) };
         let mut filter = GreenFilter {
             map: WindowMap::fixed(Scene { layers: vec![Layer::Window(window)] }),
-            post: Box::new(move |_, data| tx.send(data).expect("receiver")),
+            post: Box::new(move |click| tx.send(click).expect("receiver")),
             pressed: None,
         };
         let button = MouseButton::Left;
         let first = filter.on_input(&Input::MouseDown { button, at: down, mods, clicks: 1 }, None);
         let second = filter.on_input(&Input::MouseUp { button, at: up, mods }, None);
-        (first, second, rx.try_recv().ok().map(|data| serde_json::from_value(data).expect("click")))
+        (first, second, rx.try_recv().ok())
     }
 
     #[test]

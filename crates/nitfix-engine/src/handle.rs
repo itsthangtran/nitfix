@@ -11,7 +11,7 @@ use crate::{
 };
 use anyhow::{Context, Result, anyhow};
 use nitfix_core::{
-    Feature, FeatureId, Invocation, Output, Permission,
+    Feature, FeatureId, Output, Permission,
     ipc::{FeatureState, Request, Response},
     settings::Hotkey,
 };
@@ -55,6 +55,12 @@ impl From<anyhow::Error> for StartError {
 
 pub struct Engine;
 
+pub struct Started {
+    pub engine: EngineHandle,
+    /// Nobody has chosen features of this version yet. Settings of 0.1 can hold only features that are gone.
+    pub first_run: bool,
+}
+
 /// What a test replaces.
 pub(crate) struct Parts {
     pub features: Vec<Box<dyn Feature>>,
@@ -68,9 +74,7 @@ pub(crate) struct Parts {
 impl Engine {
     /// Loads settings and starts every enabled feature in the background. `on_change` gets each
     /// new snapshot on the engine thread, so hand it to the interface and return.
-    pub fn start(
-        on_change: impl Fn(Arc<Vec<FeatureState>>) + Send + Sync + 'static,
-    ) -> Result<EngineHandle, StartError> {
+    pub fn start(on_change: impl Fn(Arc<Vec<FeatureState>>) + Send + Sync + 'static) -> Result<Started, StartError> {
         let parts = Parts {
             features: features(),
             dir: paths::support_dir(),
@@ -82,15 +86,17 @@ impl Engine {
         Self::start_with(parts, Box::new(on_change))
     }
 
-    pub(crate) fn start_with(parts: Parts, on_change: OnChange) -> Result<EngineHandle, StartError> {
+    pub(crate) fn start_with(parts: Parts, on_change: OnChange) -> Result<Started, StartError> {
         DirBuilder::new()
             .recursive(true)
             .mode(0o700)
             .create(&parts.dir)
             .with_context(|| format!("{} could not be created", parts.dir.display()))?;
         let (commands, received) = mpsc::channel();
+        // First, so a second copy never touches the settings.
         let server = Server::start(parts.socket, commands.clone(), parts.gate)?;
         let store = Store::load(parts.dir.join("settings.json"))?;
+        let first_run = store.is_new();
         let host = EngineHost::new(commands.clone(), parts.system, store);
         let runtime = Runtime::new(parts.features, host, received, on_change, parts.poll);
         let snapshot = runtime.snapshot();
@@ -98,7 +104,8 @@ impl Engine {
             .name("nitfix-engine".into())
             .spawn(move || runtime.serve())
             .context("The engine thread could not start")?;
-        Ok(EngineHandle(Arc::new(Inner { commands, snapshot, server: Mutex::new(Some(server)) })))
+        let engine = EngineHandle(Arc::new(Inner { commands, snapshot, server: Mutex::new(Some(server)) }));
+        Ok(Started { engine, first_run })
     }
 }
 
@@ -106,11 +113,6 @@ struct Inner {
     commands: mpsc::Sender<Command>,
     snapshot: Arc<Mutex<Snapshot>>,
     server: Mutex<Option<Server>>,
-}
-
-/// Whether nobody has chosen features of this version yet. Settings of 0.1 can hold only features that are gone.
-pub fn is_first_run() -> bool {
-    Store::load(paths::support_dir().join("settings.json")).is_ok_and(|store| store.is_new())
 }
 
 /// Cheap to clone. Calls return at once unless noted; results show up in the next snapshot.
@@ -144,10 +146,21 @@ impl EngineHandle {
     }
 
     /// `done` runs on the engine thread.
-    pub fn run(&self, id: FeatureId, invocation: Invocation, done: impl FnOnce(Result<Output>) + Send + 'static) {
-        self.request(Request::Run { id, invocation }, move |response| {
+    pub fn run(&self, id: FeatureId, done: impl FnOnce(Result<Output>) + Send + 'static) {
+        self.request(Request::Run { id }, move |response| {
             done(match response {
                 Response::Output { output } => Ok(output),
+                Response::Error { message } => Err(anyhow!(message)),
+                other => Err(anyhow!("Unexpected answer: {other:?}")),
+            });
+        });
+    }
+
+    /// Whether an action with two states is on. `done` runs on the engine thread.
+    pub fn state(&self, id: FeatureId, done: impl FnOnce(Result<Option<bool>>) + Send + 'static) {
+        self.request(Request::State { id }, move |response| {
+            done(match response {
+                Response::State { on } => Ok(on),
                 Response::Error { message } => Err(anyhow!(message)),
                 other => Err(anyhow!("Unexpected answer: {other:?}")),
             });

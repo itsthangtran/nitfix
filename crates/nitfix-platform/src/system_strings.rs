@@ -8,6 +8,8 @@ use std::{collections::BTreeMap, path::Path};
 /// languages that miss a key are left out.
 pub fn read(table: &Path, keys: &[&str]) -> Vec<BTreeMap<String, String>> {
     let Some(url) = NSURL::from_file_path(table) else { return Vec::new() };
+    // SAFETY: Foundation reads a property list, whose dictionaries have only strings as keys. The type
+    // of every value is checked below.
     #[allow(deprecated)]
     let Some(all) = (unsafe { NSDictionary::<NSString>::dictionaryWithContentsOfURL(&url) }) else { return Vec::new() };
     let keys: Vec<_> = keys.iter().map(|key| (*key, NSString::from_str(key))).collect();
@@ -29,6 +31,8 @@ pub fn read(table: &Path, keys: &[&str]) -> Vec<BTreeMap<String, String>> {
 /// The word for `key` in the language that macOS shows to this person.
 pub fn shown(table: &Path, key: &str) -> Option<String> {
     let url = NSURL::from_file_path(table)?;
+    // SAFETY: Foundation reads a property list, whose dictionaries have only strings as keys. The type
+    // of every value is checked below.
     #[allow(deprecated)]
     let all = unsafe { NSDictionary::<NSString>::dictionaryWithContentsOfURL(&url) }?;
     let wanted = NSLocale::preferredLanguages();

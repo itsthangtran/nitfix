@@ -2,12 +2,17 @@
 //! Option+Command+V, so the files move with its progress window and undo.
 
 use crate::finder::{
-    ctx::{COMMAND, Ctx, lock},
-    keys::{KeyFilter, Poster, Rule, give_back},
+    ctx::{COMMAND, Ctx, lock, tap},
+    keys::{KeyFilter, Rule, give_back},
 };
 use anyhow::Result;
-use nitfix_core::{Feature, FeatureId, Host, Input, InputFilter, Mods, Signal, Verdict};
-use nitfix_platform::pasteboard;
+use nitfix_core::{
+    Feature, FeatureId, Host, Input, InputFilter, Mods, Signal, Verdict,
+    message::{self, Poster},
+    settings::Hotkey,
+};
+use nitfix_platform::{keymap, pasteboard};
+use serde::{Deserialize, Serialize};
 use std::{
     sync::{
         Arc,
@@ -19,6 +24,13 @@ use std::{
 const CHECK: Duration = Duration::from_millis(100);
 /// Checks for the copy to arrive. A large selection takes Finder a moment.
 const CHECKS: u8 = 30;
+
+/// What the filter took, with the key.
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+enum Message {
+    Cut(Hotkey),
+    Paste(Hotkey),
+}
 
 /// Counts are clipboard change counts.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -60,7 +72,7 @@ fn step(stage: Stage, event: Event, count: i64) -> (Stage, Vec<Effect>) {
 }
 
 struct CutFilter {
-    keys: KeyFilter,
+    keys: KeyFilter<Message>,
     armed: Arc<AtomicBool>,
 }
 
@@ -69,7 +81,7 @@ impl InputFilter for CutFilter {
         // Paste keeps its normal way until something was cut.
         if let Input::KeyDown(event) = input
             && !event.repeat
-            && event.key == self.keys.ctx.key('v')
+            && event.key == keymap::letter('v')
             && !self.armed.load(Ordering::Relaxed)
         {
             lock(&self.keys.ctx.cache).note(input);
@@ -78,7 +90,7 @@ impl InputFilter for CutFilter {
         let verdict = self.keys.on_input(input, front);
         if let (Verdict::Consume, Input::KeyDown(event)) = (&verdict, input)
             && !event.repeat
-            && event.key == self.keys.ctx.key('x')
+            && event.key == keymap::letter('x')
         {
             self.armed.store(true, Ordering::Relaxed);
         }
@@ -103,18 +115,19 @@ impl CutPaste {
         self.armed.store(stage != Stage::Idle, Ordering::Relaxed);
         for effect in effects {
             match effect {
-                Effect::Copy => self.ctx.press('c', COMMAND),
+                Effect::Copy => tap(keymap::letter('c'), COMMAND),
                 Effect::CheckLater => host.wake_after(self.id(), CHECK, 0),
-                Effect::Move => self.ctx.press('v', Mods { option: true, ..COMMAND }),
-                Effect::Paste => self.ctx.press('v', COMMAND),
+                Effect::Move => tap(keymap::letter('v'), Mods { option: true, ..COMMAND }),
+                Effect::Paste => tap(keymap::letter('v'), COMMAND),
             }
         }
     }
 }
 
-fn filter(ctx: &Arc<Ctx>, post: Poster, armed: Arc<AtomicBool>) -> CutFilter {
-    let rule = |letter, name| Rule { letter, mods: COMMAND, name };
-    CutFilter { keys: KeyFilter::new(ctx, vec![rule('x', "cut"), rule('v', "paste")], post), armed }
+fn filter(ctx: &Arc<Ctx>, post: Poster<Message>, armed: Arc<AtomicBool>) -> CutFilter {
+    let cut = Rule { letter: 'x', mods: COMMAND, message: Message::Cut };
+    let paste = Rule { letter: 'v', mods: COMMAND, message: Message::Paste };
+    CutFilter { keys: KeyFilter::new(ctx, vec![cut, paste], post), armed }
 }
 
 impl Feature for CutPaste {
@@ -126,7 +139,7 @@ impl Feature for CutPaste {
         self.ctx.acquire(self.id())?;
         self.stage = Stage::Idle;
         self.armed.store(false, Ordering::Relaxed);
-        let filter = filter(&self.ctx, host.poster(self.id()), self.armed.clone());
+        let filter = filter(&self.ctx, message::poster(host, self.id()), self.armed.clone());
         host.add_filter(self.id(), Box::new(filter));
         Ok(())
     }
@@ -141,12 +154,16 @@ impl Feature for CutPaste {
         self.ctx.on_signal(signal);
         match signal {
             Signal::Timer { .. } => self.advance(Event::Check, host),
-            Signal::Custom { name, data } => {
+            Signal::Custom(message) => {
+                let (event, key) = match message::read(message)? {
+                    Message::Cut(key) => (Event::Cut, key),
+                    Message::Paste(key) => (Event::Paste, key),
+                };
                 if self.ctx.live() {
-                    self.advance(if *name == "cut" { Event::Cut } else { Event::Paste }, host);
+                    self.advance(event, host);
                 } else {
                     self.armed.store(self.stage != Stage::Idle, Ordering::Relaxed);
-                    give_back(data)?;
+                    give_back(key);
                 }
             }
             _ => {}
@@ -163,6 +180,8 @@ mod tests {
         keys::tests::{down, recorder, up},
         view::Focus,
     };
+    use nitfix_core::Key;
+    use proptest::prelude::*;
 
     #[test]
     fn a_cut_moves_once_and_then_pastes_normally() {
@@ -193,6 +212,38 @@ mod tests {
         assert_eq!(step(Stage::Cut { count: 6 }, Event::Paste, 7), (Stage::Idle, vec![Effect::Paste]));
     }
 
+    /// Events, each with whether something was copied right before it.
+    fn steps(events: &'static [Event]) -> impl Strategy<Value = Vec<(Event, bool)>> {
+        prop::collection::vec((prop::sample::select(events), any::<bool>()), 0..20)
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig { failure_persistence: None, ..ProptestConfig::default() })]
+
+        #[test]
+        fn a_paste_never_moves_once_the_clipboard_changed_after_the_cut(
+            before in steps(&[Event::Cut, Event::Check, Event::Paste]),
+            after in steps(&[Event::Check, Event::Paste]),
+        ) {
+            let (mut stage, mut count) = (Stage::Idle, 0);
+            for (event, copied) in before {
+                count += i64::from(copied);
+                stage = step(stage, event, count).0;
+            }
+            stage = step(stage, Event::Cut, count).0;
+            count += 1;
+            stage = step(stage, Event::Check, count).0;
+            prop_assert_eq!(stage, Stage::Cut { count });
+            count += 1;
+            for (event, copied) in after {
+                count += i64::from(copied);
+                let (next, effects) = step(stage, event, count);
+                prop_assert!(!effects.contains(&Effect::Move), "{:?} moved in {:?}", event, stage);
+                stage = next;
+            }
+        }
+    }
+
     #[test]
     fn paste_is_taken_only_after_a_cut() {
         let ctx = Arc::new(Ctx::default());
@@ -208,7 +259,8 @@ mod tests {
         lock(&ctx.cache).focus = Focus::Text;
         assert_eq!(filter.on_input(&down(7, COMMAND, false), Some(FINDER)), Verdict::Pass);
         assert_eq!(filter.on_input(&down(9, COMMAND, false), Some(FINDER)), Verdict::Pass);
-        assert_eq!(*lock(&seen), ["cut", "paste"]);
+        let key = |code| Hotkey { key: Key(code), mods: COMMAND };
+        assert_eq!(*lock(&seen), [Message::Cut(key(7)), Message::Paste(key(9))]);
         assert_eq!(filter.on_input(&down(7, COMMAND, false), Some("com.apple.TextEdit")), Verdict::Pass);
     }
 }

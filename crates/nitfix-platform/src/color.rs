@@ -14,9 +14,12 @@ pub fn pick(done: impl FnOnce(Option<Rgb>) + Send + 'static) {
         let done = RefCell::new(Some(done));
         let picked = RcBlock::new(move |color: *mut NSColor| {
             if let Some(done) = done.borrow_mut().take() {
+                // SAFETY: Null after Escape, or a color that AppKit keeps alive until the block returns.
                 done(unsafe { color.as_ref() }.and_then(read));
             }
         });
+        // SAFETY: The handler runs on the main thread, where it was made, and takes the nullable color
+        // that NSColorSampler.h declares. The session retains the sampler and the block until its end.
         unsafe { NSColorSampler::new().showSamplerWithSelectionHandler(&picked) };
     });
 }
