@@ -45,11 +45,11 @@ struct GeneralPage: View {
         let model = store.model
         Form {
             Section("App") {
-                Toggle("Launch at login", isOn: Binding(get: { model.login }, set: { store.send("launch-at-login", ["on": $0]) }))
+                Toggle("Launch at login", isOn: Binding(get: { model.login }, set: { store.send(.launchAtLogin(on: $0)) }))
                     .accessibilityIdentifier("switch-launch-at-login")
                 if model.loginNeedsApproval {
                     LabeledContent {
-                        Button("Open Settings") { store.send("open-login-settings") }
+                        Button("Open Settings") { store.send(.openLoginSettings) }
                             .accessibilityIdentifier("open-login-items")
                     } label: {
                         Words("Approval needed", "Turn on Nitfix under Open at Login.")
@@ -81,7 +81,7 @@ struct NeedRows: View {
                 if need.on {
                     Label("On", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                 } else {
-                    Button("Open Settings") { Store.shared.send("allow", ["need": need.id]) }
+                    Button("Open Settings") { Store.shared.send(.allow(need: need.id)) }
                         .accessibilityLabel("Open Settings for \(need.name)")
                         .accessibilityIdentifier("open-\(need.id)")
                 }
@@ -142,7 +142,7 @@ struct FeatureRow: View {
     }
 
     private func enable(_ on: Bool) {
-        Store.shared.send("enable", ["id": feature.id, "on": on])
+        Store.shared.send(.enable(id: feature.id, on: on))
     }
 }
 
