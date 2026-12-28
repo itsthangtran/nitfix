@@ -1,6 +1,6 @@
 use nitfix_app::ui::{Command, Event, State, questions};
 use nitfix_core::{FeatureId, Invocation, Output, ipc::FeatureState};
-use nitfix_engine::{Engine, EngineHandle, StartError};
+use nitfix_engine::{Engine, EngineHandle, StartError, Started};
 use nitfix_platform::{log, panels, ui};
 use serde_json::json;
 use std::{
@@ -154,7 +154,6 @@ impl Shell {
 }
 
 fn run() -> anyhow::Result<()> {
-    let first_run = nitfix_engine::is_first_run();
     let shared: Arc<OnceLock<Arc<Shell>>> = Arc::default();
     let on_change = {
         let shared = Arc::clone(&shared);
@@ -165,8 +164,8 @@ fn run() -> anyhow::Result<()> {
         }
     };
     // Before anything is on screen, so a second copy never shows an icon.
-    let engine = match Engine::start(on_change) {
-        Ok(engine) => engine,
+    let Started { engine, first_run } = match Engine::start(on_change) {
+        Ok(started) => started,
         Err(error @ StartError::AlreadyRunning) => {
             eprintln!("{error}");
             return Ok(());

@@ -3,7 +3,7 @@
 use crate::{
     client,
     gate::{Gate, OwnParts},
-    handle::{Engine, EngineHandle, Parts, StartError},
+    handle::{Engine, EngineHandle, Parts, StartError, Started},
     store::Store,
     system::{Guard, OnInput, System},
 };
@@ -255,6 +255,10 @@ impl Drop for Setup {
 }
 
 fn start(dir: &TempDir, fake: &Fake, ids: &[FeatureId]) -> Result<EngineHandle, StartError> {
+    launch(dir, fake, ids).map(|started| started.engine)
+}
+
+fn launch(dir: &TempDir, fake: &Fake, ids: &[FeatureId]) -> Result<Started, StartError> {
     let parts = Parts {
         features: ids.iter().map(|id| Box::new(Probe { id: *id, fake: fake.clone() }) as Box<dyn Feature>).collect(),
         dir: dir.path().to_owned(),
@@ -314,6 +318,27 @@ fn a_second_copy_is_refused_and_a_stale_socket_is_replaced() -> Result<()> {
     assert!(matches!(setup.ask(&Request::Ping)?, Response::Pong { .. }));
     third.shutdown();
     assert!(!setup.dir.path().join("s").exists());
+    Ok(())
+}
+
+#[test]
+fn damaged_settings_count_as_new_and_are_kept_once() -> Result<()> {
+    let (dir, fake) = (TempDir::new()?, Fake::default());
+    let path = dir.path().join("settings.json");
+    let copies = || -> Result<usize> {
+        // Beside the settings and the socket.
+        Ok(fs::read_dir(dir.path())?.count() - 2)
+    };
+    fs::write(&path, "{one")?;
+    launch(&dir, &fake, &[])?.engine.shutdown();
+    let started = launch(&dir, &fake, &[])?;
+    assert!(started.first_run);
+    assert_eq!(copies()?, 1);
+    // A second copy ends before it writes anything.
+    fs::write(&path, "{two")?;
+    assert!(matches!(launch(&dir, &fake, &[]), Err(StartError::AlreadyRunning)));
+    assert_eq!(copies()?, 1);
+    started.engine.shutdown();
     Ok(())
 }
 
