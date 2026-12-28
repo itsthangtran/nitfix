@@ -91,6 +91,83 @@ def cut_paste(slug):
     d.same("the first folder", names(f), ["box", "one.txt", "two.txt"])
     d.step("cut one.txt, then copy two.txt and paste: two.txt is copied and one.txt stays")
 
+    def by_key(_):
+        d.select(two)
+        d.ui("key", C, "cmd")
+
+    def click_menu(what):
+        place = d.script(
+            f'tell application "System Events" to tell process "Finder"\nset one to {what}\n'
+            "set {x, y} to position of one\nset {w, h} to size of one\nreturn ((x + w div 2) as text) & \" \" & (y + h div 2)\nend tell"
+        )
+        d.ui("click", *place.split())
+
+    def by_menu(_):
+        d.select(two)
+        click_menu('menu bar item "Edit" of menu bar 1')
+        time.sleep(0.3)  # nobody is faster in a menu
+        click_menu('(first menu item of menu 1 of menu bar item "Edit" of menu bar 1 whose name starts with "Copy")')
+
+    def by_right_click(row):
+        d.ui("context", d.FINDER, *row, "Copy*")
+
+    def by_another_app(_):
+        d.sh("open", "-a", "TextEdit")
+        d.until("TextEdit in front", lambda: d.ui("front") == "com.apple.TextEdit")
+        d.script("on run argv\nset the clipboard to (POSIX file (item 1 of argv))\nend run", two)
+
+    # It comes forward when it starts, also in the background, so that is over before the keys.
+    d.sh("open", "-a", "TextEdit")
+    d.until("TextEdit in front", lambda: d.ui("front") == "com.apple.TextEdit", 20)
+    time.sleep(2)
+    for copy in (by_key, by_menu, by_right_click, by_another_app):
+        (box / "two.txt").unlink(missing_ok=True)
+        # A cut waits three seconds for its copy. Any later this proves nothing.
+        for turn in range(3):
+            d.show(f)
+            row = d.row_of("two.txt")
+            d.select()
+            d.set_clipboard("untouched")
+            started = time.time()
+            d.ui("key", X, "cmd")
+            copy(row)
+            took = time.time() - started
+            if took < 2.8:
+                break
+            time.sleep(3)
+        d.expect(f"the copy {copy.__name__} came too late, after {took:.1f} s", took < 2.8)
+        time.sleep(0.5)
+        paste()
+        d.until(f"a copy of two.txt {copy.__name__}", lambda: names(box) == ["two.txt"])
+        time.sleep(1)
+        d.expect(f"two.txt moved after a cut of nothing and a copy {copy.__name__}", two.exists())
+    d.step("press Command+X with nothing selected, copy two.txt within three seconds, by key, from the Edit menu, with a right click and in another app, and paste: each time it is copied and stays")
+    (box / "two.txt").unlink()
+
+    press(X, two)
+    click_menu('menu bar item "Edit" of menu bar 1')
+    time.sleep(0.5)
+    d.ui("key", d.ESCAPE)
+    d.sh("open", "-a", "TextEdit")
+    d.until("TextEdit in front", lambda: d.ui("front") == "com.apple.TextEdit")
+    time.sleep(0.5)
+    paste()
+    d.until("two.txt to move", lambda: names(box) == ["two.txt"] and not two.exists())
+    (box / "two.txt").rename(two)
+    d.sh("killall", "TextEdit", check=False)
+    d.step("cut two.txt, open a menu, switch to another app and back, and paste: it moves")
+
+    probe = d.write(DESKTOP / "cut-probe.txt", "probe")
+    d.script('tell application "Finder"\nactivate\nclose every Finder window\nend tell')
+    time.sleep(1)
+    d.select(probe)
+    d.ui("key", X, "cmd")
+    time.sleep(0.5)
+    paste()
+    d.until("the file to leave the desktop", lambda: "cut-probe.txt" in names(box) and not probe.exists())
+    (box / "cut-probe.txt").unlink()
+    d.step("cut a file on the desktop and paste it: it moves")
+
     d.show(f)
     d.select(one)
     d.ui("key", d.RETURN)
@@ -117,7 +194,7 @@ def cut_paste(slug):
     d.ctl("disable", slug)
     d.step("turn it off")
     nothing_cut()
-    return "cut files stayed until Command+V moved them; undo, a later copy and cutting text in a name worked as usual"
+    return "cut files stayed until Command+V moved them, also from the desktop and after a menu and another app; a copy after Command+X with nothing selected stayed a copy; undo, a later copy and cutting text in a name worked as usual"
 
 
 def new_file(slug):

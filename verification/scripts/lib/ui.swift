@@ -272,10 +272,11 @@ case "key": // key <code> [cmd+shift]
     key(CGKeyCode(number(1)), words.count > 2 ? flags(word(2)) : [])
 case "type":
     typeText(word(1))
-case "context": // context <app> <x> <y>: right click there and list the menu
+case "context": // context <app> <x> <y> [title]: right click there and list the menu, or click a row
     let root = app(word(1))
     click(CGPoint(x: number(2), y: number(3)), right: true)
     guard let menu = wait(6, { openMenu(root) ?? menuAt(CGPoint(x: number(2) + 12, y: number(3) + 12)) }) else { fail("no context menu opened") }
+    if words.count > 4 { choose(menu, [word(4)]); break }
     usleep(500_000)
     show(rows(menu))
     key(53, [])
