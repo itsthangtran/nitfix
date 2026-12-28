@@ -195,7 +195,7 @@ impl Feature for Probe {
     fn on_signal(&mut self, signal: &Signal, _: &dyn Host) -> Result<()> {
         self.fake.note(match signal {
             Signal::Timer { token } => format!("timer {token}"),
-            Signal::Custom { name, data } => format!("{name} {data}"),
+            Signal::Custom(message) => format!("posted {message}"),
             other => format!("{other:?}"),
         });
         Ok(())
@@ -207,7 +207,7 @@ impl Feature for Probe {
         match what {
             Some("panic") => panic!("run broke"),
             Some("fail") => bail!("run failed"),
-            Some("post") => host.poster(self.id)("posted", json!(1)),
+            Some("post") => host.poster(self.id)(json!(1)),
             _ => self.fake.note("run"),
         }
         Ok(Output { text: what.map(Into::into) })

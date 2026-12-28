@@ -7,8 +7,9 @@ use crate::finder::{
     view::{self, Focus},
 };
 use anyhow::{Context, Result, bail};
-use nitfix_core::{Feature, FeatureId, Host, Key, Mods, Signal};
+use nitfix_core::{Feature, FeatureId, Host, Key, Mods, Signal, message, settings::Hotkey};
 use nitfix_platform::{apps, finder_events as events};
+use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File},
     io::ErrorKind,
@@ -18,6 +19,10 @@ use std::{
 };
 
 const RETURN: Key = Key(36);
+
+/// The key that the filter took.
+#[derive(Serialize, Deserialize)]
+struct Taken(Hotkey);
 
 pub struct NewFile {
     ctx: Arc<Ctx>,
@@ -36,8 +41,8 @@ impl Feature for NewFile {
 
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
         self.ctx.acquire(self.id())?;
-        let rule = Rule { letter: 'n', mods: Mods { option: true, ..Mods::default() }, name: "new" };
-        let filter = KeyFilter::new(&self.ctx, vec![rule], host.poster(self.id()));
+        let rule = Rule { letter: 'n', mods: Mods { option: true, ..Mods::default() }, message: Taken };
+        let filter = KeyFilter::new(&self.ctx, vec![rule], message::poster(host, self.id()));
         host.add_filter(self.id(), Box::new(filter));
         Ok(())
     }
@@ -50,9 +55,11 @@ impl Feature for NewFile {
 
     fn on_signal(&mut self, signal: &Signal, _host: &dyn Host) -> Result<()> {
         self.ctx.on_signal(signal);
-        let Signal::Custom { data, .. } = signal else { return Ok(()) };
+        let Signal::Custom(message) = signal else { return Ok(()) };
+        let Taken(key) = message::read(message)?;
         if !self.ctx.live() {
-            return give_back(data);
+            give_back(key);
+            return Ok(());
         }
         in_background(self.id(), || create_in(&events::insertion_folder()?))
     }

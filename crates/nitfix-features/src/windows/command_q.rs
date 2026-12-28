@@ -1,9 +1,12 @@
 //! Command+Q needs a deliberate gesture.
 
 use anyhow::Result;
-use nitfix_core::{Feature, FeatureId, Host, Input, InputFilter, Key, KeyEvent, Mods, Signal, Synth, Verdict};
+use nitfix_core::{
+    Feature, FeatureId, Host, Input, InputFilter, Key, KeyEvent, Mods, Signal, Synth, Verdict,
+    message::{self, Poster},
+};
 use nitfix_platform::{apps, keymap, overlay, synth};
-use serde_json::{Value, json};
+use serde::{Deserialize, Serialize};
 use std::{
     sync::{Arc, Mutex, MutexGuard},
     time::Duration,
@@ -97,9 +100,17 @@ impl Gesture {
     }
 }
 
+#[derive(Serialize, Deserialize)]
+enum Message {
+    /// Q went down. Carries the number of its timer.
+    Hold(u64),
+    /// The hold ended before its timer.
+    Stop,
+}
+
 struct GuardFilter {
     gesture: Arc<Mutex<Gesture>>,
-    post: Box<dyn Fn(&'static str, Value) + Send + Sync>,
+    post: Poster<Message>,
 }
 
 fn lock(gesture: &Mutex<Gesture>) -> MutexGuard<'_, Gesture> {
@@ -140,13 +151,13 @@ impl InputFilter for GuardFilter {
             (effect, holding && gesture.hold.is_none())
         };
         if stopped {
-            (self.post)("stop", Value::Null);
+            (self.post)(Message::Stop);
         }
         match effect {
             Effect::Pass => Verdict::Pass,
             Effect::Swallow => Verdict::Consume,
             Effect::Hold(number) => {
-                (self.post)("hold", json!(number));
+                (self.post)(Message::Hold(number));
                 Verdict::Consume
             }
             Effect::Deliver => Verdict::Replace(vec![command_q()]),
@@ -166,7 +177,7 @@ impl Feature for GuardCommandQ {
 
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
         self.gesture = Arc::default();
-        let filter = GuardFilter { gesture: self.gesture.clone(), post: host.poster(ID) };
+        let filter = GuardFilter { gesture: self.gesture.clone(), post: message::poster(host, ID) };
         host.add_filter(ID, Box::new(filter));
         Ok(())
     }
@@ -178,16 +189,17 @@ impl Feature for GuardCommandQ {
 
     fn on_signal(&mut self, signal: &Signal, host: &dyn Host) -> Result<()> {
         match signal {
-            Signal::Custom { name: "hold", data } => {
-                let number = data.as_u64().unwrap_or_default();
-                if lock(&self.gesture).hold != Some(number) {
-                    return Ok(());
+            Signal::Custom(message) => match message::read(message)? {
+                Message::Hold(number) => {
+                    if lock(&self.gesture).hold != Some(number) {
+                        return Ok(());
+                    }
+                    let app = apps::frontmost().map(|app| app.name).unwrap_or_default();
+                    overlay::show_hold(format!("Hold ⌘Q to quit {app}"), HOLD);
+                    host.wake_after(ID, HOLD, number);
                 }
-                let app = apps::frontmost().map(|app| app.name).unwrap_or_default();
-                overlay::show_hold(format!("Hold ⌘Q to quit {app}"), HOLD);
-                host.wake_after(ID, HOLD, number);
-            }
-            Signal::Custom { name: "stop", .. } => overlay::hide_hold(),
+                Message::Stop => overlay::hide_hold(),
+            },
             Signal::Timer { token } => {
                 let effect = lock(&self.gesture).step(Event::Elapsed(*token));
                 if effect == Effect::Deliver {

@@ -3,11 +3,16 @@
 
 use crate::finder::{
     ctx::{COMMAND, Ctx, lock, tap},
-    keys::{KeyFilter, Poster, Rule, give_back},
+    keys::{KeyFilter, Rule, give_back},
 };
 use anyhow::Result;
-use nitfix_core::{Feature, FeatureId, Host, Input, InputFilter, Mods, Signal, Verdict};
+use nitfix_core::{
+    Feature, FeatureId, Host, Input, InputFilter, Mods, Signal, Verdict,
+    message::{self, Poster},
+    settings::Hotkey,
+};
 use nitfix_platform::{keymap, pasteboard};
+use serde::{Deserialize, Serialize};
 use std::{
     sync::{
         Arc,
@@ -19,6 +24,13 @@ use std::{
 const CHECK: Duration = Duration::from_millis(100);
 /// Checks for the copy to arrive. A large selection takes Finder a moment.
 const CHECKS: u8 = 30;
+
+/// What the filter took, with the key.
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+enum Message {
+    Cut(Hotkey),
+    Paste(Hotkey),
+}
 
 /// Counts are clipboard change counts.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -60,7 +72,7 @@ fn step(stage: Stage, event: Event, count: i64) -> (Stage, Vec<Effect>) {
 }
 
 struct CutFilter {
-    keys: KeyFilter,
+    keys: KeyFilter<Message>,
     armed: Arc<AtomicBool>,
 }
 
@@ -112,9 +124,10 @@ impl CutPaste {
     }
 }
 
-fn filter(ctx: &Arc<Ctx>, post: Poster, armed: Arc<AtomicBool>) -> CutFilter {
-    let rule = |letter, name| Rule { letter, mods: COMMAND, name };
-    CutFilter { keys: KeyFilter::new(ctx, vec![rule('x', "cut"), rule('v', "paste")], post), armed }
+fn filter(ctx: &Arc<Ctx>, post: Poster<Message>, armed: Arc<AtomicBool>) -> CutFilter {
+    let cut = Rule { letter: 'x', mods: COMMAND, message: Message::Cut };
+    let paste = Rule { letter: 'v', mods: COMMAND, message: Message::Paste };
+    CutFilter { keys: KeyFilter::new(ctx, vec![cut, paste], post), armed }
 }
 
 impl Feature for CutPaste {
@@ -126,7 +139,7 @@ impl Feature for CutPaste {
         self.ctx.acquire(self.id())?;
         self.stage = Stage::Idle;
         self.armed.store(false, Ordering::Relaxed);
-        let filter = filter(&self.ctx, host.poster(self.id()), self.armed.clone());
+        let filter = filter(&self.ctx, message::poster(host, self.id()), self.armed.clone());
         host.add_filter(self.id(), Box::new(filter));
         Ok(())
     }
@@ -141,12 +154,16 @@ impl Feature for CutPaste {
         self.ctx.on_signal(signal);
         match signal {
             Signal::Timer { .. } => self.advance(Event::Check, host),
-            Signal::Custom { name, data } => {
+            Signal::Custom(message) => {
+                let (event, key) = match message::read(message)? {
+                    Message::Cut(key) => (Event::Cut, key),
+                    Message::Paste(key) => (Event::Paste, key),
+                };
                 if self.ctx.live() {
-                    self.advance(if *name == "cut" { Event::Cut } else { Event::Paste }, host);
+                    self.advance(event, host);
                 } else {
                     self.armed.store(self.stage != Stage::Idle, Ordering::Relaxed);
-                    give_back(data)?;
+                    give_back(key);
                 }
             }
             _ => {}
@@ -163,6 +180,7 @@ mod tests {
         keys::tests::{down, recorder, up},
         view::Focus,
     };
+    use nitfix_core::Key;
 
     #[test]
     fn a_cut_moves_once_and_then_pastes_normally() {
@@ -208,7 +226,8 @@ mod tests {
         lock(&ctx.cache).focus = Focus::Text;
         assert_eq!(filter.on_input(&down(7, COMMAND, false), Some(FINDER)), Verdict::Pass);
         assert_eq!(filter.on_input(&down(9, COMMAND, false), Some(FINDER)), Verdict::Pass);
-        assert_eq!(*lock(&seen), ["cut", "paste"]);
+        let key = |code| Hotkey { key: Key(code), mods: COMMAND };
+        assert_eq!(*lock(&seen), [Message::Cut(key(7)), Message::Paste(key(9))]);
         assert_eq!(filter.on_input(&down(7, COMMAND, false), Some("com.apple.TextEdit")), Verdict::Pass);
     }
 }

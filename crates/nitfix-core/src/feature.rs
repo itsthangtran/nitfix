@@ -29,11 +29,8 @@ pub enum Signal {
     Timer {
         token: u64,
     },
-    /// Posted by this feature's own input filter.
-    Custom {
-        name: &'static str,
-        data: Value,
-    },
+    /// Posted by this feature's own input filter. [`crate::message::read`] gives it its type back.
+    Custom(Value),
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -46,8 +43,8 @@ pub struct Output {
 pub trait Host {
     fn add_filter(&self, id: FeatureId, filter: Box<dyn InputFilter>);
     fn remove_filters(&self, id: FeatureId);
-    /// Cloneable sender for filters and worker threads. Arrives as `Signal::Custom`.
-    fn poster(&self, id: FeatureId) -> Box<dyn Fn(&'static str, Value) + Send + Sync>;
+    /// Sender for filters and worker threads. Features use [`crate::message::poster`], which keeps the type.
+    fn poster(&self, id: FeatureId) -> Box<dyn Fn(Value) + Send + Sync>;
     fn wake_after(&self, id: FeatureId, delay: Duration, token: u64);
     /// This feature's saved options. `Null` until the user changes one.
     fn options(&self, id: FeatureId) -> Value;

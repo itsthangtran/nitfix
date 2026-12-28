@@ -1,20 +1,17 @@
 //! Gives a key press another meaning while files have the keyboard in Finder.
 
 use crate::finder::ctx::{Ctx, FINDER, lock, tap};
-use anyhow::{Context, Result};
-use nitfix_core::{Input, InputFilter, Key, KeyEvent, Mods, Verdict, settings::Hotkey};
+use nitfix_core::{Input, InputFilter, Key, Mods, Verdict, message::Poster, settings::Hotkey};
 use nitfix_platform::keymap;
-use serde_json::Value;
 use std::sync::Arc;
 
-pub type Poster = Box<dyn Fn(&'static str, Value) + Send + Sync>;
-
 /// One key press that means something else in Finder.
-pub struct Rule {
+pub struct Rule<M> {
     /// Follows the keyboard layout.
     pub letter: char,
     pub mods: Mods,
-    pub name: &'static str,
+    /// Carries the key, so that it can be given back.
+    pub message: fn(Hotkey) -> M,
 }
 
 fn same_mods(a: Mods, b: Mods) -> bool {
@@ -23,15 +20,15 @@ fn same_mods(a: Mods, b: Mods) -> bool {
 
 /// Takes the keys of its rules while Finder is in a fitting state and hands them to the engine,
 /// which checks again before acting. A key that was let through keeps going through while held.
-pub struct KeyFilter {
+pub struct KeyFilter<M> {
     pub ctx: Arc<Ctx>,
-    rules: Vec<Rule>,
-    post: Poster,
+    rules: Vec<Rule<M>>,
+    post: Poster<M>,
     held: Option<Key>,
 }
 
-impl KeyFilter {
-    pub fn new(ctx: &Arc<Ctx>, rules: Vec<Rule>, post: Poster) -> Self {
+impl<M> KeyFilter<M> {
+    pub fn new(ctx: &Arc<Ctx>, rules: Vec<Rule<M>>, post: Poster<M>) -> Self {
         Self { ctx: ctx.clone(), rules, post, held: None }
     }
 
@@ -52,7 +49,7 @@ impl KeyFilter {
     }
 }
 
-impl InputFilter for KeyFilter {
+impl<M> InputFilter for KeyFilter<M> {
     fn on_input(&mut self, input: &Input, front: Option<&str>) -> Verdict {
         lock(&self.ctx.cache).note(input);
         if let Some(verdict) = self.follow_up(input) {
@@ -67,7 +64,7 @@ impl InputFilter for KeyFilter {
         match hit {
             Some(rule) if lock(&self.ctx.cache).allows() => {
                 self.held = Some(event.key);
-                (self.post)(rule.name, key_data(event));
+                (self.post)((rule.message)(Hotkey { key: event.key, mods: event.mods }));
                 Verdict::Consume
             }
             _ => Verdict::Pass,
@@ -75,21 +72,16 @@ impl InputFilter for KeyFilter {
     }
 }
 
-fn key_data(event: &KeyEvent) -> Value {
-    serde_json::to_value(Hotkey { key: event.key, mods: event.mods }).unwrap_or_default()
-}
-
 /// Gives a taken key back to whatever has the keyboard.
-pub fn give_back(data: &Value) -> Result<()> {
-    let hotkey: Hotkey = serde_json::from_value(data.clone()).context("The key press is incomplete")?;
-    tap(hotkey.key, hotkey.mods);
-    Ok(())
+pub fn give_back(taken: Hotkey) {
+    tap(taken.key, taken.mods);
 }
 
 #[cfg(test)]
 pub mod tests {
     use super::*;
     use crate::finder::{ctx::COMMAND, view::Focus};
+    use nitfix_core::KeyEvent;
     use std::sync::Mutex;
 
     const NONE: Mods = Mods { command: false, shift: false, option: false, control: false, function: false };
@@ -102,18 +94,18 @@ pub mod tests {
         Input::KeyUp(KeyEvent { key: Key(key), mods: Mods::default(), repeat: false })
     }
 
-    /// A poster that records names.
-    pub fn recorder() -> (Poster, Arc<Mutex<Vec<&'static str>>>) {
+    /// A poster that keeps what it gets.
+    pub fn recorder<M: Send + 'static>() -> (Poster<M>, Arc<Mutex<Vec<M>>>) {
         let seen = Arc::new(Mutex::new(Vec::new()));
         let sink = seen.clone();
-        (Box::new(move |name, _| lock(&sink).push(name)), seen)
+        (Box::new(move |message| lock(&sink).push(message)), seen)
     }
 
-    fn filter(focus: Focus) -> (KeyFilter, Arc<Mutex<Vec<&'static str>>>) {
+    fn filter(focus: Focus) -> (KeyFilter<Hotkey>, Arc<Mutex<Vec<Hotkey>>>) {
         let ctx = Arc::new(Ctx::default());
         lock(&ctx.cache).focus = focus;
         let (post, seen) = recorder();
-        (KeyFilter::new(&ctx, vec![Rule { letter: 'n', mods: NONE, name: "new" }], post), seen)
+        (KeyFilter::new(&ctx, vec![Rule { letter: 'n', mods: NONE, message: |key| key }], post), seen)
     }
 
     #[test]
@@ -123,7 +115,7 @@ pub mod tests {
             assert_eq!(filter.on_input(&input, Some(FINDER)), Verdict::Consume);
         }
         assert_eq!(filter.on_input(&up(45), Some(FINDER)), Verdict::Pass);
-        assert_eq!(*lock(&seen), ["new"]);
+        assert_eq!(*lock(&seen), [Hotkey { key: Key(45), mods: NONE }]);
     }
 
     #[test]

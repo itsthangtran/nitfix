@@ -2,9 +2,12 @@
 
 use crate::windows::{common::background, dock_map::DockMap};
 use anyhow::Result;
-use nitfix_core::{Feature, FeatureId, Host, Input, InputFilter, Mods, MouseButton, Signal, Synth, Verdict};
+use nitfix_core::{
+    Feature, FeatureId, Host, Input, InputFilter, Mods, MouseButton, Signal, Synth, Verdict,
+    message::{self, Poster},
+};
 use nitfix_platform::{apps, ax::Element, synth};
-use serde_json::{Value, json};
+use serde::{Deserialize, Serialize};
 use std::{
     sync::{Arc, Mutex, MutexGuard},
     time::Duration,
@@ -16,6 +19,16 @@ const LEFT: MouseButton = MouseButton::Left;
 const LONG_PRESS: Duration = Duration::from_millis(350);
 /// Movement that turns a press into a drag.
 const SLACK: f64 = 4.0;
+
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+enum Message {
+    /// Carries the number of the press.
+    Pressed(u64),
+    Click {
+        bundle: String,
+        at: (f64, f64),
+    },
+}
 
 /// A press taken from the Dock until it proves to be a click.
 #[derive(Debug, PartialEq)]
@@ -51,7 +64,7 @@ struct ClickFilter<S = Sender> {
     grip: Arc<Mutex<Grip>>,
     send: S,
     count: u64,
-    post: Box<dyn Fn(&'static str, Value) + Send + Sync>,
+    post: Poster<Message>,
 }
 
 fn lock(grip: &Mutex<Grip>) -> MutexGuard<'_, Grip> {
@@ -70,7 +83,7 @@ impl<S: Fn(&[Synth]) + Send> InputFilter for ClickFilter<S> {
                 let Some(tile) = tiles.at(*at).filter(|tile| active(&tile.bundle)) else { return Verdict::Pass };
                 self.count += 1;
                 grip.press = Some(Press { number: self.count, at: *at, bundle: tile.bundle.clone() });
-                (self.post)("pressed", json!(self.count));
+                (self.post)(Message::Pressed(self.count));
                 Verdict::Consume
             }
             Input::MouseDragged { button: LEFT, at } => {
@@ -93,7 +106,7 @@ impl<S: Fn(&[Synth]) + Send> InputFilter for ClickFilter<S> {
                     return Verdict::Consume;
                 }
                 let Some(press) = grip.press.take() else { return Verdict::Pass };
-                (self.post)("click", json!([press.bundle, press.at]));
+                (self.post)(Message::Click { bundle: press.bundle, at: press.at });
                 Verdict::Consume
             }
             _ => Verdict::Pass,
@@ -118,7 +131,7 @@ impl Feature for DockClick {
             grip: self.grip.clone(),
             send: synth::post as Sender,
             count: 0,
-            post: host.poster(ID),
+            post: message::poster(host, ID),
         };
         lock(&self.grip).press = None;
         host.add_filter(ID, Box::new(filter));
@@ -136,14 +149,11 @@ impl Feature for DockClick {
             map.signal(signal);
         }
         match signal {
-            Signal::Custom { name: "pressed", data } => {
-                host.wake_after(ID, LONG_PRESS, data.as_u64().unwrap_or_default());
-            }
+            Signal::Custom(message) => match message::read(message)? {
+                Message::Pressed(number) => host.wake_after(ID, LONG_PRESS, number),
+                Message::Click { bundle, at } => background(ID, move || hide(&bundle, at)),
+            },
             Signal::Timer { token } => give_back(&self.grip, *token, synth::post),
-            Signal::Custom { name: "click", data } => {
-                let (bundle, at): (String, _) = serde_json::from_value(data.clone())?;
-                background(ID, move || hide(&bundle, at));
-            }
             _ => {}
         }
         Ok(())
@@ -178,9 +188,7 @@ mod tests {
 
     const AT: (f64, f64) = (500.0, 740.0);
 
-    type Posted = mpsc::Receiver<(&'static str, Value)>;
-
-    fn filter<S: Fn(&[Synth])>(grip: Arc<Mutex<Grip>>, send: S) -> (ClickFilter<S>, Posted) {
+    fn filter<S: Fn(&[Synth])>(grip: Arc<Mutex<Grip>>, send: S) -> (ClickFilter<S>, mpsc::Receiver<Message>) {
         let (tx, rx) = mpsc::channel();
         let frame = Rect { x: AT.0 - 20.0, y: AT.1 - 20.0, width: 40.0, height: 40.0 };
         let filter = ClickFilter {
@@ -188,7 +196,7 @@ mod tests {
             grip,
             send,
             count: 0,
-            post: Box::new(move |name, data| tx.send((name, data)).expect("receiver")),
+            post: Box::new(move |message| tx.send(message).expect("receiver")),
         };
         (filter, rx)
     }
@@ -203,7 +211,7 @@ mod tests {
             (down == Verdict::Consume).then(|| posted.try_iter().last().expect("a post"))
         };
         let plain = Mods::default();
-        assert_eq!(click(AT, plain, "notes"), Some(("click", json!(["notes", AT]))));
+        assert_eq!(click(AT, plain, "notes"), Some(Message::Click { bundle: "notes".into(), at: AT }));
         assert_eq!(click(AT, plain, "mail"), None);
         assert_eq!(click(AT, Mods { option: true, ..plain }, "notes"), None);
         assert_eq!(click((AT.0 + 100.0, AT.1), plain, "notes"), None, "beside the tile");

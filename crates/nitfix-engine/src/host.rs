@@ -100,11 +100,11 @@ impl Host for EngineHost {
         }
     }
 
-    fn poster(&self, id: FeatureId) -> Box<dyn Fn(&'static str, Value) + Send + Sync> {
+    fn poster(&self, id: FeatureId) -> Box<dyn Fn(Value) + Send + Sync> {
         let commands = self.commands.clone();
-        Box::new(move |name, data| {
+        Box::new(move |message| {
             // Fails only while the app quits.
-            let _ = commands.send(Command::Direct(id, Signal::Custom { name, data }));
+            let _ = commands.send(Command::Direct(id, Signal::Custom(message)));
         })
     }
 
