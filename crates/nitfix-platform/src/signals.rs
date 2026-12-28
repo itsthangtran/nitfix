@@ -112,6 +112,7 @@ pub struct FolderWatch {
     stream: FSEventStreamRef,
     queue: DispatchRetained<DispatchQueue>,
     context: *mut WatchContext,
+    started: bool,
 }
 
 // The stream is driven by its own serial queue and FSEvents calls are thread safe.
@@ -140,9 +141,10 @@ pub fn watch_folder(dir: &Path, sink: impl Fn(PathBuf) + Send + 'static) -> Resu
         drop(unsafe { Box::from_raw(context) });
         bail!("{} cannot be watched", dir.display());
     }
-    let watch = FolderWatch { stream, queue, context };
+    let mut watch = FolderWatch { stream, queue, context, started: false };
     unsafe { FSEventStreamSetDispatchQueue(stream, Some(&watch.queue)) };
-    if !unsafe { FSEventStreamStart(stream) } {
+    watch.started = unsafe { FSEventStreamStart(stream) };
+    if !watch.started {
         bail!("{} cannot be watched", dir.display());
     }
     Ok(watch)
@@ -151,7 +153,10 @@ pub fn watch_folder(dir: &Path, sink: impl Fn(PathBuf) + Send + 'static) -> Resu
 impl Drop for FolderWatch {
     fn drop(&mut self) {
         unsafe {
-            FSEventStreamStop(self.stream);
+            // FSEvents allows a stop only after a successful start.
+            if self.started {
+                FSEventStreamStop(self.stream);
+            }
             FSEventStreamInvalidate(self.stream);
             FSEventStreamRelease(self.stream);
         }
