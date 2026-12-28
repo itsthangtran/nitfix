@@ -80,6 +80,15 @@ fn step(stage: Stage, event: Event, count: i64) -> (Stage, Vec<Effect>) {
     }
 }
 
+/// `copied` says that the person copied since the last Command+X, perhaps before the engine heard of that one.
+fn advance(stage: Stage, event: Event, copied: bool, count: i64) -> (Stage, Vec<Effect>) {
+    match (copied, event) {
+        (false, _) => step(stage, event, count),
+        (true, Event::Cut) => (Stage::Idle, Vec::new()),
+        (true, _) => step(step(stage, Event::Copied, count).0, event, count),
+    }
+}
+
 /// What the filter and the engine tell each other without waiting.
 #[derive(Default)]
 struct Shared {
@@ -105,13 +114,17 @@ impl InputFilter for CutFilter {
             lock(&self.keys.ctx.cache).note(input);
             return self.keys.follow_up(input).unwrap_or(Verdict::Pass);
         }
-        let verdict = self.keys.on_input(input, front);
-        let Input::KeyDown(event) = input else { return verdict };
+        let Input::KeyDown(event) = input else { return self.keys.on_input(input, front) };
         let (cut, copy) = (event.key == keymap::letter('x'), event.key == keymap::letter('c'));
-        if verdict == Verdict::Consume && cut && !event.repeat {
+        let pressed = event.mods.command && !event.repeat;
+        if pressed && cut {
+            // Before the engine hears of the cut, or an old copy would cancel it.
             self.shared.copied.store(false, Ordering::SeqCst);
+        }
+        let verdict = self.keys.on_input(input, front);
+        if pressed && cut && verdict == Verdict::Consume {
             self.shared.armed.store(true, Ordering::Relaxed);
-        } else if verdict == Verdict::Pass && event.mods.command && (cut || copy) {
+        } else if pressed && (cut || copy) {
             // In any app and with any other modifier, such as Option for the path of a file.
             self.shared.copied.store(true, Ordering::SeqCst);
         }
@@ -133,10 +146,8 @@ impl CutPaste {
     fn advance(&mut self, event: Event, host: &dyn Host) {
         // Read before the flag: a copy that is counted here was announced earlier.
         let count = pasteboard::change_count();
-        if self.shared.copied.swap(false, Ordering::SeqCst) {
-            self.stage = step(self.stage, Event::Copied, count).0;
-        }
-        let (stage, effects) = step(self.stage, event, count);
+        let copied = self.shared.copied.swap(false, Ordering::SeqCst);
+        let (stage, effects) = advance(self.stage, event, copied, count);
         self.stage = stage;
         self.shared.armed.store(stage != Stage::Idle, Ordering::Relaxed);
         for effect in effects {
@@ -305,6 +316,16 @@ mod tests {
                 stage = next;
             }
         }
+    }
+
+    #[test]
+    fn a_copy_before_the_engine_heard_of_the_cut_wins() {
+        for stage in [Stage::Idle, Stage::Copying { before: 4, checks: 3 }, Stage::Cut { count: 5 }] {
+            assert_eq!(advance(stage, Event::Cut, true, 5), (Stage::Idle, Vec::new()));
+        }
+        let (stage, _) = advance(Stage::Idle, Event::Cut, false, 5);
+        assert_eq!(advance(stage, Event::Check, true, 6), (Stage::Idle, Vec::new()));
+        assert_eq!(advance(stage, Event::Paste, true, 6), (Stage::Idle, vec![Effect::Paste]));
     }
 
     #[test]

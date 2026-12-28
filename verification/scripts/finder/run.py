@@ -91,7 +91,8 @@ def cut_paste(slug):
     d.same("the first folder", names(f), ["box", "one.txt", "two.txt"])
     d.step("cut one.txt, then copy two.txt and paste: two.txt is copied and one.txt stays")
 
-    def by_key():
+    def by_key(_):
+        d.select(two)
         d.ui("key", C, "cmd")
 
     def click_menu(what):
@@ -101,28 +102,43 @@ def cut_paste(slug):
         )
         d.ui("click", *place.split())
 
-    def by_menu():
+    def by_menu(_):
+        d.select(two)
         click_menu('menu bar item "Edit" of menu bar 1')
         time.sleep(0.3)  # nobody is faster in a menu
         click_menu('(first menu item of menu 1 of menu bar item "Edit" of menu bar 1 whose name starts with "Copy")')
 
-    for copy in (by_key, by_menu):
+    def by_right_click(row):
+        d.ui("context", d.FINDER, *row, "Copy*")
+
+    def by_another_app(_):
+        d.sh("open", "-a", "TextEdit")
+        d.until("TextEdit in front", lambda: d.ui("front") == "com.apple.TextEdit")
+        d.script("on run argv\nset the clipboard to (POSIX file (item 1 of argv))\nend run", two)
+
+    d.sh("open", "-g", "-a", "TextEdit")
+    for copy in (by_key, by_menu, by_right_click, by_another_app):
         (box / "two.txt").unlink(missing_ok=True)
-        d.show(f)
-        d.select()
-        d.set_clipboard("untouched")
-        started = time.time()
-        d.ui("key", X, "cmd")
-        d.select(two)
-        copy()
         # A cut waits three seconds for its copy. Any later this proves nothing.
-        d.expect("the copy came too late", time.time() - started < 2.8)
+        for turn in range(3):
+            d.show(f)
+            row = d.row_of("two.txt")
+            d.select()
+            d.set_clipboard("untouched")
+            started = time.time()
+            d.ui("key", X, "cmd")
+            copy(row)
+            took = time.time() - started
+            if took < 2.8:
+                break
+            time.sleep(3)
+        d.expect(f"the copy {copy.__name__} came too late, after {took:.1f} s", took < 2.8)
         time.sleep(0.5)
         paste()
         d.until(f"a copy of two.txt {copy.__name__}", lambda: names(box) == ["two.txt"])
         time.sleep(1)
         d.expect(f"two.txt moved after a cut of nothing and a copy {copy.__name__}", two.exists())
-    d.step("press Command+X with nothing selected, copy two.txt within three seconds, by key and from the Edit menu, and paste: it is copied and stays")
+    d.step("press Command+X with nothing selected, copy two.txt within three seconds, by key, from the Edit menu, with a right click and in another app, and paste: each time it is copied and stays")
     (box / "two.txt").unlink()
 
     press(X, two)
