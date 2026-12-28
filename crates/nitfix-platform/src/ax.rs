@@ -175,11 +175,11 @@ impl Element {
         self.set(name, CFBoolean::new(value))
     }
 
-    pub fn set_point(&self, name: &str, (x, y): (f64, f64)) -> Result<()> {
+    fn set_point(&self, name: &str, (x, y): (f64, f64)) -> Result<()> {
         self.pack(name, AXValueType::CGPoint, CGPoint { x, y })
     }
 
-    pub fn set_size(&self, name: &str, (width, height): (f64, f64)) -> Result<()> {
+    fn set_size(&self, name: &str, (width, height): (f64, f64)) -> Result<()> {
         self.pack(name, AXValueType::CGSize, CGSize { width, height })
     }
 
