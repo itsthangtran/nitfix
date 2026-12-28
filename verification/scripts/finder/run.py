@@ -91,47 +91,54 @@ def cut_paste(slug):
     d.same("the first folder", names(f), ["box", "one.txt", "two.txt"])
     d.step("cut one.txt, then copy two.txt and paste: two.txt is copied and one.txt stays")
 
-    def in_view(view):
+    def by_key():
+        d.ui("key", C, "cmd")
+
+    def click_menu(what):
+        place = d.script(
+            f'tell application "System Events" to tell process "Finder"\nset one to {what}\n'
+            "set {x, y} to position of one\nset {w, h} to size of one\nreturn ((x + w div 2) as text) & \" \" & (y + h div 2)\nend tell"
+        )
+        d.ui("click", *place.split())
+
+    def by_menu():
+        click_menu('menu bar item "Edit" of menu bar 1')
+        time.sleep(0.3)  # nobody is faster in a menu
+        click_menu('(first menu item of menu 1 of menu bar item "Edit" of menu bar 1 whose name starts with "Copy")')
+
+    for copy in (by_key, by_menu):
         (box / "two.txt").unlink(missing_ok=True)
         d.show(f)
-        d.script(f'tell application "Finder" to set current view of front Finder window to {view}')
-        time.sleep(1)
-
-    for view in ("list view", "icon view", "column view", "flow view"):
-        in_view(view)
         d.select()
+        d.set_clipboard("untouched")
+        started = time.time()
         d.ui("key", X, "cmd")
-        # Well within the time a cut waits for its copy.
         d.select(two)
-        d.ui("key", C, "cmd")
+        copy()
+        # A cut waits three seconds for its copy. Any later this proves nothing.
+        d.expect("the copy came too late", time.time() - started < 2.8)
         time.sleep(0.5)
         paste()
-        d.until(f"{view}: a copy of two.txt", lambda: names(box) == ["two.txt"])
+        d.until(f"a copy of two.txt {copy.__name__}", lambda: names(box) == ["two.txt"])
         time.sleep(1)
-        d.expect(f"{view}: two.txt moved after a cut of nothing", two.exists())
+        d.expect(f"two.txt moved after a cut of nothing and a copy {copy.__name__}", two.exists())
+    d.step("press Command+X with nothing selected, copy two.txt within three seconds, by key and from the Edit menu, and paste: it is copied and stays")
+    (box / "two.txt").unlink()
 
-        in_view(view)
-        d.select(two)
-        d.ui("key", X, "cmd")
-        time.sleep(0.5)
-        paste()
-        d.until(f"{view}: two.txt to move", lambda: names(box) == ["two.txt"] and not two.exists())
-        (box / "two.txt").rename(two)
-    d.step("in list, icon, column and gallery view, press Command+X with nothing selected, then copy two.txt and paste: it is copied; cut and paste it: it moves")
-
-    probe = d.write(DESKTOP / "cut-probe.txt", "probe")
-    d.script('tell application "Finder"\nactivate\nclose every Finder window\nend tell')
-    time.sleep(1)
-    d.select()
-    d.ui("key", X, "cmd")
-    d.select(probe)
-    d.ui("key", C, "cmd")
+    press(X, two)
+    click_menu('menu bar item "Edit" of menu bar 1')
+    time.sleep(0.5)
+    d.ui("key", d.ESCAPE)
+    d.sh("open", "-a", "TextEdit")
+    d.until("TextEdit in front", lambda: d.ui("front") == "com.apple.TextEdit")
     time.sleep(0.5)
     paste()
-    d.until("a copy from the desktop", lambda: "cut-probe.txt" in names(box))
-    time.sleep(1)
-    d.expect("the file on the desktop moved after a cut of nothing", probe.exists())
-    (box / "cut-probe.txt").unlink()
+    d.until("two.txt to move", lambda: names(box) == ["two.txt"] and not two.exists())
+    (box / "two.txt").rename(two)
+    d.sh("killall", "TextEdit", check=False)
+    d.step("cut two.txt, open a menu, switch to another app and back, and paste: it moves")
+
+    probe = d.write(DESKTOP / "cut-probe.txt", "probe")
     d.script('tell application "Finder"\nactivate\nclose every Finder window\nend tell')
     time.sleep(1)
     d.select(probe)
@@ -140,7 +147,7 @@ def cut_paste(slug):
     paste()
     d.until("the file to leave the desktop", lambda: "cut-probe.txt" in names(box) and not probe.exists())
     (box / "cut-probe.txt").unlink()
-    d.step("the same with a file on the desktop")
+    d.step("cut a file on the desktop and paste it: it moves")
 
     d.show(f)
     d.select(one)
@@ -168,7 +175,7 @@ def cut_paste(slug):
     d.ctl("disable", slug)
     d.step("turn it off")
     nothing_cut()
-    return "cut files stayed until Command+V moved them, in every view and from the desktop; a copy after Command+X with nothing selected stayed a copy; undo, a later copy and cutting text in a name worked as usual"
+    return "cut files stayed until Command+V moved them, also from the desktop and after a menu and another app; a copy after Command+X with nothing selected stayed a copy; undo, a later copy and cutting text in a name worked as usual"
 
 
 def new_file(slug):

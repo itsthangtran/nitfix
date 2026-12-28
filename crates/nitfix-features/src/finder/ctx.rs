@@ -189,6 +189,10 @@ impl Ctx {
         }
     }
 
+    pub fn menu_open(&self) -> bool {
+        lock(&self.cache).menus > 0
+    }
+
     /// The final check on the engine thread before a key gets a new meaning.
     pub fn live(&self) -> bool {
         let focus = view::focus();
