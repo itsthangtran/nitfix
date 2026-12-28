@@ -53,7 +53,7 @@ pub fn of_window(window: u32) -> Result<Vec<u64>> {
 
 /// The process in front, straight from the window server.
 pub(crate) fn front_pid() -> Result<i32> {
-    let front: unsafe extern "C" fn(*mut Serial) -> i32 = unsafe { function(None, c"GetFrontProcess")? };
+    let front: unsafe extern "C" fn(*mut Serial) -> i16 = unsafe { function(None, c"GetFrontProcess")? };
     let pid_of: unsafe extern "C" fn(*const Serial, *mut i32) -> i32 = unsafe { function(None, c"GetProcessPID")? };
     let (mut serial, mut pid): (Serial, i32) = ([0; 2], 0);
     if unsafe { front(&mut serial) } != 0 || unsafe { pid_of(&serial, &mut pid) } != 0 {
