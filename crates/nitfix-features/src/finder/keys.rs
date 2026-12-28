@@ -3,6 +3,7 @@
 use crate::finder::ctx::{Ctx, FINDER, lock, tap};
 use anyhow::{Context, Result};
 use nitfix_core::{Input, InputFilter, Key, KeyEvent, Mods, Verdict, settings::Hotkey};
+use nitfix_platform::keymap;
 use serde_json::Value;
 use std::sync::Arc;
 
@@ -62,7 +63,7 @@ impl InputFilter for KeyFilter {
             return Verdict::Pass;
         }
         let hit =
-            self.rules.iter().find(|rule| self.ctx.key(rule.letter) == event.key && same_mods(rule.mods, event.mods));
+            self.rules.iter().find(|rule| keymap::letter(rule.letter) == event.key && same_mods(rule.mods, event.mods));
         match hit {
             Some(rule) if lock(&self.ctx.cache).allows() => {
                 self.held = Some(event.key);

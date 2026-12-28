@@ -58,6 +58,8 @@ struct World {
     on_lost: Option<Box<dyn FnOnce() + Send>>,
     hotkeys: Vec<(Hotkey, Box<dyn Fn() + Send + Sync>)>,
     refused: Option<Hotkey>,
+    workspace: Option<Box<dyn Fn(Signal) + Send + Sync>>,
+    keymap_reads: usize,
     /// Checks callers like the real app.
     strict: bool,
     disable_fails: bool,
@@ -127,8 +129,14 @@ impl System for Fake {
         Ok(Box::new(OnDrop(move || fake.world().hotkeys.retain(|(other, _)| *other != hotkey))))
     }
 
-    fn workspace(&self, _: Box<dyn Fn(Signal) + Send + Sync>) -> Guard {
-        Box::new(())
+    fn workspace(&self, sink: Box<dyn Fn(Signal) + Send + Sync>) -> Guard {
+        self.world().workspace = Some(sink);
+        let fake = self.clone();
+        Box::new(OnDrop(move || fake.world().workspace = None))
+    }
+
+    fn refresh_keymap(&self) {
+        self.world().keymap_reads += 1;
     }
 
     fn show_failure(&self, title: &str, error: &anyhow::Error) {
@@ -534,6 +542,23 @@ fn a_crash_is_cleaned_up_once_when_the_permission_is_gone_at_relaunch() -> Resul
         next.engine.shutdown();
         assert_eq!(&next.fake.log()[1..], at_quit);
     }
+    Ok(())
+}
+
+#[test]
+fn the_keyboard_layout_is_read_at_the_start_and_with_each_app_that_comes_forward() -> Result<()> {
+    let id = pick(Kind::Behavior, &[], 0);
+    let setup = Setup::new(&[id], json!({}))?;
+    setup.state(id)?;
+    assert_eq!(setup.fake.world().keymap_reads, 0);
+    setup.ask(&Request::Enable { id, on: true })?;
+    setup.fake.until("the first read", |world| world.keymap_reads == 1)?;
+    for signal in [Signal::DidWake, Signal::AppActivated { bundle: "notes".into(), pid: 7 }] {
+        let world = setup.fake.world();
+        world.workspace.as_ref().context("nothing watches the workspace")?(signal);
+    }
+    setup.state(id)?;
+    assert_eq!(setup.fake.world().keymap_reads, 2);
     Ok(())
 }
 

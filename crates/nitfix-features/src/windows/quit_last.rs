@@ -80,7 +80,6 @@ impl Feature for QuitOnLastWindow {
         let excluded = serde_json::from_value(host.options(ID)["excluded-apps"].take()).unwrap_or_default();
         let filter = CloseFilter { map, excluded, post: host.poster(ID), pressed: None };
         host.add_filter(ID, Box::new(filter));
-        keymap::refresh();
         Ok(())
     }
 

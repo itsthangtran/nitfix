@@ -166,7 +166,6 @@ impl Feature for GuardCommandQ {
 
     fn enable(&mut self, host: &dyn Host) -> Result<()> {
         self.gesture = Arc::default();
-        keymap::refresh();
         let filter = GuardFilter { gesture: self.gesture.clone(), post: host.poster(ID) };
         host.add_filter(ID, Box::new(filter));
         Ok(())
@@ -179,7 +178,6 @@ impl Feature for GuardCommandQ {
 
     fn on_signal(&mut self, signal: &Signal, host: &dyn Host) -> Result<()> {
         match signal {
-            Signal::AppActivated { .. } => keymap::refresh(),
             Signal::Custom { name: "hold", data } => {
                 let number = data.as_u64().unwrap_or_default();
                 if lock(&self.gesture).hold != Some(number) {

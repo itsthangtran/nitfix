@@ -445,6 +445,8 @@ impl Runtime {
     fn broadcast(&mut self, signal: &Signal) {
         if let Signal::AppActivated { bundle, .. } = signal {
             self.host.change_filters(Change::Front(Some(bundle.clone())));
+            // Also when macOS switches layouts by itself.
+            self.host.system.refresh_keymap();
         }
         for index in 0..self.slots.len() {
             if self.slots[index].run == Run::Running {
@@ -485,6 +487,9 @@ impl Runtime {
         let workspace = self.tap.is_some() || self.slots.iter().any(|slot| slot.run == Run::Running);
         if workspace != self.workspace.is_some() {
             self.workspace = workspace.then(|| self.host.system.workspace(Box::new(self.signal_sink())));
+            if workspace {
+                self.host.system.refresh_keymap();
+            }
             if self.tap.is_some() {
                 self.host.change_filters(Change::Front(self.host.system.frontmost()));
             }

@@ -2,12 +2,12 @@
 //! Option+Command+V, so the files move with its progress window and undo.
 
 use crate::finder::{
-    ctx::{COMMAND, Ctx, lock},
+    ctx::{COMMAND, Ctx, lock, tap},
     keys::{KeyFilter, Poster, Rule, give_back},
 };
 use anyhow::Result;
 use nitfix_core::{Feature, FeatureId, Host, Input, InputFilter, Mods, Signal, Verdict};
-use nitfix_platform::pasteboard;
+use nitfix_platform::{keymap, pasteboard};
 use std::{
     sync::{
         Arc,
@@ -69,7 +69,7 @@ impl InputFilter for CutFilter {
         // Paste keeps its normal way until something was cut.
         if let Input::KeyDown(event) = input
             && !event.repeat
-            && event.key == self.keys.ctx.key('v')
+            && event.key == keymap::letter('v')
             && !self.armed.load(Ordering::Relaxed)
         {
             lock(&self.keys.ctx.cache).note(input);
@@ -78,7 +78,7 @@ impl InputFilter for CutFilter {
         let verdict = self.keys.on_input(input, front);
         if let (Verdict::Consume, Input::KeyDown(event)) = (&verdict, input)
             && !event.repeat
-            && event.key == self.keys.ctx.key('x')
+            && event.key == keymap::letter('x')
         {
             self.armed.store(true, Ordering::Relaxed);
         }
@@ -103,10 +103,10 @@ impl CutPaste {
         self.armed.store(stage != Stage::Idle, Ordering::Relaxed);
         for effect in effects {
             match effect {
-                Effect::Copy => self.ctx.press('c', COMMAND),
+                Effect::Copy => tap(keymap::letter('c'), COMMAND),
                 Effect::CheckLater => host.wake_after(self.id(), CHECK, 0),
-                Effect::Move => self.ctx.press('v', Mods { option: true, ..COMMAND }),
-                Effect::Paste => self.ctx.press('v', COMMAND),
+                Effect::Move => tap(keymap::letter('v'), Mods { option: true, ..COMMAND }),
+                Effect::Paste => tap(keymap::letter('v'), COMMAND),
             }
         }
     }
