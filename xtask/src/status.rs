@@ -8,8 +8,20 @@ use std::{collections::BTreeMap, fmt::Write as _, fs, io::ErrorKind, path::Path,
 
 pub const TABLE: &str = "docs/features.md";
 const EVIDENCE: &str = "verification/evidence";
-/// What the app is made of. A version number alone does not make evidence old, so `Cargo.toml` is not here.
-const SOURCES: [&str; 3] = ["crates", "apple", "catalog"];
+/// What the app is made of.
+const SOURCES: [&str; 9] = [
+    "crates",
+    "apple",
+    "catalog",
+    "assets",
+    "Cargo.toml",
+    "Cargo.lock",
+    "xtask/src/bundle.rs",
+    "xtask/src/plist.rs",
+    "xtask/src/sign.rs",
+];
+/// A new version number of Nitfix alone does not make evidence old. One of a dependency comes with a new checksum.
+const VERSION_LINE: &str = "-I^version = ";
 
 /// Underscored fields are read only so that a file without them is rejected.
 #[derive(Deserialize)]
@@ -76,7 +88,7 @@ fn changed_since(root: &Path, commit: &str) -> Result<Vec<String>> {
         capture(Command::new("git").arg("-C").arg(root).args(arguments).arg("--").args(SOURCES))
             .with_context(|| format!("compare the app with commit {commit} of the evidence"))
     };
-    let changed = git(&["diff", "--name-only", "--end-of-options", commit])?;
+    let changed = git(&["diff", "--name-only", VERSION_LINE, "--end-of-options", commit])?;
     let new = git(&["ls-files", "--others", "--exclude-standard"])?;
     Ok(changed.lines().chain(new.lines()).map(str::to_owned).collect())
 }
@@ -117,7 +129,10 @@ fn evidence(folder: &Path) -> Result<BTreeMap<String, Evidence>> {
 
 fn check_evidence(text: &str) -> Result<Evidence> {
     let evidence: Evidence = serde_json::from_str(text)?;
-    ensure!(!evidence.commit.is_empty(), "commit is empty");
+    ensure!(
+        evidence.commit.len() == 40 && evidence.commit.bytes().all(|byte| byte.is_ascii_hexdigit()),
+        "commit is not a full commit hash"
+    );
     ensure!(!evidence.macos.is_empty(), "macos is empty");
     ensure!(!evidence.steps.is_empty(), "steps is empty");
     ensure!(!evidence.observed.is_empty(), "observed is empty");
@@ -159,14 +174,14 @@ fn name(value: impl Serialize) -> String {
 mod tests {
     use super::*;
 
-    const COMPLETE: &str =
-        r#"{"commit":"abc","macos":"27.3","env":"vm","steps":["press"],"observed":"moved","artifacts":[]}"#;
+    const COMPLETE: &str = r#"{"commit":"8ff852ec927028d9318a693c6e13b96db40ccd50","macos":"27.3","env":"vm","steps":["press"],"observed":"moved","artifacts":[]}"#;
 
     #[test]
     fn evidence_must_be_complete() {
         assert!(check_evidence(COMPLETE).is_ok());
         assert!(check_evidence(&COMPLETE.replace(r#","artifacts":[]"#, "")).is_err());
         assert!(check_evidence(&COMPLETE.replace("moved", "")).is_err());
+        assert!(check_evidence(&COMPLETE.replace("8ff852ec927028d9318a693c6e13b96db40ccd50", "HEAD")).is_err());
         assert!(check_evidence(&COMPLETE.replace(r#""vm""#, r#""laptop""#)).is_err());
     }
 
@@ -180,14 +195,28 @@ mod tests {
             capture(Command::new("git").arg("-C").arg(&root).args(identity).args(arguments))
         };
         git(&["init", "--quiet"])?;
+        let lock = |own: &str, checksum: &str| {
+            let text =
+                format!("name = \"nitfix\"\nversion = \"{own}\"\n\nname = \"serde\"\nchecksum = \"{checksum}\"\n");
+            fs::write(root.join("Cargo.lock"), text)
+        };
+        fs::create_dir_all(root.join("xtask/src"))?;
         fs::write(root.join("crates/a.rs"), "one")?;
-        fs::write(root.join("Cargo.toml"), "one")?;
+        fs::write(root.join("xtask/src/plist.rs"), "one")?;
+        fs::write(root.join("xtask/src/main.rs"), "one")?;
+        lock("0.5.1", "aa")?;
         git(&["add", "."])?;
         git(&["commit", "--quiet", "-m", "first"])?;
         let commit = git(&["rev-parse", "HEAD"])?.trim().to_owned();
 
-        fs::write(root.join("Cargo.toml"), "two")?;
-        assert!(changed_since(&root, &commit)?.is_empty(), "a new version is not a new app");
+        lock("0.5.2", "aa")?;
+        fs::write(root.join("xtask/src/main.rs"), "two")?;
+        assert!(changed_since(&root, &commit)?.is_empty(), "neither a new version nor a tool is a new app");
+        lock("0.5.2", "bb")?;
+        fs::write(root.join("xtask/src/plist.rs"), "two")?;
+        assert_eq!(changed_since(&root, &commit)?, ["Cargo.lock", "xtask/src/plist.rs"]);
+        lock("0.5.2", "aa")?;
+        fs::write(root.join("xtask/src/plist.rs"), "one")?;
         fs::write(root.join("crates/a.rs"), "two")?;
         assert_eq!(changed_since(&root, &commit)?, ["crates/a.rs"]);
         git(&["commit", "--quiet", "-am", "second"])?;
