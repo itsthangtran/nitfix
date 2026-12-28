@@ -33,7 +33,7 @@ final class Store {
 
     func show(_ json: Data) {
         do {
-            model = try JSONDecoder().decode(Model.self, from: json)
+            model = try Model(json: json)
             changed()
         } catch {
             NSLog("Nitfix cannot show its state: \(error)")

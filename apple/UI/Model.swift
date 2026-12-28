@@ -1,3 +1,5 @@
+import Foundation
+
 /// Mirrors `crates/nitfix-app/src/ui/model.rs`.
 struct Model: Decodable, Equatable {
     enum Screen: String, Decodable { case welcome, access, settings }
@@ -14,6 +16,10 @@ struct Model: Decodable, Equatable {
     var version = ""
 
     var ready: Bool { needs.allSatisfy(\.on) }
+}
+
+extension Model {
+    init(json: Data) throws { self = try JSONDecoder().decode(Self.self, from: json) }
 }
 
 struct FeatureSection: Decodable, Equatable, Identifiable {
@@ -45,6 +51,7 @@ struct Option: Decodable, Equatable, Identifiable {
     let label: String
     let value: Value
 
+    private enum Control: String, Decodable { case choice, appList = "app-list" }
     private enum Key: String, CodingKey { case key, label, control, value, type, choices }
 
     init(from decoder: Decoder) throws {
@@ -52,10 +59,9 @@ struct Option: Decodable, Equatable, Identifiable {
         let control = try fields.nestedContainer(keyedBy: Key.self, forKey: .control)
         id = try fields.decode(String.self, forKey: .key)
         label = try fields.decode(String.self, forKey: .label)
-        value = if try control.decode(String.self, forKey: .type) == "choice" {
-            .choice(try fields.decode(String.self, forKey: .value), among: try control.decode([[String]].self, forKey: .choices))
-        } else {
-            .apps(try fields.decode([String].self, forKey: .value))
+        value = switch try control.decode(Control.self, forKey: .type) {
+        case .choice: .choice(try fields.decode(String.self, forKey: .value), among: try control.decode([[String]].self, forKey: .choices))
+        case .appList: .apps(try fields.decode([String].self, forKey: .value))
         }
     }
 }
