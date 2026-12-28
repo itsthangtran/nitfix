@@ -116,7 +116,10 @@ def cut_paste(slug):
         d.until("TextEdit in front", lambda: d.ui("front") == "com.apple.TextEdit")
         d.script("on run argv\nset the clipboard to (POSIX file (item 1 of argv))\nend run", two)
 
-    d.sh("open", "-g", "-a", "TextEdit")
+    # It comes forward when it starts, also in the background, so that is over before the keys.
+    d.sh("open", "-a", "TextEdit")
+    d.until("TextEdit in front", lambda: d.ui("front") == "com.apple.TextEdit", 20)
+    time.sleep(2)
     for copy in (by_key, by_menu, by_right_click, by_another_app):
         (box / "two.txt").unlink(missing_ok=True)
         # A cut waits three seconds for its copy. Any later this proves nothing.

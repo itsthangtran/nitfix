@@ -201,11 +201,11 @@ impl Feature for CutPaste {
                 if self.ctx.live() {
                     self.advance(event, host);
                 } else {
-                    self.shared.armed.store(self.stage != Stage::Idle, Ordering::Relaxed);
                     if event == Event::Cut {
-                        // It cuts something else there.
-                        self.shared.copied.store(true, Ordering::SeqCst);
+                        // It cuts something else there. The flag belongs to a later Command+X.
+                        self.stage = step(self.stage, Event::Copied, pasteboard::change_count()).0;
                     }
+                    self.shared.armed.store(self.stage != Stage::Idle, Ordering::Relaxed);
                     give_back(key);
                 }
             }
